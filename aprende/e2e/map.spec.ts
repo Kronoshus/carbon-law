@@ -26,7 +26,7 @@ test('a signed-in client opening the map never sees the welcome page first', asy
 test('the course map: today\'s lesson, the price, locked days and their reason', async ({ page }) => {
   await signUp(page);
   await page.goto('/#/aprender');
-  await expect(page.getByText('Día 1 de 14')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Día 1 de 1\d$/ })).toBeVisible();   // usually 14; the attorney's business days make it longer on some start days
   await expect(page.locator('.bubble')).toContainText('El testamento');
   await expect(page.locator('.card.price')).toContainText('$3,000');
   await expect(page.locator('.card.price')).toContainText('Cada lección completada baja el precio $100.');
