@@ -6,6 +6,8 @@ on:
 jobs:
   report:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the repo's default token is read-only; the job pushes the report to main
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
