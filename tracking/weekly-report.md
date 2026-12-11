@@ -1,5 +1,5 @@
 # Weekly Status Report
-Generated: 2026-12-04
+Generated: 2026-12-11
 
 Total active matters: 100
 
