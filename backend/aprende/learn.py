@@ -42,6 +42,9 @@ def _completions(journey_id):
 
 
 def _lessons_per_day():
+    from aprende import autopilot
+    if autopilot.active():
+        return 99                                       # the demo: every lesson the same day
     rows = db.query("SELECT value_json FROM settings WHERE key = 'lessons_per_day'")
     return int(json.loads(rows[0][0])) if rows else 1
 

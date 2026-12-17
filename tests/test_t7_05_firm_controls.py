@@ -95,8 +95,8 @@ def test_firm_settings_are_staff_only_and_only_attorney_or_admin_change_them(res
     assert c.get("/staff/firm-settings", headers=client()).status_code == 403
     got = c.get("/staff/firm-settings", headers=login(PARA))
     assert got.status_code == 200, got.text
-    assert set(got.json()) == {"availability", "holidays", "retention", "switches", "lessons_per_day"}
-    assert set(got.json()["switches"]) == {"voice_recording", "ai_chat", "extension"}
+    assert set(got.json()) == {"availability", "holidays", "retention", "switches", "lessons_per_day", "demo_autopilot"}
+    assert set(got.json()["switches"]) == {"voice_recording", "ai_chat", "extension", "demo_autopilot"}
     assert c.put("/staff/firm-settings", json={"lessons_per_day": 2}).status_code == 401
     assert c.put("/staff/firm-settings", json={"lessons_per_day": 2}, headers=client()).status_code == 403
     assert put({"lessons_per_day": 2}, PARA).status_code == 403
@@ -104,7 +104,8 @@ def test_firm_settings_are_staff_only_and_only_attorney_or_admin_change_them(res
     assert r.status_code == 200 and r.json()["lessons_per_day"] == 2
     r = put({"switches": {"voice_recording": False}}, ATT)
     assert r.status_code == 200
-    assert r.json()["switches"] == {"voice_recording": False, "ai_chat": True, "extension": True}   # partial update
+    assert r.json()["switches"] == {"voice_recording": False, "ai_chat": True, "extension": True,
+                                    "demo_autopilot": False}   # partial update
 
 
 def test_one_place_shows_the_existing_hours_and_holidays(restore):
@@ -182,9 +183,11 @@ def test_extension_off_refuses_the_extension_origin_only(restore):
 
 def test_public_settings_show_the_switches(restore):
     r = c.get("/settings/public")
-    assert r.status_code == 200 and r.json() == {"switches": {"voice_recording": True, "ai_chat": True, "extension": True}}
+    assert r.status_code == 200 and r.json() == {"switches": {"voice_recording": True, "ai_chat": True, "extension": True,
+                                                              "demo_autopilot": False}, "demo": False}
     put({"switches": {"voice_recording": False, "ai_chat": False}})
-    assert c.get("/settings/public").json() == {"switches": {"voice_recording": False, "ai_chat": False, "extension": True}}
+    assert c.get("/settings/public").json() == {"switches": {"voice_recording": False, "ai_chat": False, "extension": True,
+                                                             "demo_autopilot": False}, "demo": False}
 
 
 def answer_all(h, lid):

@@ -131,8 +131,10 @@ def _setting(key, default):
 
 def for_journey(j, now):
     """The client-facing timeline of a journey as `journey.get_journey` returns it."""
+    from aprende import autopilot
     facts = {**j["facts"], "started_at": j["started_at"]}
-    return plan(facts, {"turnaround": _setting("turnaround", DEFAULT_TURNAROUND)}, _setting("holidays", []), now)
+    steps = plan(facts, {"turnaround": _setting("turnaround", DEFAULT_TURNAROUND)}, _setting("holidays", []), now)
+    return autopilot.compress(steps, now.astimezone(LA).date()) if autopilot.active() else steps
 
 
 def _late_firm_clocks(facts, turnaround, holidays, now):

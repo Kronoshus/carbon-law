@@ -72,6 +72,12 @@ def _now_iso():
 _load_availability = firm._load_availability
 
 
+def _availability():
+    """The firm's hours; while the demo autopilot is on, every day all day (aprende/autopilot.py)."""
+    from aprende import autopilot
+    return autopilot.AVAILABILITY if autopilot.active() else _load_availability()
+
+
 _save_setting = firm._save_setting
 
 
@@ -122,7 +128,7 @@ def _is_real_local(dt_local):
 
 
 def _offered_slots(kind, date_str, ignore_booked=False):
-    settings = _load_availability()
+    settings = _availability()
     if not settings:
         return []
     hours = settings.get("hours") or {}
@@ -284,7 +290,7 @@ def post_booking(body: BookingBody, user: dict = Depends(auth.client_user), j: d
         return JSONResponse(status_code=409, content={"error": "gate", "missing": missing})
     if not _is_valid_slot(body.kind, body.start):
         raise HTTPException(422, "not an offered slot")
-    settings = _load_availability() or {}
+    settings = _availability() or {}
     slot_minutes = (settings.get("slot_minutes") or {}).get(body.kind)
     if not slot_minutes:
         raise HTTPException(422, "no slot length")
@@ -358,7 +364,7 @@ def patch_booking(booking_id: str, body: PatchBody, user: dict = Depends(auth.cl
         raise HTTPException(409, "within 24 hours")
     if not _is_valid_slot(kind, body.start):
         raise HTTPException(422, "not an offered slot")
-    settings = _load_availability() or {}
+    settings = _availability() or {}
     slot_minutes = (settings.get("slot_minutes") or {}).get(kind)
     new_start = _parse_dt(body.start)
     new_end = new_start + datetime.timedelta(minutes=slot_minutes)

@@ -2,6 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Carbon Law Group staff dashboard: matters, reviews, clients, lesson content and firm settings."><meta name="robots" content="noindex"><title>Staff dashboard | Carbon Law Group</title><link rel="stylesheet" href="styles.css"><link rel="icon" href="img/carbon-law-group-mark.png"></head>
 <body>
+<p class="demo-banner" id="demoBanner" role="alert" hidden><strong>DEMO AUTOPILOT IS ON.</strong> The app clears conflicts, approves scope and drafts, countersigns and confirms signings by itself. Use made-up clients only, and turn it off in Firm settings before any real client.</p>
 <div class="app-shell">
   <aside class="sidebar console-sidebar" id="consoleSidebar">
     <div class="console-bar">
@@ -214,6 +215,8 @@
           <label><input type="checkbox" id="firmVoice"> Voice recording</label>
           <label><input type="checkbox" id="firmAi"> AI chat</label>
           <label><input type="checkbox" id="firmExt"> Chrome extension</label>
+          <label><input type="checkbox" id="firmDemo"> Demo autopilot (office test only; off before real clients)</label>
+          <p class="note" id="firmDemoNote" hidden>The server does not allow the demo autopilot (APRENDE_DEMO_AUTOPILOT is not set).</p>
           <label>Lessons per day <input type="number" id="firmLpd" min="1" max="4"></label>
           <label>Delete unpaid clients' data after (days) <input type="number" id="firmRetention" min="30"></label>
           <p id="firmReadOnly" hidden></p>

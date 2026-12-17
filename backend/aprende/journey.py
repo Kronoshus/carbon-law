@@ -274,4 +274,6 @@ def apply(journey_id, event_type, payload=None, actor="system"):
         # run the names-only conflict check (T5-03)
         from aprende import conflicts as _conflicts
         _conflicts.run_check(j["id"], (payload or {}).get("names") or [])
+    from aprende import autopilot                                 # cycle: the autopilot applies events itself
+    autopilot.after_event(j["id"], event_type)
     return get_journey(j["id"])

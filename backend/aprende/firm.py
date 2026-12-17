@@ -6,9 +6,9 @@ import app as backend_app
 import db
 from aprende import clock
 
-SWITCHES = ("voice_recording", "ai_chat", "extension")
+SWITCHES = ("voice_recording", "ai_chat", "extension", "demo_autopilot")
 DEFAULTS = {
-    "switches": {"voice_recording": True, "ai_chat": True, "extension": True},
+    "switches": {"voice_recording": True, "ai_chat": True, "extension": True, "demo_autopilot": False},
     "retention": {"unpaid_personal_data_days": 365},
     "lessons_per_day": 1,
 }
@@ -64,7 +64,8 @@ def _load_holidays():
 
 
 def get():
-    switches = _load("switches", DEFAULTS["switches"])
+    from aprende import autopilot
+    switches = {**DEFAULTS["switches"], **_load("switches", {})}
     retention = _load("retention", DEFAULTS["retention"])
     lpd = _load("lessons_per_day", DEFAULTS["lessons_per_day"])
     return {
@@ -73,6 +74,7 @@ def get():
         "retention": retention,
         "switches": switches,
         "lessons_per_day": int(lpd),
+        "demo_autopilot": {"allowed": autopilot.allowed(), "active": autopilot.allowed() and switches["demo_autopilot"]},
     }
 
 
@@ -101,6 +103,10 @@ def update(changes, actor):
                 raise FirmSettingsError("unknown switch %s" % name)
             if type(v) is not bool:
                 raise FirmSettingsError("switch value must be bool")
+            if name == "demo_autopilot" and v:
+                from aprende import autopilot
+                if not autopilot.allowed():
+                    raise FirmSettingsError("the demo autopilot needs APRENDE_DEMO_AUTOPILOT=1 on the server")
             cur[name] = v
         new_switches = cur
 

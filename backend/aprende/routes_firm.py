@@ -33,4 +33,5 @@ def put_firm_settings(body: dict, authorization: str = Header(None)):
 
 @router.get("/settings/public")
 def public_settings():
-    return {"switches": firm.get()["switches"]}
+    settings = firm.get()
+    return {"switches": settings["switches"], "demo": settings["demo_autopilot"]["active"]}

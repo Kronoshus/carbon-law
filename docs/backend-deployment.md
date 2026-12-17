@@ -120,3 +120,13 @@ client has not moved for 5 days. It uses settings that already exist:
 | `APRENDE_INPROCESS_WORKER=1` | running the quarter-hour `daily_reminders` job | no pushes and no staff alerts are sent |
 | `APRENDE_VAPID_PUBLIC_KEY`, `APRENDE_VAPID_PRIVATE_KEY` | web push to the client's phone | the app hides the reminder switch's push; the guide card still shows in the app |
 | `APRENDE_STAFF_NTFY_TOPIC` | the "Cliente sin avanzar" staff alert | the alert is only written to the server log |
+
+## Demo autopilot and AI provider (Memento Mori app)
+
+| Variable | Needed | What |
+|---|---|---|
+| `APRENDE_DEMO_AUTOPILOT` | demo only | `1` allows the demo autopilot; it then runs only while the firm switch "Demo autopilot" (Firm settings) is on. **Remove before real clients** (docs/aprende-decisions.md DR-1, DR-2). |
+| `AI_PROVIDER` | optional | `anthropic`: the characters' chat and the nudges use Anthropic first, Beam when that call fails. Unset: Beam alone. |
+| `ANTHROPIC_API_KEY` | with `AI_PROVIDER=anthropic` | The firm's Carbon-billed Anthropic key. Server only, never in the app. |
+| `ANTHROPIC_MODEL` | optional | Default `claude-haiku-4-5`. |
+| `APRENDE_AI_NUDGES` | optional | `0` keeps the guide card and the daily push on their fixed wording. |
