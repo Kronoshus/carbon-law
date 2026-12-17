@@ -45,7 +45,7 @@ async function playBack(context: BrowserContext, journey: object = JOURNEY) {
     'settings/public': { switches: { ai_chat: true, voice_recording: true, extension: true } },
     journey, 'journey/messages': THREAD, 'learn/map': MAP, progress: PROGRESS, 'payments/quote': QUOTE,
   };
-  await context.route(/\/journey\/guide$/, (r) => r.fulfill({ status: 404, json: { detail: 'no guide in these tests' } }));
+  await context.route(/\/journey\/guide(\?|$)/, (r) => r.fulfill({ status: 404, json: { detail: 'no guide in these tests' } }));
   await context.route(/\/(settings\/public|journey\/messages|journey|learn\/map|progress|payments\/quote)(\?.*)?$/, (r) => {
     const p = new URL(r.request().url()).pathname.replace(/^\//, '').replace(/^.*?(settings\/public|journey\/messages|journey|learn\/map|progress|payments\/quote)$/, '$1');
     return r.fulfill({ json: answers[p] });
