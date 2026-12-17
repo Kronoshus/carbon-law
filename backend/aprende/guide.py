@@ -9,7 +9,7 @@ import datetime
 from zoneinfo import ZoneInfo
 
 import db
-from aprende import datos, journey, learn, motivation, push, timeline
+from aprende import datos, journey, learn, motivation, nudge_ai, push, timeline
 from aprende.notify import notify_staff
 
 LA = ZoneInfo("America/Los_Angeles")
@@ -119,19 +119,21 @@ def last_progress(journey_id, started_at):
     return max(timeline._utc(t) for t in [started_at, *marks])
 
 
-def for_client(j, now):
-    """The card in the app."""
+def for_client(j, now, lang="es", theme=None):
+    """The card in the app. `say` is the host's own line for the step (aprende/nudge_ai.py), or None for the fixed text."""
     s = next_step(j, now)
     today = now.astimezone(LA).date()
     behind = bool(s["plan_date"]) and s["step"] in PUSHED and datetime.date.fromisoformat(s["plan_date"]) < today
-    return {**s, "behind": behind, "day": j["day"], "reminders": motivation.get_reminder(j["id"])["enabled"]}
+    say = nudge_ai.line(j["id"], s, j["day"], theme or nudge_ai.theme_of(j["user_id"]), "en" if lang == "en" else "es")
+    return {**s, "behind": behind, "day": j["day"], "say": say, "reminders": motivation.get_reminder(j["id"])["enabled"]}
 
 
-def push_text(s, behind):
+def push_text(s, behind, said=None):
+    """The push in both languages: the host's own line when the model wrote one, else the fixed wording."""
     out = {}
     for lang in ("es", "en"):
         body = TEXT[s["step"]][lang].format(title=(s["lesson"] or {}).get(lang, ""))
-        out[lang] = {"title": TITLE, "body": (BEHIND[lang] if behind else "") + body}
+        out[lang] = {"title": TITLE, "body": (said or {}).get(lang) or (BEHIND[lang] if behind else "") + body}
     return out
 
 
@@ -174,7 +176,9 @@ def nudge(journey_id, now):
     behind = (today - moved.astimezone(LA).date()).days >= 2 or (
         bool(s["plan_date"]) and datetime.date.fromisoformat(s["plan_date"]) < today)
     _save(j["id"], route=s["route"], sent=sent + 1, last_at=now.astimezone(datetime.timezone.utc).replace(tzinfo=None).isoformat())
-    return push.send(j["id"], push_text(s, behind), "#" + s["route"])
+    theme = nudge_ai.theme_of(j["user_id"])
+    said = {lang: nudge_ai.line(j["id"], s, j["day"], theme, lang) for lang in ("es", "en")}
+    return push.send(j["id"], push_text(s, behind, said), "#" + s["route"])
 
 
 def alert_staff(now):

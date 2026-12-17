@@ -146,7 +146,7 @@ def test_the_card_says_where_she_is_and_flags_a_step_past_its_day():
     h, jid = client(reminder=None)
     g = c.get("/journey/guide", headers=h).json()
     assert g == {"step": "disclosure", "route": "/inicio/ia", "plan_date": g["plan_date"], "lesson": None,
-                 "behind": False, "day": 1, "reminders": False}
+                 "behind": False, "day": 1, "say": None, "reminders": False}
     later = guide.for_client(journey.get_journey(jid), clock.now() + datetime.timedelta(days=3))
     assert later["behind"] is True                                    # the first step belongs to day 1
 

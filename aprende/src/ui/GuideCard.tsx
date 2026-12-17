@@ -5,6 +5,7 @@ import type { I18nKey } from '../core/i18n-keys';
 import { apiFetch } from '../core/api';
 import { getPlatform } from '../platform';
 import { host, nameKey } from '../core/character/cast';
+import { theme } from '../core/theme';
 import { Icon } from './Icons';
 import './guide.css';
 
@@ -18,6 +19,8 @@ export interface Guide {
   lesson: { es: string; en: string } | null;
   behind: boolean;
   day: number;
+  /** The host's own line for the step, written by the model; null means the fixed text below. */
+  say: string | null;
   reminders: boolean;
 }
 
@@ -59,7 +62,7 @@ export function GuideCard() {
     if (!shown) return;
     let cancelled = false;
     (async () => {
-      const [res, d] = await Promise.all([apiFetch('/journey/guide').catch(() => null), getPlatform().storage.get(DISMISSED)]);
+      const [res, d] = await Promise.all([apiFetch(`/journey/guide?lang=${lang.value}&theme=${theme.value}`).catch(() => null), getPlatform().storage.get(DISMISSED)]);
       const g = res?.ok ? ((await res.json()) as Guide) : null;
       if (!cancelled) { setDismissed(d); setGuide(g); }
     })();
@@ -86,7 +89,7 @@ export function GuideCard() {
           <Icon name="cerrar" />
         </button>
       </div>
-      <p>{t(text.body, { title })}</p>
+      <p>{guide.say ?? t(text.body, { title })}</p>
       {here ? null : <a class="btn" href={'#' + guide.route}>{t(text.cta)}</a>}
       {guide.reminders || r === '/perfil' ? null : <a class="guide-link" href="#/perfil">{t('guide.reminders')}</a>}
     </section>
