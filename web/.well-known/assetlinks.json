@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.carbonlawgroup.mementomori",
+      "sha256_cert_fingerprints": [
+        "F6:84:B5:AC:E9:4D:67:CB:0A:97:49:73:45:47:7D:D4:DB:F7:69:2A:D7:D6:63:D2:6F:23:A7:68:FE:EF:75:C8"
+      ]
+    }
+  }
+]
