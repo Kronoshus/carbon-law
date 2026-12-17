@@ -28,7 +28,12 @@ function appendInline(el, text) {
   }
 }
 
-function renderDraftContent(container, content) {
+function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+function renderDraftContent(container, content, flags) {
+  // the made-up output check's items (names, numbers, dates, places the AI wrote that are in no source) are marked in blue
+  const flagged = [...new Set((flags || []).filter((f) => f.kind !== "AI failed" && f.text).map((f) => f.text))].sort((a, b) => b.length - a.length);
+  const flagRe = flagged.length ? new RegExp("(" + flagged.map(escapeRegExp).join("|") + ")", "g") : null;
   container.replaceChildren();
   const draft = document.createElement("div");
   draft.className = "draft";
@@ -50,6 +55,15 @@ function renderDraftContent(container, content) {
         mark.className = m[1].toLowerCase() === "complete" ? "complete" : "confirm";
         mark.textContent = part;
         el.appendChild(mark);
+      } else if (part && flagRe) {
+        for (const bit of part.split(flagRe)) {
+          if (!bit) continue;
+          if (flagged.includes(bit)) {
+            const mark = document.createElement("mark");
+            mark.className = "flag"; mark.title = "Not in the client's answers or the template: check it"; mark.textContent = bit;
+            el.appendChild(mark);
+          } else appendInline(el, bit);
+        }
       } else if (part) {
         appendInline(el, part);
       }
@@ -120,7 +134,8 @@ async function openReview(item) {
     try {
       const res = await reviewFetch("/staff/drafts/" + doc.id);
       const d = await res.json();
-      const draft = renderDraftContent(draftWrap, d.content);
+      if (d.flags && d.flags.length) card.insertBefore(flagList(d.flags), draftWrap);
+      const draft = renderDraftContent(draftWrap, d.content, d.flags);
       // download, on its own row under the draft
       const tools = document.createElement("div");
       tools.className = "draft-tools";
@@ -135,6 +150,24 @@ async function openReview(item) {
         URL.revokeObjectURL(url);
       });
       tools.appendChild(dl);
+      // or the attorney's corrected Word file, as the next version
+      const file = document.createElement("input");
+      file.type = "file"; file.accept = ".docx"; file.id = "docx-" + doc.id;
+      const fileLabel = document.createElement("label");
+      fileLabel.htmlFor = file.id; fileLabel.textContent = "Corrected Word file";
+      const up = document.createElement("button");
+      up.type = "button"; up.className = "btn secondary sm"; up.textContent = "Upload corrected .docx";
+      up.addEventListener("click", async () => {
+        const msg = document.getElementById("reviewMessage");
+        if (!file.files || !file.files[0]) { if (msg) msg.textContent = "Choose the corrected .docx first."; return; }
+        try {
+          await reviewFetch("/staff/drafts/" + doc.id + "/docx", "POST", { filename: file.files[0].name, content_b64: await readBase64(file.files[0]) });
+        } catch (e) { if (msg) msg.textContent = String(e.message || e); return; }
+        await loadReviewQueue();
+        const fresh = (await (await reviewFetch("/staff/review-queue")).json()).find((r) => r.journey_id === item.journey_id);
+        if (fresh) await openReview(fresh);
+      });
+      tools.append(fileLabel, file, up);
       card.appendChild(tools);
       // upload
       const taLabel = document.createElement("label");

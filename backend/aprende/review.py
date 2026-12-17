@@ -95,7 +95,7 @@ def get_draft(doc_id: str, authorization: str = Header(None)):
     if doc_id not in backend_app.documents:
         raise HTTPException(404, "document not found")
     d = backend_app.documents[doc_id]
-    return {"id": d["id"], "name": d["name"], "version": d["version"], "content": d.get("content")}
+    return {"id": d["id"], "name": d["name"], "version": d["version"], "content": d.get("content"), "flags": d.get("flags") or []}
 
 
 @router.get("/staff/drafts/{doc_id}/docx")
@@ -153,6 +153,8 @@ def review_journey(jid: str, body: Decision, user: dict = Depends(auth.staff("at
     drafts = _current_drafts(jid)
     if not drafts:
         raise HTTPException(409, "nothing to approve")
+    if "paid" not in j["facts"]:                     # a draft generated on demand before payment waits for it
+        raise HTTPException(409, "the client has not paid yet; drafts are approved after payment")
     # an open item has text inside the brackets; the notice at the top of every draft names the bare "[ATTORNEY TO COMPLETE]"
     if any(TODO.search(d["content"]) for d in drafts):
         raise HTTPException(409, "a draft still contains [ATTORNEY TO COMPLETE …]")
