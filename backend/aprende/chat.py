@@ -97,7 +97,9 @@ def _client_journey(authorization, gate):
 
 
 def _current(j, group):
-    """The first open question of this lesson's group, or None when the group is done."""
+    """The first open question of this lesson's group, or None when the group is done (or the answers are locked)."""
+    if datos.locked(j):
+        return None
     status = {q["id"]: q["status"] for q in datos.get_datos(j)["questions"]}
     return next((q for q in datos.applicable(j) if q["asked_after"] == group and status.get(q["id"]) == "open"), None)
 

@@ -22,6 +22,7 @@ import { Leccion } from './screens/Leccion';
 import { Datos } from './screens/Datos';
 import { Documentos } from './screens/Documentos';
 import { Resumen } from './screens/Resumen';
+import { Formulario } from './screens/Formulario';
 import { Firmados } from './screens/Firmados';
 import { Revisar } from './screens/Revisar';
 import { Preguntas } from './screens/Preguntas';
@@ -101,6 +102,7 @@ function Screens() {
   else if (leccionMatch) screen = h(Leccion, { id: decodeURIComponent(leccionMatch[1]) });
   else if (r === '/documentos') screen = h(Documentos, null);
   else if (r === '/resumen') screen = h(Resumen, null);
+  else if (r === '/formulario') screen = h(Formulario, null);
   else if (r === '/firmados') screen = h(Firmados, null);
   else if (r === '/revisar') screen = h(Revisar, null);
   else if (r === '/preguntas') screen = h(Preguntas, null);

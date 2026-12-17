@@ -36,6 +36,7 @@ DELETE /conflicts/list: {roles: staff}
 GET /conflicts/queue: {roles: staff}
 POST /conflicts/{journey_id}/decision: {roles: staff}
 GET /datos: {roles: client}
+PUT /datos: {roles: client}
 PUT /datos/{question_id}: {roles: client}
 GET /staff/journeys: {roles: staff}
 GET /staff/review-queue: {roles: staff}

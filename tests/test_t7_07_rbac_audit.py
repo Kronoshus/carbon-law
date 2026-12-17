@@ -281,6 +281,7 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
             c.post("/learn/attempts", json={"item_id": iid, "answer": a}, headers=h)
         call("POST /learn/lessons/{lesson_id}/complete", "POST", "/learn/lessons/lw/complete", h)
         call("PUT /datos/{question_id}", "PUT", "/datos/nombre", h, json={"answer": "Ana Torres"})
+        call("PUT /datos", "PUT", "/datos", h, json={"answers": {"domicilio": "Fresno, Fresno County, California"}})
         call("POST /chat", "POST", "/chat", h, json={"mode": "learn", "character": "calavera", "lesson_id": "lw",
              "messages": [{"role": "user", "content": "¿Puede mi hijo ser albacea?"}]})
         send(h, "documents_confirmed", codes=["will"])
@@ -350,5 +351,6 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
     assert silent == [], f"state-changing routes that wrote no audit row: {silent}"
     for k, rows in hit.items():
         assert all(r["actor"] and r["action"] for r in rows), k
-    client_rows = hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["POST /chat"]
-    assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"] for r in client_rows)
+    client_rows = hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["PUT /datos"] + hit["POST /chat"]
+    assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"]
+               and "Fresno" not in r["detail"] for r in client_rows)
