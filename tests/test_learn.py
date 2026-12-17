@@ -8,8 +8,13 @@ GET  /learn/lessons/{id}?lang=es    -> {"id", "title", "character", "sensitive",
      key = the authored position as a string ("0", "1", ...).
 POST /learn/attempts {"item_id", "answer"} -> {"correct", "explain", "source": {"kind","cite","url"} | null}
      answer: choice/scenario/listen int; truefalse bool; match {left_key: right_key}; order [keys in order]; explain items: no attempts (422)
-POST /learn/lessons/{id}/complete   -> {"completed": bool, "score": float}; completes when every gradable item has been
-     answered and >= 80% of their latest answers are correct; emits `lesson_completed:<unit>` once for will/trust/ahcd/poa.
+POST /learn/items/{id}/seen         -> {"seen": true}; explain items only (questions: 422). Lessons are mandatory.
+POST /learn/items/{id}/skip         -> {"skipped": true, "petals"}; questions only (explain: 422). Quizzes are optional.
+POST /learn/lessons/{id}/skip-quizzes -> {"skipped": n, "petals"}; skips every question not answered right yet.
+     Petals: every question earns +10 once, answered right, wrong or skipped; none while redoing a completed lesson.
+POST /learn/lessons/{id}/complete   -> {"completed": bool, "score": float, "unseen": int, "unanswered": int, "skipped": int};
+     completes when every explanation was seen and every gradable item answered (right or wrong) or skipped; a completed
+     lesson stays completed and may be redone; emits `lesson_completed:<unit>` once for will/trust/ahcd/poa.
 Unlocking: the core lesson of day N is available from local midnight (journey tz) after the day N-1 lesson was completed
 (setting lessons_per_day = 1); day 1 is available at once; bonus lessons once the day-1 lesson is done; the final lesson
 (day 14) when the journey gate may_take_final_lesson is open. Time comes from `aprende.learn.now()` (tests patch it).
@@ -70,11 +75,21 @@ def lessons_of(h):
     return {l["id"]: l for u in m.json()["units"] for l in u["lessons"]}
 
 
-def answer_all(h, lid, right=True):
+def see(h, item_id):
+    return c.post(f"/learn/items/{item_id}/seen", headers=h)
+
+
+def skip(h, item_id):
+    return c.post(f"/learn/items/{item_id}/skip", headers=h)
+
+
+def answer_all(h, lid, right=True, see_all=True):
     lesson = c.get(f"/learn/lessons/{lid}?lang=es", headers=h).json()
     for step in lesson["steps"]:
         for it in step["items"]:
             if it["kind"] == "explain":
+                if see_all:
+                    assert see(h, it["id"]).status_code == 200
                 continue
             a = {"choice": 2 if right else 0, "truefalse": False if right else True,
                  "match": {l["key"]: l["key"] for l in it.get("left", [])} if right else {l["key"]: "0" for l in it.get("left", [])},
@@ -125,18 +140,97 @@ def test_attempt_grading_and_feedback(clock):
     assert c.post("/learn/attempts", json={"item_id": "nope.1.1", "answer": 0}, headers=h).status_code == 404
 
 
-def test_completion_needs_80_percent_and_any_retries(clock):
+def petals(h):
+    return c.get("/progress", headers=h).json()["petals"]
+
+
+def test_wrong_answers_complete_the_lesson_with_full_points(clock):
     h = client()
-    r = answer_all(h, "lw", right=False).json()
-    assert r["completed"] is False and r["score"] < 0.8
-    r = answer_all(h, "lw", right=True).json()                      # retries count: the latest answer wins
-    assert r["completed"] is True and r["score"] == 1.0
+    r = answer_all(h, "lw", right=False).json()                     # every answer wrong: no pass mark any more
+    assert r["completed"] is True and r["score"] == 0.0
+    assert petals(h) == 4 * 10 + 50                                 # the same petals as right answers
+    jid = c.get("/journey", headers=h).json()["id"]
+    assert db.query("SELECT COUNT(*) FROM journey_events WHERE journey_id = ? AND type = ?", (jid, "lesson_completed:will"))[0][0] == 1
 
 
 def test_completion_needs_every_gradable_item_answered(clock):
     h = client()
+    see(h, "lw.1.1")
     c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h)
-    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is False
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is False and r["unanswered"] == 3
+    assert lessons_of(h)["lw"]["status"] == "available"
+
+
+def test_completion_needs_every_explanation_seen(clock):
+    h = client()
+    r = answer_all(h, "lw", see_all=False).json()                   # every question right, the explanation never seen
+    assert r["completed"] is False and r["unseen"] == 1 and r["score"] == 1.0
+    assert see(h, "lw.1.1").json() == {"seen": True}
+    assert see(h, "lw.1.1").status_code == 200                      # seeing it twice is fine
+    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is True
+
+
+def test_questions_are_optional_explanations_are_not(clock):
+    h = client()
+    assert skip(h, "lw.1.1").status_code == 422                     # an explanation cannot be skipped
+    assert see(h, "lw.1.2").status_code == 422                      # a question is answered or skipped, not "seen"
+    for iid in ("lw.1.2", "lw.1.3", "lw.1.4", "lw.1.5"):
+        assert skip(h, iid).json() == {"skipped": True, "petals": 10}     # a skip earns full points
+    assert skip(h, "lw.1.2").json() == {"skipped": True, "petals": 0}     # once per question
+    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is False     # the explanation is still unseen
+    see(h, "lw.1.1")
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is True and r["skipped"] == 4
+    assert petals(h) == 4 * 10 + 50
+    jid = c.get("/journey", headers=h).json()["id"]
+    assert db.query("SELECT COUNT(*) FROM journey_events WHERE journey_id = ? AND type = ?", (jid, "lesson_completed:will"))[0][0] == 1
+    assert c.get("/payments/quote?codes=will", headers=h).json()["items"][0]["price"] == 290000    # the discount still applies
+    assert lessons_of(h)["lb"]["status"] == "available"             # and so does unlocking
+
+
+def test_skip_every_remaining_question(clock):
+    h = client()
+    c.get("/learn/lessons/lw?lang=es", headers=h)
+    c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h)            # right: it stays answered
+    c.post("/learn/attempts", json={"item_id": "lw.1.3", "answer": True}, headers=h)         # wrong (10 petals): then skipped
+    assert c.post("/learn/lessons/lw/skip-quizzes", headers=h).json() == {"skipped": 3, "petals": 20}
+    see(h, "lw.1.1")
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is True and r["skipped"] == 3
+    assert petals(h) == 4 * 10 + 50
+    rows = db.query("SELECT props_json FROM events WHERE type = 'item_skipped' ORDER BY created_at DESC LIMIT 3")
+    assert len(rows) == 3 and all("answer" not in r[0] for r in rows)
+
+
+def test_a_completed_lesson_can_be_redone_without_earning_twice(clock):
+    h = client()
+    answer_all(h, "lw")
+    before = petals(h)
+    assert c.get("/learn/lessons/lw?lang=es", headers=h).json()["done"] is True               # it opens again
+    db.execute("DELETE FROM petal_awards WHERE reason = 'item_correct' AND ref = 'lw.1.2'")   # as if never awarded
+    before -= 10
+    r = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h).json()
+    assert r["correct"] is True and r["petals"] == 0                                          # no petals on a redo
+    assert c.post("/learn/attempts", json={"item_id": "lw.1.3", "answer": True}, headers=h).json()["petals"] == 0
+    assert skip(h, "lw.1.4").json()["petals"] == 0
+    assert c.post("/learn/lessons/lw/skip-quizzes", headers=h).json()["petals"] == 0
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is True                                                            # a wrong redo never undoes it
+    assert petals(h) == before
+    assert lessons_of(h)["lw"]["status"] == "done"
+    jid = c.get("/journey", headers=h).json()["id"]
+    assert db.query("SELECT COUNT(*) FROM journey_events WHERE journey_id = ? AND type = ?", (jid, "lesson_completed:will"))[0][0] == 1
+    assert db.query("SELECT COUNT(*) FROM lesson_completions WHERE journey_id = ?", (jid,))[0][0] == 1
+    assert c.get("/payments/quote?codes=will", headers=h).json()["items"][0]["price"] == 290000
+
+
+def test_skip_and_seen_respect_locks(clock):
+    h = client()
+    assert skip(h, "lt.1.2").status_code == 409
+    assert see(h, "lt.1.1").status_code == 409
+    assert c.post("/learn/lessons/lt/skip-quizzes", headers=h).status_code == 409
+    assert skip(h, "nope.1.1").status_code == 404 and see(h, "nope.1.1").status_code == 404
 
 
 def test_discount_event_is_emitted_once(clock):

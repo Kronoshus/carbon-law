@@ -42,6 +42,12 @@ ol.path::before { content: ""; position: absolute; inset-block: 0; inset-inline-
 .node-label { min-inline-size: 0; background: var(--paper); padding: var(--s1) var(--s2); border-radius: var(--s2); }
 .node-label b { display: block; font: var(--w-bold) var(--step-0)/1.15 var(--font-ui); }
 .node-label span { font-size: var(--step--1); color: var(--text-soft); }
+/* a finished lesson can be taken again: a small pill under its label */
+.node-label .redo { display: inline-flex; align-items: center; gap: var(--s1); margin-block-start: var(--s1); margin-inline-start: var(--s1); padding: 0 var(--s2);
+                    border: var(--stroke) solid var(--outline); border-radius: 999px; background: var(--card); color: var(--link);
+                    font: var(--w-semibold) var(--step--1)/1.8 var(--font-ui); }
+.node-label .redo .icon { inline-size: 1em; block-size: 1em; }
+.node.done:hover .redo, .node.done:focus-visible .redo { background: color-mix(in oklab, var(--highlight) 30%, var(--card)); }
 .current .disc { inline-size: 5.5rem; block-size: 5.5rem; background: var(--accent); padding: 0; overflow: clip; }
 .current .disc img { inline-size: 100%; block-size: 100%; }
 .current .card { padding: var(--s3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); inline-size: 100%; max-inline-size: 15rem; box-shadow: var(--ledge); }

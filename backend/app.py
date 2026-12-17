@@ -1625,6 +1625,9 @@ app.include_router(_rcr.router)
 from aprende import routes_content as _rct
 app.include_router(_rct.router)
 
+# Chat with a person at the firm
+from aprende import messages as _rm
+app.include_router(_rm.router)
 # Sign-in by email link and the account's language/theme (onboarding)
 from aprende import magic_link as _rml
 app.include_router(_rml.router)
