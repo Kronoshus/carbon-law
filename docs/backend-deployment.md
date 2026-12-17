@@ -84,3 +84,8 @@ the fee agreement makes the fee a "true retainer" or earned on receipt, rule 1.5
 `LAWPAY_ACCOUNT_ID` names the account, and the attorney chooses it. Card processing fees must not be taken from trust
 funds; LawPay's trust accounts are set up for that, which is one reason the firm uses LawPay. Verify both points with
 the supervising attorney before going live.
+
+## Staff alerts (Memento Mori app)
+- `APRENDE_STAFF_NTFY_TOPIC`: the firm's private ntfy.sh topic for staff phone alerts (a client asks for a person, a late
+  firm step, a client sends the intake form). Alerts carry only what happened and the journey id, never client names or
+  answers. Unset: the alert is only written to the server log (`aprende.notify`), nothing fails.

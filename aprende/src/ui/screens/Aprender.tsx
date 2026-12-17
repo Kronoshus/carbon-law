@@ -9,6 +9,7 @@ import { PriceCard } from '../PriceCard';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
 import { cast, host as hostId, nameKey, type CharacterId } from '../../core/character/cast';
 import './map.css';
+import './formulario.css';
 
 type Status = 'locked' | 'available' | 'done';
 interface MapLesson { id: string; day: number | null; character: CharacterId; title: { es: string; en: string }; status: Status; unlock_at: string | null }
@@ -50,6 +51,7 @@ export function Aprender() {
   const [tentative, setTentative] = useState<string[] | null>(null);
   const [facts, setFacts] = useState<Record<string, unknown>>({});
   const [gates, setGates] = useState<Record<string, boolean>>({});
+  const [canForm, setCanForm] = useState(false);
   const [problem, setProblem] = useState<LoadProblem | null>(null);
   const l = lang.value;
 
@@ -60,7 +62,7 @@ export function Aprender() {
     const [md, pd, jd] = await Promise.all([m.json(), p?.ok ? p.json() : null, j?.ok ? j.json() : null]) as
       [MapData, Progress | null, { day: number; timeline?: { day: number }[]; documents?: { tentative?: string[] }; facts?: Record<string, unknown>; gates?: Record<string, boolean> } | null];
     if (pd) setProgress(pd);
-    if (jd) { setDay(jd.day); setTimeline(jd.timeline); setTentative(jd.documents?.tentative ?? []); setFacts(jd.facts ?? {}); setGates(jd.gates ?? {}); }
+    if (jd) { setDay(jd.day); setTimeline(jd.timeline); setTentative(jd.documents?.tentative ?? []); setFacts(jd.facts ?? {}); setGates(jd.gates ?? {}); setCanForm(!!jd.gates?.may_collect_details); }
     setMap(md);
   };
   useEffect(() => { void load(); }, []);
@@ -115,6 +117,7 @@ export function Aprender() {
     facts.paid ? null : h(PriceCard, { codes: ['will'] }),
     (tentative !== null && (tentative.length === 0) && core.some((ls) => ls.unit === 'trust' && ls.status === 'done'))
       ? h('a', { class: 'card docs-card', href: '#/documentos' }, h('strong', null, t('docs.title')), h('span', null, t('docs.body'))) : null,
+    canForm ? h('a', { class: 'card form-card', href: '#/formulario' }, h('strong', null, t('form.open')), h('span', null, t('form.open.body'))) : null,
     h('h2', { class: 'banner' }, t('map.learn'), h('small', null, t('map.learn.sub'))),
     h('ol', { class: 'path' }, core.map(node)),
     h('h2', { class: 'banner' }, t('map.step.pay'), h('small', null, t('map.step.pay.day'))),

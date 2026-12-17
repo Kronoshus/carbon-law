@@ -118,6 +118,7 @@ const STATES: State[] = [
   } },
   { name: 'document choice', path: '/documentos', prep: cleared },
   { name: 'summary', path: '/resumen', prep: (p) => steps(p, ['disclosed', 'consent_yes', 'names_clear', 'tentative', 'answers']) },
+  { name: 'intake form', path: '/formulario', prep: (p) => steps(p, ['disclosed', 'consent_yes', 'names_clear', 'tentative', 'answers']) },
   { name: 'agreement: not ready yet', path: '/acuerdo', prep: cleared },
   { name: 'agreement: ready to sign', path: '/acuerdo', prep: (p) => steps(p, ['disclosed', 'consent_yes', 'names_clear', 'scope']) },
   { name: 'payment', path: '/pago', prep: async (page) => {

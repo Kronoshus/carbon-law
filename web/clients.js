@@ -4,6 +4,10 @@ const STEP_LABELS = {
   lesson_poa: "Power of attorney lesson", pay: "Agreement and payment", attorney_review: "Attorney review",
   client_review: "Client review", changes: "Changes", signing: "Signing", final_lesson: "Final lesson",
 };
+const SECTION_LABELS = {
+  cliente: "Client", familia: "Family, children and guardian", bienes: "Assets, home and deeds", herederos: "Beneficiaries and shares",
+  fiduciarios: "Executor, trustee and agents", salud: "Health care wishes", contacto: "Contact and questions",
+};
 const KIND_LABELS = { consultation: "Consultation", signing: "Signing" };
 const LA_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" });
 
@@ -63,6 +67,17 @@ async function loadClients() {
   }));
 }
 
+/** The client's intake answers by topic: the same answers whether given in the form or to a character. */
+function intakeSection(section, items) {
+  return el("section", { className: "client-intake" },
+    el("h4", { textContent: SECTION_LABELS[section] || section }),
+    el("dl", null, ...items.flatMap((q) => [
+      el("dt", { textContent: q.text + (q.required ? " (required)" : "") }),
+      el("dd", { textContent: q.status === "answered" ? q.answer : (q.status === "skipped" ? "Skipped (for the attorney)" : "Not answered yet"),
+                 className: q.status === "answered" ? "" : "muted" }),
+    ])));
+}
+
 function questionItem(q, canAnswer) {
   const item = el("li", { className: "client-question" }, el("p", { textContent: q.question }));
   if (!canAnswer) {
@@ -109,8 +124,13 @@ async function openClient(jid, me) {
   const thread = (await m.json()).messages;
   const canAnswer = Boolean(me && me.role === "attorney");
   const questions = detail.questions || [];
+  const intake = detail.intake || [];
+  const sections = [...new Set(intake.map((q) => q.section))];
   container.replaceChildren(
     el("h3", { textContent: detail.client_name }),
+    el("h4", { textContent: "Intake (" + detail.datos.done + " of " + detail.datos.total + ")" }),
+    ...sections.map((s) => intakeSection(s, intake.filter((q) => q.section === s))),
+    el("h4", { textContent: "Questions for the attorney" }),
     questions.length ? el("ul", { className: "client-questions" }, ...questions.map((q) => questionItem(q, canAnswer)))
                      : el("p", { textContent: "No questions for the attorney." }),
   );

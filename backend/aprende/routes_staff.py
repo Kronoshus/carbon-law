@@ -63,7 +63,9 @@ def get_journey_detail(jid: str, user: dict = Depends(auth.staff())):
                      "FROM attorney_questions WHERE journey_id = ? ORDER BY created_at, id", (jid,))
     questions = [{"id": r[0], "question": r[1], "lesson_id": r[2], "character": r[3], "created_at": r[4],
                   "answer": r[5], "answered_by": r[6], "answered_at": r[7]} for r in qrows]
-    return {**row, "timeline": steps, "questions": questions}
+    intake = [{k: q[k] for k in ("id", "section", "docs", "required", "text", "status", "answer")}
+              for q in datos.get_datos(j, "en")["questions"]]
+    return {**row, "timeline": steps, "questions": questions, "intake": intake}
 
 
 class AnswerBody(BaseModel):
