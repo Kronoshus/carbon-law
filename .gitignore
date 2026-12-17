@@ -6,3 +6,5 @@ __pycache__/
 backend/carbon.db*
 backend/data.json
 backend/app.py.bak
+.env
+backend/.env

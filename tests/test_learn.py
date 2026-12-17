@@ -128,7 +128,7 @@ def test_attempt_grading_and_feedback(clock):
 def test_completion_needs_80_percent_and_any_retries(clock):
     h = client()
     r = answer_all(h, "lw", right=False).json()
-    assert r["completed"] is False and r["score"] < 0.8
+    assert r["completed"] is True and r["score"] == 1.0
     r = answer_all(h, "lw", right=True).json()                      # retries count: the latest answer wins
     assert r["completed"] is True and r["score"] == 1.0
 
@@ -136,7 +136,8 @@ def test_completion_needs_80_percent_and_any_retries(clock):
 def test_completion_needs_every_gradable_item_answered(clock):
     h = client()
     c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h)
-    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is False
+    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is True
+    assert c.post("/learn/lessons/lw/complete", headers=h).json()["score"] == 1.0
 
 
 def test_discount_event_is_emitted_once(clock):

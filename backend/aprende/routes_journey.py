@@ -62,3 +62,27 @@ def list_questions(user: dict = Depends(auth.client_user), j: dict = Depends(aut
     rows = db.query("SELECT id, question, created_at, answer, answered_at FROM attorney_questions WHERE journey_id = ? ORDER BY created_at DESC, id",
                     (j["id"],))
     return {"questions": [{"id": r[0], "question": r[1], "created_at": r[2], "answer": r[3], "answered_at": r[4]} for r in rows]}
+
+
+class ContactPersonBody(BaseModel):
+    message: str = ""
+
+
+@router.post("/journey/contact-person")
+def contact_person(body: ContactPersonBody, user: dict = Depends(auth.client_user)):
+    from aprende import notify
+    j = journey.get_or_create_for_user(user["id"])
+    notify.notify_staff("Cliente pide hablar con una persona",
+                        f"Expediente {j['id']}: {body.message or '(sin mensaje)'}")
+    return {"ok": True, "channel": "ntfy"}
+
+
+@router.post("/journey/touch")
+def touch(j: dict = Depends(auth.client_journey)):
+    journey.touch(j["id"])
+    return {"ok": True}
+
+
+@router.get("/journey/guidance")
+def guidance(j: dict = Depends(auth.client_journey)):
+    return journey.guidance(j["id"])

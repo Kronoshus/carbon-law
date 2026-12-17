@@ -10,7 +10,7 @@ def docx(md, name="document"):
     "### " sub-headings, "- " bullets, **bold**; [ATTORNEY TO COMPLETE ...] highlighted yellow and
     [ATTORNEY TO CONFIRM ...] green; a header with the draft label and a footer with "Page X of Y".
     ponytail: direct formatting, no Word styles; use python-docx if the firm wants its own template."""
-    font = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>'
+    font = '<w:rFonts w:ascii="Work Sans" w:hAnsi="Work Sans" w:cs="Work Sans"/>'
 
     def runs(text, bold=False, size=24, color="", caps=False):
         out = []
@@ -32,12 +32,12 @@ def docx(md, name="document"):
             continue
         if line.startswith("# "):   # the instrument starts on its own page, after the review notes
             paras.append(('<w:pageBreakBefore/><w:jc w:val="center"/><w:spacing w:before="480" w:after="480"/>',
-                          runs(line[2:], True, 28, caps=True)))
+                          runs(line[2:], True, 28, caps=True, color="<w:color w:val=\"2E1640\"/>")))
         elif line.startswith("## ") and line[3:].upper().startswith(("ARTICLE", "PART", "SCHEDULE")):
             paras.append(('<w:keepNext/><w:jc w:val="center"/><w:spacing w:before="360" w:after="180"/>',
-                          runs(line[3:], True, 24, caps=True)))
+                          runs(line[3:], True, 24, caps=True, color="<w:color w:val=\"2E1640\"/>")))
         elif line.startswith(("## ", "### ")):
-            paras.append(('<w:keepNext/><w:spacing w:before="240" w:after="120"/>', runs(line.lstrip("# "), True, 24)))
+            paras.append(('<w:keepNext/><w:spacing w:before="240" w:after="120"/>', runs(line.lstrip("# "), True, 24, color="<w:color w:val=\"2E1640\"/>")))
         elif line.startswith(("- ", "* ")):
             paras.append(('<w:ind w:left="720" w:hanging="360"/><w:spacing w:after="80"/>', runs("\u2022\t" + line[2:])))
         else:
