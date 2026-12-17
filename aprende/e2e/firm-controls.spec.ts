@@ -91,11 +91,14 @@ test('a paralegal sees the firm settings but cannot change them', async ({ page 
   await expect(page.getByRole('button', { name: 'Add holiday' })).toBeEnabled();     // holidays stay editable, as today
 });
 
-test('the demo autopilot: off and locked without the server variable, a warning on every screen when on', async ({ page }) => {
+test('the demo autopilot is off and locked without the server variable', async ({ page }) => {
   await admin(page, 'attorney');
   await expect(page.getByLabel(/Demo autopilot/)).toBeDisabled();
   await expect(page.getByText('The server does not allow the demo autopilot (APRENDE_DEMO_AUTOPILOT is not set).')).toBeVisible();
   await expect(page.locator('#demoBanner')).toBeHidden();
+});
+
+test('while the demo autopilot is on, the staff admin warns on every screen', async ({ page }) => {
   const on = { ...SETTINGS, switches: { ...SETTINGS.switches, demo_autopilot: true }, demo_autopilot: { allowed: true, active: true } };
   await admin(page, 'attorney', on);
   await expect(page.getByLabel(/Demo autopilot/)).toBeChecked();
