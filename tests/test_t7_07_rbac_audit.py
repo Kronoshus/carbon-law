@@ -341,6 +341,9 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
             qid = db.query("SELECT id FROM attorney_questions WHERE journey_id = ?", (jid,))[0][0]
             call("POST /staff/attorney-questions/{qid}/answer", "POST", f"/staff/attorney-questions/{qid}/answer", att,
                  json={"answer": "Sí, lo vemos en la cita."})
+        call("POST /journey/messages", "POST", "/journey/messages", h, json={"body": "Ana Torres: ¿puede llamarme mi albacea?"})
+        call("POST /journey/messages/read", "POST", "/journey/messages/read", h)
+        call("POST /staff/journeys/{jid}/messages", "POST", f"/staff/journeys/{jid}/messages", para, json={"body": "Sí, llámenos."})
         call("DELETE /conflicts/list", "DELETE", "/conflicts/list", para)
     finally:
         if names:
@@ -351,5 +354,5 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
     assert silent == [], f"state-changing routes that wrote no audit row: {silent}"
     for k, rows in hit.items():
         assert all(r["actor"] and r["action"] for r in rows), k
-    client_rows = hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["POST /chat"]
+    client_rows = hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["POST /chat"] + hit["POST /journey/messages"]
     assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"] for r in client_rows)

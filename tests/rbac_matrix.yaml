@@ -90,3 +90,8 @@ GET /staff/analytics: {roles: staff, ticket: T7-06}
 GET /progress/push-key: {roles: client}
 PUT /progress/push: {roles: client}
 DELETE /progress/push: {roles: client}
+GET /journey/messages: {roles: client}
+POST /journey/messages: {roles: client}
+POST /journey/messages/read: {roles: client}
+GET /staff/journeys/{jid}/messages: {roles: staff}
+POST /staff/journeys/{jid}/messages: {roles: staff}
