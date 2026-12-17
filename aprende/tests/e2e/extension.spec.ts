@@ -44,6 +44,7 @@ test('popup reads journey and opens side panel', async () => {
     });
   });
 
+  await page.route('**/journey/messages', (route) => route.fulfill({ json: { messages: [], unread: 0, hours: null, details_ok: true } }));
   await page.route('**/progress', (route) => route.fulfill({ json: { streak: { count: 0 } } }));
   await page.route('**/learn/map', (route) => route.fulfill({ json: { units: [] } }));
   await page.route('**/settings/public', (route) => route.fulfill({ json: { switches: { ai_chat: true, voice_recording: true, extension: true } } }));
@@ -79,6 +80,7 @@ test('storage.local stays empty and token clears on restart', async () => {
   const extId = new URL(sw.url()).host;
   const page = await context.newPage();
 
+  await page.route('**/journey/messages', (route) => route.fulfill({ json: { messages: [], unread: 0, hours: null, details_ok: true } }));
   await page.route('**/auth/login', async (route) => {
     await route.fulfill({
       status: 200,
