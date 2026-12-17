@@ -37,14 +37,16 @@ async function launch(): Promise<{ context: BrowserContext; extId: string }> {
   return { context, extId: new URL(sw.url()).host };
 }
 
+const THREAD = { messages: [], unread: 0, hours: null, details_ok: true };
+
 /** The API the panel and the popup read, played back (relative or absolute API origin alike). */
 async function playBack(context: BrowserContext, journey: object = JOURNEY) {
   const answers: Record<string, object> = {
     'settings/public': { switches: { ai_chat: true, voice_recording: true, extension: true } },
-    journey, 'learn/map': MAP, progress: PROGRESS, 'payments/quote': QUOTE,
+    journey, 'journey/messages': THREAD, 'learn/map': MAP, progress: PROGRESS, 'payments/quote': QUOTE,
   };
-  await context.route(/\/(settings\/public|journey|learn\/map|progress|payments\/quote)(\?.*)?$/, (r) => {
-    const p = new URL(r.request().url()).pathname.replace(/^\//, '').replace(/^.*?(settings\/public|journey|learn\/map|progress|payments\/quote)$/, '$1');
+  await context.route(/\/(settings\/public|journey\/messages|journey|learn\/map|progress|payments\/quote)(\?.*)?$/, (r) => {
+    const p = new URL(r.request().url()).pathname.replace(/^\//, '').replace(/^.*?(settings\/public|journey\/messages|journey|learn\/map|progress|payments\/quote)$/, '$1');
     return r.fulfill({ json: answers[p] });
   });
 }

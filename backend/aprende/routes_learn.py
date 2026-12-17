@@ -16,8 +16,6 @@ class Attempt(BaseModel):
     lang: str = "es"
 
 
-
-
 def _call(fn, *args):
     try:
         return fn(*args)
@@ -42,6 +40,21 @@ def get_lesson(lesson_id: str, lang: str = Query("es", pattern="^(es|en)$"), j: 
 @router.post("/learn/attempts")
 def post_attempt(body: Attempt, j: dict = Depends(auth.client_journey)):
     return _call(learn.submit_attempt, j, body.item_id, body.answer, "en" if body.lang == "en" else "es")
+
+
+@router.post("/learn/items/{item_id}/seen")
+def seen(item_id: str, j: dict = Depends(auth.client_journey)):
+    return _call(learn.mark_seen, j, item_id)
+
+
+@router.post("/learn/items/{item_id}/skip")
+def skip(item_id: str, j: dict = Depends(auth.client_journey)):
+    return _call(learn.skip_item, j, item_id)
+
+
+@router.post("/learn/lessons/{lesson_id}/skip-quizzes")
+def skip_quizzes(lesson_id: str, j: dict = Depends(auth.client_journey)):
+    return _call(learn.skip_quizzes, j, lesson_id)
 
 
 @router.post("/learn/lessons/{lesson_id}/complete")
