@@ -161,6 +161,14 @@ def review_journey(jid: str, body: Decision, user: dict = Depends(auth.staff("at
     unverified = sorted({s for d in drafts for s in unverified_cites(d["content"])})
     if unverified:
         raise HTTPException(409, "a draft cites sections not on the verified list: " + ", ".join(unverified))
+    _approve(jid, drafts)
+    backend_app.log_audit(u["email"], "review", "journey", jid, "approve")
+    return {"ok": True}
+
+
+def _approve(jid, drafts):
+    """Release the drafts to the client: they become the approved versions, older approved ones are superseded."""
+    mid = journey.get_journey(jid).get("matter_id")
     with backend_app._request_lock:
         for d in drafts:
             backend_app.documents[d["id"]]["status"] = "Attorney Approved"
@@ -170,9 +178,18 @@ def review_journey(jid: str, body: Decision, user: dict = Depends(auth.staff("at
                 if other.get("journey_id") == jid and other.get("name") == d["name"] \
                         and other["id"] != d["id"] and other.get("status") == "Attorney Approved":
                     other["status"] = "Superseded"
-        backend_app.matters[mid]["review_note"] = None
+        if mid in backend_app.matters:
+            backend_app.matters[mid]["review_note"] = None
         backend_app.save_data()
     journey.apply(jid, "attorney_approved", {}, actor="system")
     legacy.set_stage(journey.get_journey(jid), "6 Client Review")
-    backend_app.log_audit(u["email"], "review", "journey", jid, "approve")
-    return {"ok": True}
+
+
+def approve_drafts(jid):
+    """The demo autopilot's approval (aprende/autopilot.py): every current draft, without the attorney's checks.
+    Returns False when there is nothing to approve."""
+    drafts = _current_drafts(jid)
+    if not drafts:
+        return False
+    _approve(jid, drafts)
+    return True

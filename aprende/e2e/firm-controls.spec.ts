@@ -38,18 +38,19 @@ const SETTINGS = {
   availability: { hours: { mon: [['09:00', '17:00']] }, slot_minutes: { signing: 60, consultation: 30 } },
   holidays: ['2026-12-25'],
   retention: { unpaid_personal_data_days: 365 },
-  switches: { voice_recording: true, ai_chat: true, extension: true },
+  switches: { voice_recording: true, ai_chat: true, extension: true, demo_autopilot: false },
   lessons_per_day: 1,
+  demo_autopilot: { allowed: false, active: false },
 };
 
-async function admin(page: Page, role: 'attorney' | 'paralegal') {
+async function admin(page: Page, role: 'attorney' | 'paralegal', settings = SETTINGS) {
   const user = { id: role, role, name: role === 'attorney' ? 'Pankaj Raval' : 'Rosa Paralegal', email: `${role}@example.com` };
   await page.addInitScript((u) => { localStorage.setItem('carbon_token', 'tok'); localStorage.setItem('carbon_user', JSON.stringify(u)); }, user);
   await page.route('https://carbon-law.onrender.com/**', (r) => r.fulfill({ json: [] }));
   await page.route('**/auth/me', (r) => r.fulfill({ json: user }));
   const puts: Request[] = [];
   await page.route(/\/staff\/firm-settings$/, (r) => {
-    if (r.request().method() === 'GET') return r.fulfill({ json: SETTINGS });
+    if (r.request().method() === 'GET') return r.fulfill({ json: settings });
     puts.push(r.request());
     return r.fulfill({ json: { ...SETTINGS, switches: { ...SETTINGS.switches, ai_chat: false } } });
   });
@@ -88,4 +89,18 @@ test('a paralegal sees the firm settings but cannot change them', async ({ page 
   await expect(page.getByText('Only the attorney or an admin can change these settings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save settings' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add holiday' })).toBeEnabled();     // holidays stay editable, as today
+});
+
+test('the demo autopilot is off and locked without the server variable', async ({ page }) => {
+  await admin(page, 'attorney');
+  await expect(page.getByLabel(/Demo autopilot/)).toBeDisabled();
+  await expect(page.getByText('The server does not allow the demo autopilot (APRENDE_DEMO_AUTOPILOT is not set).')).toBeVisible();
+  await expect(page.locator('#demoBanner')).toBeHidden();
+});
+
+test('while the demo autopilot is on, the staff admin warns on every screen', async ({ page }) => {
+  const on = { ...SETTINGS, switches: { ...SETTINGS.switches, demo_autopilot: true }, demo_autopilot: { allowed: true, active: true } };
+  await admin(page, 'attorney', on);
+  await expect(page.getByLabel(/Demo autopilot/)).toBeChecked();
+  await expect(page.getByRole('alert').filter({ hasText: 'DEMO AUTOPILOT IS ON.' })).toBeVisible();
 });

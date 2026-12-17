@@ -27,7 +27,7 @@ describe('GuideCard', () => {
         remove: async (k: string) => { delete store[k]; } },
       getMicrophone: async () => null, notify: async () => {}, openUrl: () => {}, scheduleReminder: async () => {},
     });
-    guide = { step: 'confirm', route: '/resumen', lesson: null, behind: false, day: 4, reminders: false };
+    guide = { step: 'confirm', route: '/resumen', lesson: null, behind: false, day: 4, say: null, reminders: false };
     (globalThis as unknown as { fetch: unknown }).fetch = vi.fn(async () => new Response(JSON.stringify(guide), { status: 200 }));
   });
 
@@ -55,6 +55,15 @@ describe('GuideCard', () => {
     expect((await show('/perfil')).querySelector('.guide')).toBeNull();
     guide = { ...guide, step: 'agreement', route: '/acuerdo' };
     expect((await show('/plan')).textContent).toContain('Su acuerdo con la oficina está listo');
+  });
+
+  it("says the host's own line when the model wrote one, and asks in her language and look", async () => {
+    guide = { ...guide, say: 'Sus documentos le esperan; confirmarlos es rápido.' };
+    const el = await show('/plan');
+    expect(el.textContent).toContain('Sus documentos le esperan; confirmarlos es rápido.');
+    expect(el.textContent).not.toContain('Falta confirmar sus documentos');
+    const url = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as string;
+    expect(url).toMatch(/^\/journey\/guide\?lang=es&theme=\w+$/);
   });
 
   it('is not shown on the screens a step leads to', async () => {

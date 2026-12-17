@@ -33,4 +33,11 @@
   .welcome-stage { align-self: center; }
   .welcome-stage .character-stage { aspect-ratio: 1; inline-size: min(100%, 100dvh - 8rem); margin-inline: auto; }
   .welcome-stage .character-canvas, .welcome-stage .character-still { position: static; inset: auto; block-size: 100%; }
+  /* the theme step: all five looks beside the stage, the whole stage still in view */
+  .welcome:has(.theme-choice) { grid-template-columns: minmax(0, 1fr) minmax(0, 36rem); }
+  .welcome .theme-choice { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .welcome .theme-choice legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .welcome .theme-option { flex-wrap: wrap; row-gap: var(--s1); }
+  .welcome .theme-option > span:last-child { flex-basis: 100%; }
+  .welcome .theme-option small { display: none; }
 }

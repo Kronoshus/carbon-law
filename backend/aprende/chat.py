@@ -28,8 +28,8 @@ PERSONAS = yaml.safe_load(open(os.path.join(os.path.dirname(__file__), "..", "..
 
 
 def model_client():
-    from ai.beam import BeamClient
-    return BeamClient()
+    from ai.clients import chat_client
+    return chat_client()
 
 
 # The persona forbids these (personas.yaml); the server also refuses a reply that does them anyway (brief s.6):

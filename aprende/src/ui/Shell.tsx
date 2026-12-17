@@ -6,6 +6,7 @@ import { clearToken } from '../core/api';
 import { Icon, type IconName } from './Icons';
 import { GuideCard } from './GuideCard';
 import { PersonChat } from './PersonChat';
+import { DemoBadge } from './DemoBadge';
 
 const TABS: { path: string; key: I18nKey; icon: IconName }[] = [
   { path: '/aprender', key: 'nav.aprender', icon: 'mapa' },
@@ -32,6 +33,7 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
     <div class="shell">
       <header class="topbar">
         <span class="topbar-title">{t('top.title')}</span>
+        <DemoBadge />
         {bare ? (
           <button type="button" class="topbar-signout" onClick={() => void signOut()}>
             {t('top.signout')}

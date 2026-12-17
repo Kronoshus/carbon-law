@@ -43,31 +43,34 @@ beforeEach(() => {
 });
 
 describe('onboarding (Bienvenida)', () => {
-  it('language, then a live theme, then an email with the 18+ attestation asks for a link with both choices', async () => {
+  it('a live theme first (all five), then the language, then an email with the 18+ attestation asks for a link with both choices', async () => {
     respond({ '/auth/link': [202, { ok: true }] });
     const root = mount(h(Bienvenida, null));
-    await act(() => button(root, 'English').click());
-    expect(lang.value).toBe('en');
-    expect(document.documentElement.lang).toBe('en');
-    expect(root.textContent).toContain('Step 2 of 3');
-
+    expect(root.textContent).toContain('Paso 1 de 3');
+    expect([...root.querySelectorAll('input[name="theme"]')].map((i) => (i as HTMLInputElement).value))
+      .toEqual(['muertos', 'sol', 'huerto', 'vela', 'codice']);
     const vela = root.querySelector('input[value="vela"]') as HTMLInputElement;
     await act(() => { vela.click(); });
     expect(theme.value).toBe('vela');
     expect(document.documentElement.dataset.theme).toBe('vela');               // the whole app, at once
-    await act(() => button(root, 'Continue').click());
+    await act(() => button(root, 'Continuar').click());
+
+    await act(() => button(root, 'English').click());
+    expect(lang.value).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+    expect(root.textContent).toContain('Step 3 of 3');
 
     const input = root.querySelector('input[type="email"]') as HTMLInputElement;
     await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(() => button(root, 'Send me the link').click());
-    expect(fetchMock).not.toHaveBeenCalled();                                   // not without the attestation
+    const linkCalls = () => fetchMock.mock.calls.filter(([u]) => u === '/auth/link');
+    expect(linkCalls()).toHaveLength(0);                                        // not without the attestation
     expect(root.querySelector('[role="alert"]')).not.toBeNull();
 
     await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });
     await act(() => button(root, 'Send me the link').click());
     await flush();
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/auth/link');
+    const [[, init]] = linkCalls();
     expect(JSON.parse(init.body)).toEqual({ email: 'ana@example.com', adult: true, lang: 'en', theme: 'vela' });
     expect(root.textContent).toContain('Check your email');
     expect(root.querySelector('a[href="#/entrar"]')).not.toBeNull();             // password sign-in stays one tap away
@@ -76,8 +79,8 @@ describe('onboarding (Bienvenida)', () => {
   it('too many requests says to wait, in the chosen language', async () => {
     respond({ '/auth/link': [429, { detail: 'too_many_requests' }] });
     const root = mount(h(Bienvenida, null));
-    await act(() => button(root, 'Español').click());
     await act(() => button(root, 'Continuar').click());
+    await act(() => button(root, 'Español').click());
     const input = root.querySelector('input[type="email"]') as HTMLInputElement;
     await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });

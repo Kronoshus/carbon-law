@@ -42,13 +42,24 @@ def approve_template(tid, by):
 
 
 def approved_template():
-    rows = db.query("SELECT id, version, es, en FROM engagement_templates WHERE approved_by IS NOT NULL ORDER BY version DESC LIMIT 1")
+    """The attorney's latest approved letter; while the demo autopilot is on, its DEMO letter instead (and never the
+    other way round, so the DEMO letter cannot reach a real client once the autopilot is off)."""
+    from aprende import autopilot
+    demo = autopilot.active()
+    if demo:
+        autopilot.ensure_template()
+    rows = db.query("SELECT id, version, es, en FROM engagement_templates WHERE approved_by IS NOT NULL "
+                    "AND (COALESCE(created_by, '') = ?) = ? ORDER BY version DESC LIMIT 1", (autopilot.ACTOR, demo))
     return dict(zip(("id", "version", "es", "en"), rows[0])) if rows else None
 
 
 def firm_profile():
+    from aprende import autopilot
     rows = db.query("SELECT value_json FROM settings WHERE key = 'firm_profile'")
-    return json.loads(rows[0][0]) if rows else None
+    profile = json.loads(rows[0][0]) if rows else None
+    if autopilot.active() and not all((profile or {}).get(k) for k in PROFILE_KEYS):
+        return autopilot.PROFILE
+    return profile
 
 
 def set_firm_profile(profile, by):

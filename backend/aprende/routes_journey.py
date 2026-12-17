@@ -65,6 +65,7 @@ def list_questions(user: dict = Depends(auth.client_user), j: dict = Depends(aut
 
 
 @router.get("/journey/guide")
-def get_guide(j: dict = Depends(auth.client_journey)):
-    """The guide card: where the client is and the one next thing to do (aprende/guide.py)."""
-    return guide.for_client(j, clock.now())
+def get_guide(lang: str = "es", theme: str | None = None, j: dict = Depends(auth.client_journey)):
+    """The guide card: where the client is and the one next thing to do (aprende/guide.py), in the host's words when the
+    model wrote them. `theme` is the look the app shows now (it picks the host)."""
+    return guide.for_client(j, clock.now(), lang, theme)
