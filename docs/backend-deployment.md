@@ -43,11 +43,6 @@ Limits: the link opens in the browser the email app hands it to. On Android an i
 iPhone it opens in Safari, which signs in Safari, not the Home Screen app. The Chrome extension's side panel cannot receive
 the link (it opens the web app); in the side panel, sign in with a password.
 
-## Staff alerts (Memento Mori app)
-- `APRENDE_STAFF_NTFY_TOPIC`: the firm's private ntfy.sh topic for staff phone alerts (a client asks for a person, a late
-  firm step, a client sends the intake form). Alerts carry only what happened and the journey id, never client names or
-  answers. Unset: the alert is only written to the server log (`aprende.notify`), nothing fails.
-
 ## Payments (Memento Mori)
 The app takes one payment per client after both signatures on the engagement letter. One provider is active at a time.
 Without its settings, the Pago screen tells the client that online payment is not available and shows the office phone,
@@ -89,6 +84,11 @@ the fee agreement makes the fee a "true retainer" or earned on receipt, rule 1.5
 `LAWPAY_ACCOUNT_ID` names the account, and the attorney chooses it. Card processing fees must not be taken from trust
 funds; LawPay's trust accounts are set up for that, which is one reason the firm uses LawPay. Verify both points with
 the supervising attorney before going live.
+
+## Staff alerts (Memento Mori app)
+- `APRENDE_STAFF_NTFY_TOPIC`: the firm's private ntfy.sh topic for staff phone alerts (a client asks for a person, a late
+  firm step, a client sends the intake form). Alerts carry only what happened and the journey id, never client names or
+  answers. Unset: the alert is only written to the server log (`aprende.notify`), nothing fails.
 
 ## Document templates and AI drafting (staff: Document templates, Clients)
 
