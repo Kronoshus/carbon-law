@@ -4,7 +4,7 @@ import { t, lang } from '../../core/i18n';
 import { apiFetch } from '../../core/api';
 import { platform } from '../../platform';
 import { navigate } from '../../core/router';
-import { startAt, clear, retryLater, finished, type QueueState } from '../../core/lesson/queue';
+import { startAt, clear, retryLater, finished, dropRemaining, without, type QueueState } from '../../core/lesson/queue';
 import type { CharacterEngine } from '../../core/character/engine';
 import type { CharacterId } from '../../core/character/cast';
 import type { CharacterState } from '../../core/character/states';
@@ -27,7 +27,10 @@ interface Lesson { id: string; title: string; character: Character; sensitive: b
 type Answer = number | boolean | Record<string, string> | string[];
 interface Feedback { correct: boolean; explain: string | null; source: { kind: string; cite: string; url: string } | null; petals: number }
 
-const SUPPORTED = new Set(['explain', 'choice', 'scenario', 'truefalse', 'match', 'order', 'listen']);
+/** Questions are optional (the client may skip them); explanations are the lesson and must be seen (the server checks). */
+const QUIZ = new Set(['choice', 'scenario', 'truefalse', 'match', 'order', 'listen']);
+const SUPPORTED = new Set(['explain', ...QUIZ]);
+interface Result { completed: boolean; score: number; unseen: number }
 const posKey = (id: string) => `aprende.lesson.${id}`;
 
 /** What the character says for an item: the explanation, or the question. */
@@ -39,7 +42,9 @@ export function Leccion({ id }: { id: string }) {
   const [state, setState] = useState<QueueState | null>(null);
   const [choice, setChoice] = useState<Answer | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [result, setResult] = useState<{ completed: boolean; score: number } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [skipAll, setSkipAll] = useState(false);       // the client skipped the rest of this lesson's questions
+  const seen = useRef<Promise<unknown>[]>([]);        // "seen" reports still on their way
   const [streak, setStreak] = useState(0);
   const [mayCollect, setMayCollect] = useState(false);
   const engine = useRef<CharacterEngine | null>(null);
@@ -48,11 +53,14 @@ export function Leccion({ id }: { id: string }) {
 
   const steps = useMemo(() => lesson?.steps.map((s) => s.items.map((it) => it.id)) ?? [], [lesson]);
   const byId = useMemo(() => new Map(lesson?.steps.flatMap((s) => s.items).map((it) => [it.id, it]) ?? []), [lesson]);
+  const isQuiz = (itemId: string) => QUIZ.has(byId.get(itemId)?.kind ?? '');
+  const play = useMemo(() => (skipAll ? without(steps, isQuiz) : steps), [steps, skipAll]);
   const total = steps.reduce((n, s) => n + s.length, 0);
   const item = state && !finished(state) ? byId.get(state.queue[0]) ?? null : null;
 
   useEffect(() => {
     setLesson(null); setFailure(null); setState(null); setChoice(null); setFeedback(null); setResult(null); setMayCollect(false);
+    setSkipAll(false); seen.current = [];
     let cancelled = false;
     (async () => {
       const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}?lang=${l}`);
@@ -60,10 +68,14 @@ export function Leccion({ id }: { id: string }) {
       if (!res.ok) { setFailure(res.status === 409 ? 'locked' : 'error'); return; }
       const data = (await res.json()) as Lesson;
       const saved = await platform.storage.get(posKey(id));
-      const pos = saved ? (JSON.parse(saved) as { step: number; item: string }) : { step: 0, item: undefined };
+      const pos: { step: number; item?: string; skipAll?: boolean } = saved ? JSON.parse(saved) : { step: 0 };
       if (cancelled) return;
+      const all = data.steps.map((s) => s.items.map((it) => it.id));
+      const quiz = new Set(data.steps.flatMap((s) => s.items).filter((it) => QUIZ.has(it.kind)).map((it) => it.id));
+      const at = startAt(all, pos.step, pos.item);
       setLesson(data);
-      setState(startAt(data.steps.map((s) => s.items.map((it) => it.id)), pos.step, pos.item));
+      setSkipAll(!!pos.skipAll);
+      setState(pos.skipAll ? dropRemaining(at, all, (i) => quiz.has(i)) : at);
       const p = await apiFetch('/progress');
       if (p.ok && !cancelled) setStreak(((await p.json()) as { streak: { count: number } }).streak.count);
     })();
@@ -71,8 +83,8 @@ export function Leccion({ id }: { id: string }) {
   }, [id, l]);
 
   useLayoutEffect(() => {                         // remember where the client is, before the screen paints (a reload right after keeps it)
-    if (state && item) void platform.storage.set(posKey(id), JSON.stringify({ step: state.step, item: item.id }));
-  }, [item?.id]);
+    if (state && item) void platform.storage.set(posKey(id), JSON.stringify({ step: state.step, item: item.id, skipAll }));
+  }, [item?.id, skipAll]);
 
   useEffect(() => {                               // say the item aloud (once, even when the character changes)
     if (!item || !engine.current) return;
@@ -83,8 +95,9 @@ export function Leccion({ id }: { id: string }) {
   useEffect(() => {
     if (!state || !finished(state) || result) return;
     (async () => {
+      await Promise.all(seen.current);
       const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}/complete`, { method: 'POST' });
-      const r = (await res.json()) as { completed: boolean; score: number };
+      const r = (await res.json()) as Result;
       if (r.completed) await platform.storage.remove(posKey(id));
       try { const jr = await apiFetch('/journey'); if (jr.ok) { const j = await jr.json(); setMayCollect(!!j?.gates?.may_collect_details); } } catch { /* ignore */ }
       setResult(r);
@@ -93,8 +106,30 @@ export function Leccion({ id }: { id: string }) {
 
   const next = () => {
     if (!state) return;
-    setState(feedback && !feedback.correct ? retryLater(state) : clear(state, steps));
+    setState(feedback && !feedback.correct ? retryLater(state) : clear(state, play));
     setFeedback(null);
+    setChoice(null);
+  };
+
+  const seeAndNext = () => {                       // an explanation is done: tell the server (completion checks it), move on
+    if (item) seen.current.push(apiFetch(`/learn/items/${encodeURIComponent(item.id)}/seen`, { method: 'POST' }).catch(() => null));
+    next();
+  };
+
+  const skip = async () => {
+    if (!state || !item) return;
+    const res = await apiFetch(`/learn/items/${encodeURIComponent(item.id)}/skip`, { method: 'POST' });
+    if (!res.ok) return;
+    setState(clear(state, play));
+    setChoice(null);
+  };
+
+  const skipRest = async () => {
+    if (!state) return;
+    const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}/skip-quizzes`, { method: 'POST' });
+    if (!res.ok) return;
+    setSkipAll(true);
+    setState(dropRemaining(state, steps, isQuiz));
     setChoice(null);
   };
 
@@ -126,8 +161,9 @@ export function Leccion({ id }: { id: string }) {
           ? [h('h1', null, t(calm ? 'celebration.calm' : 'celebration.title')),
              (mayCollect ? h('button', { class: 'btn', type: 'button', onClick: () => navigate(`/datos/${id}`) }, t('datos.start')) : null),
              h('button', { class: mayCollect ? 'btn secondary' : 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('celebration.back'))]
-          : [h('p', null, t('result.notYet', { score: Math.round(result.score * 100) })),
-             h('button', { class: 'btn', type: 'button', onClick: () => { setResult(null); setState(startAt(steps)); } }, t('result.review'))])));
+          : [h('p', null, result.unseen ? t('result.unseen') : t('result.notYet', { score: Math.round(result.score * 100) })),
+             h('button', { class: 'btn', type: 'button', onClick: () => {
+               setResult(null); setState(skipAll ? dropRemaining(startAt(steps), steps, isQuiz) : startAt(steps)); } }, t('result.review'))])));
   }
   if (!item) return null;
 
@@ -141,7 +177,7 @@ export function Leccion({ id }: { id: string }) {
     !SUPPORTED.has(item.kind)
       ? h('section', { class: 'q' }, h('p', { class: 'lesson-note' }, t('leccion.soon')), h('button', { class: 'btn secondary', type: 'button', onClick: next }, t('leccion.skip')))
       : item.kind === 'explain'
-        ? h('section', { class: 'q' }, h('button', { class: 'btn', type: 'button', onClick: next }, t('leccion.continue')))
+        ? h('section', { class: 'q' }, h('button', { class: 'btn', type: 'button', onClick: seeAndNext }, t('leccion.continue')))
         : item.kind === 'match'
           ? h(MatchExercise, { key: item.id, item, onAnswer: setChoice, locked: !!feedback, onCheck: check })
           : item.kind === 'order'
@@ -150,6 +186,11 @@ export function Leccion({ id }: { id: string }) {
               ? h(ListenExercise, { key: item.id, item, answer: typeof choice === 'number' ? choice : null, onAnswer: setChoice, locked: !!feedback,
                   correct: feedback?.correct ?? null, onCheck: check, onPlay: () => { engine.current?.cancel(); void engine.current?.speak(item.say ?? '', l); } })
               : h(Question, { key: item.id, item, choice: typeof choice === 'number' || typeof choice === 'boolean' ? choice : null, setChoice, locked: !!feedback, correct: feedback?.correct ?? null, onCheck: check }),
+    QUIZ.has(item.kind) && !feedback
+      ? h('div', { class: 'skip-row' },
+          h('button', { class: 'btn quiet', type: 'button', onClick: skip }, t('leccion.skipQuestion')),
+          h('button', { class: 'btn quiet', type: 'button', onClick: skipRest }, t('leccion.skipAll')))
+      : null,
     feedback && h(FeedbackSheet, { feedback, onNext: next })));
 }
 

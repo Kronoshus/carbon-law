@@ -293,7 +293,7 @@ no asesoría legal". A wrong answer shows the right one and why; the item comes 
 
 ### 7.3 Completion and discounts
 
-- A **core lesson is complete** when every step is done and its quiz is passed (80 % of items correct, any number of retries; the item order reshuffles). "Tus datos" is not required for the lesson discount.
+- A **core lesson is complete** when every step is done: every explanation seen (mandatory) and every quiz question answered or skipped (optional; Kevin, 2026-12-17). Of the questions the client answers, 80 % must end up correct, with any number of retries; skipped questions do not count against the score and earn no petals (see `aprende-decisions.md`, "Quiz skip"). "Tus datos" is not required for the lesson discount.
 - Discount events are recorded once and never revoked: `lesson_completed:will`, `:trust`, `:ahcd`, `:poa`, `intake_completed`.
 
 ### 7.4 Motivation

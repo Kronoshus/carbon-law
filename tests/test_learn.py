@@ -8,8 +8,12 @@ GET  /learn/lessons/{id}?lang=es    -> {"id", "title", "character", "sensitive",
      key = the authored position as a string ("0", "1", ...).
 POST /learn/attempts {"item_id", "answer"} -> {"correct", "explain", "source": {"kind","cite","url"} | null}
      answer: choice/scenario/listen int; truefalse bool; match {left_key: right_key}; order [keys in order]; explain items: no attempts (422)
-POST /learn/lessons/{id}/complete   -> {"completed": bool, "score": float}; completes when every gradable item has been
-     answered and >= 80% of their latest answers are correct; emits `lesson_completed:<unit>` once for will/trust/ahcd/poa.
+POST /learn/items/{id}/seen         -> {"seen": true}; explain items only (questions: 422). Lessons are mandatory.
+POST /learn/items/{id}/skip         -> {"skipped": true}; questions only (explain: 422). Quizzes are optional; no petals.
+POST /learn/lessons/{id}/skip-quizzes -> {"skipped": n}; skips every question not answered right yet.
+POST /learn/lessons/{id}/complete   -> {"completed": bool, "score": float, "unseen": int, "unanswered": int, "skipped": int};
+     completes when every explanation was seen, every gradable item answered or skipped, and >= 80% of the latest answers
+     of the answered (not skipped) items are correct; emits `lesson_completed:<unit>` once for will/trust/ahcd/poa.
 Unlocking: the core lesson of day N is available from local midnight (journey tz) after the day N-1 lesson was completed
 (setting lessons_per_day = 1); day 1 is available at once; bonus lessons once the day-1 lesson is done; the final lesson
 (day 14) when the journey gate may_take_final_lesson is open. Time comes from `aprende.learn.now()` (tests patch it).
@@ -70,11 +74,21 @@ def lessons_of(h):
     return {l["id"]: l for u in m.json()["units"] for l in u["lessons"]}
 
 
-def answer_all(h, lid, right=True):
+def see(h, item_id):
+    return c.post(f"/learn/items/{item_id}/seen", headers=h)
+
+
+def skip(h, item_id):
+    return c.post(f"/learn/items/{item_id}/skip", headers=h)
+
+
+def answer_all(h, lid, right=True, see_all=True):
     lesson = c.get(f"/learn/lessons/{lid}?lang=es", headers=h).json()
     for step in lesson["steps"]:
         for it in step["items"]:
             if it["kind"] == "explain":
+                if see_all:
+                    assert see(h, it["id"]).status_code == 200
                 continue
             a = {"choice": 2 if right else 0, "truefalse": False if right else True,
                  "match": {l["key"]: l["key"] for l in it.get("left", [])} if right else {l["key"]: "0" for l in it.get("left", [])},
@@ -135,8 +149,69 @@ def test_completion_needs_80_percent_and_any_retries(clock):
 
 def test_completion_needs_every_gradable_item_answered(clock):
     h = client()
+    see(h, "lw.1.1")
     c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h)
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is False and r["unanswered"] == 3
+    assert lessons_of(h)["lw"]["status"] == "available"
+
+
+def test_completion_needs_every_explanation_seen(clock):
+    h = client()
+    r = answer_all(h, "lw", see_all=False).json()                   # every question right, the explanation never seen
+    assert r["completed"] is False and r["unseen"] == 1 and r["score"] == 1.0
+    assert see(h, "lw.1.1").json() == {"seen": True}
+    assert see(h, "lw.1.1").status_code == 200                      # seeing it twice is fine
+    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is True
+
+
+def test_questions_are_optional_explanations_are_not(clock):
+    h = client()
+    assert skip(h, "lw.1.1").status_code == 422                     # an explanation cannot be skipped
+    assert see(h, "lw.1.2").status_code == 422                      # a question is answered or skipped, not "seen"
+    for iid in ("lw.1.2", "lw.1.3", "lw.1.4", "lw.1.5"):
+        assert skip(h, iid).json() == {"skipped": True}
+    assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is False     # the explanation is still unseen
+    see(h, "lw.1.1")
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is True and r["skipped"] == 4 and r["score"] == 1.0
+    assert c.get("/progress", headers=h).json()["petals"] == 50     # the lesson's petals; skipped questions earn none
+    jid = c.get("/journey", headers=h).json()["id"]
+    assert db.query("SELECT COUNT(*) FROM journey_events WHERE journey_id = ? AND type = ?", (jid, "lesson_completed:will"))[0][0] == 1
+    assert c.get("/payments/quote?codes=will", headers=h).json()["items"][0]["price"] == 290000    # the discount still applies
+    assert lessons_of(h)["lb"]["status"] == "available"             # and so does unlocking
+
+
+def test_a_skipped_question_does_not_count_against_the_score(clock):
+    h = client()
+    answer_all(h, "lw")
+    c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 0}, headers=h)            # wrong now: 3 of 4 right
     assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is False
+    skip(h, "lw.1.2")                                                                       # skipped instead: 3 of 3
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is True and r["score"] == 1.0 and r["skipped"] == 1
+
+
+def test_skip_every_remaining_question(clock):
+    h = client()
+    c.get("/learn/lessons/lw?lang=es", headers=h)
+    c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h)            # right: it stays answered
+    c.post("/learn/attempts", json={"item_id": "lw.1.3", "answer": True}, headers=h)         # wrong: it is skipped
+    assert c.post("/learn/lessons/lw/skip-quizzes", headers=h).json() == {"skipped": 3}
+    see(h, "lw.1.1")
+    r = c.post("/learn/lessons/lw/complete", headers=h).json()
+    assert r["completed"] is True and r["skipped"] == 3 and r["score"] == 1.0
+    assert c.get("/progress", headers=h).json()["petals"] == 10 + 50
+    rows = db.query("SELECT props_json FROM events WHERE type = 'item_skipped' ORDER BY created_at DESC LIMIT 3")
+    assert len(rows) == 3 and all("answer" not in r[0] for r in rows)
+
+
+def test_skip_and_seen_respect_locks(clock):
+    h = client()
+    assert skip(h, "lt.1.2").status_code == 409
+    assert see(h, "lt.1.1").status_code == 409
+    assert c.post("/learn/lessons/lt/skip-quizzes", headers=h).status_code == 409
+    assert skip(h, "nope.1.1").status_code == 404 and see(h, "nope.1.1").status_code == 404
 
 
 def test_discount_event_is_emitted_once(clock):

@@ -36,6 +36,8 @@
 .celebration { margin: var(--s4); display: grid; gap: var(--s4); text-align: center; }
 .celebration h1 { font-size: var(--step-2); }
 .lesson-note { color: var(--text-soft); }
+/* questions are optional: a quiet way past one, or past all that remain */
+.skip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); padding: 0 var(--s4) var(--s3); }
 
 /* match (Piñata's game): two columns of tiles; a pair shares a number and a colour */
 .match { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }

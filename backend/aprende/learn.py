@@ -157,21 +157,31 @@ def grade(item, answer):
     raise ValueError(f"{kind} items are not answered")
 
 
-def submit_attempt(journey, item_id, answer, lang="es"):
+def _lesson_item(journey, item_id):
+    """A published item of a lesson this client may take; KeyError if unknown, PermissionError if locked."""
     rows = db.query("SELECT lesson_id FROM content_items WHERE id = ? AND state = 'published'", (item_id,))
     if not rows:
         raise KeyError(item_id)
     _open_lesson(journey, rows[0][0])
-    item = next(i for i in _items(rows[0][0]) if i["id"] == item_id)
+    return next(i for i in _items(rows[0][0]) if i["id"] == item_id)
+
+
+def _record_attempt(conn, journey_id, item, correct, skipped, at):
+    attempt = conn.execute("SELECT COUNT(*) FROM item_attempts WHERE journey_id = ? AND item_id = ?",
+                           (journey_id, item["id"])).fetchone()[0] + 1
+    conn.execute("INSERT INTO item_attempts (id, journey_id, item_id, version, attempt, correct, skipped, created_at) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (str(uuid.uuid4()), journey_id, item["id"], item["version"], attempt,
+                                                     1 if correct else 0, 1 if skipped else 0, at))
+    return attempt
+
+
+def submit_attempt(journey, item_id, answer, lang="es"):
+    item = _lesson_item(journey, item_id)
     correct = grade(item, answer)
     at = now().isoformat()
     awarded = 0
     with db.transaction() as conn:
-        attempt = conn.execute("SELECT COUNT(*) FROM item_attempts WHERE journey_id = ? AND item_id = ?",
-                               (journey["id"], item_id)).fetchone()[0] + 1
-        conn.execute("INSERT INTO item_attempts (id, journey_id, item_id, version, attempt, correct, created_at) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?)", (str(uuid.uuid4()), journey["id"], item_id, item["version"], attempt,
-                                                      1 if correct else 0, at))
+        attempt = _record_attempt(conn, journey["id"], item, correct, False, at)
         analytics.record(journey["id"], "item_answered",
                           {"item_id": item_id, "correct": correct, "attempt": attempt}, conn=conn)
         if correct:
@@ -183,14 +193,61 @@ def submit_attempt(journey, item_id, answer, lang="es"):
             "petals": awarded}
 
 
+def _skip(conn, journey_id, item, at):
+    _record_attempt(conn, journey_id, item, False, True, at)
+    analytics.record(journey_id, "item_skipped", {"item_id": item["id"]}, conn=conn)
+
+
+def skip_item(journey, item_id):
+    """Quizzes are optional: a skipped question counts as done for completion but earns no petals."""
+    item = _lesson_item(journey, item_id)
+    if item["kind"] not in GRADED:
+        raise ValueError("explanations cannot be skipped")
+    with db.transaction() as conn:
+        _skip(conn, journey["id"], item, now().isoformat())
+    return {"skipped": True}
+
+
+def skip_quizzes(journey, lesson_id):
+    """Skip every question of the lesson not answered right yet (the explanations still have to be seen)."""
+    _open_lesson(journey, lesson_id)
+    latest = _latest(journey["id"])
+    todo = [i for i in _items(lesson_id) if i["kind"] in GRADED and latest.get(i["id"]) != "correct"]
+    at = now().isoformat()
+    with db.transaction() as conn:
+        for item in todo:
+            _skip(conn, journey["id"], item, at)
+    return {"skipped": len(todo)}
+
+
+def mark_seen(journey, item_id):
+    """The client saw an explanation (lessons are mandatory: completion needs every one of them seen)."""
+    item = _lesson_item(journey, item_id)
+    if item["kind"] in GRADED:
+        raise ValueError("questions are answered or skipped, not seen")
+    db.execute("INSERT INTO item_views (journey_id, item_id, seen_at) VALUES (?, ?, ?) "
+               "ON CONFLICT (journey_id, item_id) DO NOTHING", (journey["id"], item_id, now().isoformat()))
+    return {"seen": True}
+
+
+def _latest(journey_id):
+    """{item_id: correct | wrong | skipped}: the latest attempt at each item wins."""
+    return {item_id: "skipped" if skipped else "correct" if correct else "wrong" for item_id, correct, skipped, _ in db.query(
+        "SELECT item_id, correct, skipped, attempt FROM item_attempts WHERE journey_id = ? ORDER BY attempt", (journey_id,))}
+
+
 def complete_lesson(journey, lesson_id):
+    """Completes when every explanation was seen and every question answered or skipped, with >= 80 % of the answered
+    (not skipped) questions right by their latest answer. -> {completed, score, unseen, unanswered, skipped}."""
     lesson = _open_lesson(journey, lesson_id)
-    graded = [i["id"] for i in _items(lesson_id) if i["kind"] in GRADED]
-    latest = {item_id: bool(c) for item_id, c, _ in db.query(
-        "SELECT item_id, correct, attempt FROM item_attempts WHERE journey_id = ? ORDER BY attempt", (journey["id"],))}
-    answered = all(i in latest for i in graded)
-    score = sum(latest.get(i, False) for i in graded) / len(graded) if graded else 1.0
-    completed = answered and score >= PASS
+    items = _items(lesson_id)
+    seen = {r[0] for r in db.query("SELECT item_id FROM item_views WHERE journey_id = ?", (journey["id"],))}
+    latest = _latest(journey["id"])
+    unseen = sum(1 for i in items if i["kind"] not in GRADED and i["id"] not in seen)
+    states = [latest.get(i["id"]) for i in items if i["kind"] in GRADED]
+    answered = [s for s in states if s in ("correct", "wrong")]
+    score = answered.count("correct") / len(answered) if answered else 1.0
+    completed = unseen == 0 and None not in states and score >= PASS
     if completed and lesson_id not in _completions(journey["id"]):
         from aprende import motivation
         at = now().isoformat()
@@ -203,4 +260,5 @@ def complete_lesson(journey, lesson_id):
             journeys.apply(journey["id"], f"lesson_completed:{lesson['unit']}", {}, actor="system")
         elif lesson["unit"] == "final":
             journeys.apply(journey["id"], "final_lesson_completed", {}, actor="system")
-    return {"completed": completed, "score": score}
+    return {"completed": completed, "score": score, "unseen": unseen, "unanswered": states.count(None),
+            "skipped": states.count("skipped")}
