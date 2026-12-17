@@ -85,6 +85,7 @@ def finish(h):
     open_lesson(h)
     for iid in RIGHT:
         answer(h, iid)
+    assert c.post("/learn/items/lw.1.1/seen", headers=h).status_code == 200
     assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is True
 
 

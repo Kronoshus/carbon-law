@@ -33,7 +33,9 @@ def _last_activity(jid):
         "  SELECT updated_at AS v FROM datos_answers WHERE journey_id = ? "
         "  UNION ALL "
         "  SELECT created_at AS v FROM item_attempts WHERE journey_id = ? "
-        ")", (jid, jid, jid, jid))
+        "  UNION ALL "
+        "  SELECT created_at AS v FROM person_messages WHERE journey_id = ? "
+        ")", (jid, jid, jid, jid, jid))
     if row and row[0] and row[0][0]:
         return row[0][0]
     rows = db.query("SELECT started_at FROM journeys WHERE id = ?", (jid,))
@@ -71,6 +73,7 @@ def sweep(now):
             "datos_answers": db.query("SELECT COUNT(*) FROM datos_answers WHERE journey_id = ?", (jid,))[0][0],
             "datos_audit": db.query("SELECT COUNT(*) FROM datos_audit WHERE journey_id = ?", (jid,))[0][0],
             "attorney_questions": db.query("SELECT COUNT(*) FROM attorney_questions WHERE journey_id = ?", (jid,))[0][0],
+            "person_messages": db.query("SELECT COUNT(*) FROM person_messages WHERE journey_id = ?", (jid,))[0][0],
         }
         if sum(counts.values()) == 0:
             continue
@@ -78,6 +81,7 @@ def sweep(now):
             db.execute("DELETE FROM datos_answers WHERE journey_id = ?", (jid,))
             db.execute("DELETE FROM datos_audit WHERE journey_id = ?", (jid,))
             db.execute("DELETE FROM attorney_questions WHERE journey_id = ?", (jid,))
+            db.execute("DELETE FROM person_messages WHERE journey_id = ?", (jid,))
         backend_app.log_audit("retention", "retention_sweep", "journey", jid, json.dumps(counts))
         swept += 1
     return {"journeys": swept}

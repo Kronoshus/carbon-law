@@ -5,6 +5,7 @@ import type { I18nKey } from '../../core/i18n-keys';
 import { apiFetch } from '../../core/api';
 import { navigate } from '../../core/router';
 import './datos.css';
+import './formulario.css';
 import { host, nameKey } from '../../core/character/cast';
 
 type Q = { id: string; asked_after: string; text: string; status: 'open' | 'answered' | 'skipped'; answer: string | null };
@@ -17,8 +18,10 @@ export function Resumen() {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [locked, setLocked] = useState(false);
   const load = async () => {
-    setQs((await (await apiFetch(`/datos?lang=${lang.value}`)).json()).questions);
+    const d = await (await apiFetch(`/datos?lang=${lang.value}`)).json();
+    setQs(d.questions); setLocked(!!d.locked);
     const j = await (await apiFetch('/journey')).json();
     setDocs(j.documents.tentative.length ? j.documents.tentative : ['will', 'trust', 'poa', 'ahcd']);
   };
@@ -47,7 +50,7 @@ export function Resumen() {
             h('button', { class: 'btn', type: 'submit' }, t('resumen.save'))))
       : h('div', { class: 'answer' },
           q.status === 'answered' ? h('p', null, q.answer) : h('p', { class: `status ${q.status}` }, t(q.status === 'skipped' ? 'resumen.skipped' : 'resumen.open')),
-          h('button', { class: 'link-btn', type: 'button', 'aria-label': `${t('resumen.edit')}: ${q.text}`,
+          locked ? null : h('button', { class: 'link-btn', type: 'button', 'aria-label': `${t('resumen.edit')}: ${q.text}`,
             onClick: () => setEditing({ id: q.id, text: q.answer ?? '' }) }, t('resumen.edit'))));
   return h('section', { class: 'screen datos-page' },
     h('h1', null, t('resumen.title')),
@@ -58,7 +61,9 @@ export function Resumen() {
     gaps ? h('p', { class: 'gaps' }, t('resumen.gaps', { n: gaps })) : null,
     failed ? h('p', { class: 'gate-error', role: 'alert' }, t('datos.error')) : null,
     confirmed ? h('p', { class: 'confirmed', role: 'status' }, t('resumen.confirmed')) : null,
+    locked ? h('p', { class: 'card form-locked' }, t('form.locked')) : null,
     h('div', { class: 'resumen-actions' },
-      gaps ? h('button', { class: 'btn secondary', type: 'button', onClick: () => navigate('/datos/resumen') }, t('resumen.complete', { name: t(nameKey(host())) })) : null,
+      locked ? null : h('a', { class: 'btn secondary', href: '#/formulario' }, t('form.open')),
+      gaps && !locked ? h('button', { class: 'btn secondary', type: 'button', onClick: () => navigate('/datos/resumen') }, t('resumen.complete', { name: t(nameKey(host())) })) : null,
       confirmed ? null : h('button', { class: 'btn', type: 'button', disabled: !docs, onClick: () => void confirm() }, t('resumen.confirm'))));
 }
