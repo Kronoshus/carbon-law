@@ -10,21 +10,22 @@ async function lastLink(email: string): Promise<string> {
   return ((await r.json()) as { link: string }).link;
 }
 
-test('first open: English, Orchard (huerto), an email link, and the new client meets the day-1 gate in her choices', async ({ page, browser }) => {
+test('first open: Orchard (huerto) first, then English, an email link, and the new client meets the day-1 gate in her choices', async ({ page, browser }) => {
   const email = `onb-${Date.now()}@example.com`;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByText('Paso 1 de 3')).toBeVisible();
+  await expect(page.getByText('Paso 1 de 3')).toBeVisible();                       // the look comes first, all five themes
+  await expect(page.getByRole('heading', { name: /Choose how the app looks/ })).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(5);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'Choose how the app looks' })).toBeFocused();
-
-  await page.getByRole('radio', { name: /Orchard/ }).check();
+  await page.getByRole('radio', { name: /Huerto/ }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'huerto');
   await expect(page.getByRole('figure', { name: /^Colibrí,/ })).toBeVisible();      // the theme's own host, live
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/18/).check();
@@ -60,8 +61,8 @@ test('a returning client signs in by link to the same account and lands where sh
     body: JSON.stringify({ name: 'Ana', email, password: 'long-secure-password', source: 'aprende', adult: true }) });
   const { user } = await signup.json();
   await page.goto('/#/bienvenida');
-  await page.getByRole('button', { name: 'Español' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Español' }).click();
   await page.getByLabel('Correo electrónico').fill(email);
   await page.getByLabel(/mayor de 18/).check();
   await page.getByRole('button', { name: 'Enviarme el enlace' }).click();

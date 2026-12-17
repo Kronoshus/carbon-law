@@ -6,18 +6,20 @@ import { apiFetch } from '../../core/api';
 import { host, nameKey } from '../../core/character/cast';
 import { CharacterStage } from '../CharacterStage';
 import { ThemePicker } from '../ThemePicker';
+import { DemoBadge } from '../DemoBadge';
 import './bienvenida.css';
 
 type Step = 'lang' | 'theme' | 'email' | 'sent';
-const NUMBER: Record<Step, number> = { lang: 1, theme: 2, email: 3, sent: 3 };
+const NUMBER: Record<Step, number> = { theme: 1, lang: 2, email: 3, sent: 3 };
 const LANGS: [Lang, string][] = [['es', 'Español'], ['en', 'English']];
 
 const ERROR: Record<number, I18nKey> = { 400: 'error.adult', 422: 'onb.error.email', 429: 'onb.error.tooMany', 503: 'onb.error.noEmail' };
 
-/** The front door: the theme's host on its stage, the promise, and three short steps: language, look, and an email for a
- *  one-time sign-in link (the account is made when the link is opened). Password sign-in stays one link away. */
+/** The front door: the theme's host on its stage, the promise, and three short steps: the look first (all five themes, the
+ *  whole page changes as the client picks), then the language, then an email for a one-time sign-in link (the account is
+ *  made when the link is opened). Password sign-in stays one link away. */
 export function Bienvenida() {
-  const [step, setStep] = useState<Step>('lang');
+  const [step, setStep] = useState<Step>('theme');
   const [email, setEmail] = useState('');
   const [adult, setAdult] = useState(false);
   const [error, setError] = useState<I18nKey | null>(null);
@@ -57,8 +59,11 @@ export function Bienvenida() {
         <div class="onb-choice">
           {LANGS.map(([l, label]) => (
             <button key={l} type="button" lang={l} class={`btn${lang.value === l ? '' : ' secondary'}`} aria-pressed={lang.value === l}
-                    onClick={() => { setLang(l); setStep('theme'); }}>{label}</button>
+                    onClick={() => { setLang(l); setStep('email'); }}>{label}</button>
           ))}
+        </div>
+        <div class="onb-nav">
+          <button type="button" class="btn quiet" onClick={() => setStep('theme')}>{t('onb.back')}</button>
         </div>
       </>
     );
@@ -69,8 +74,7 @@ export function Bienvenida() {
         <p class="note">{t('onb.theme.note')}</p>
         <ThemePicker legend="onb.theme.legend" />
         <div class="onb-nav">
-          <button type="button" class="btn quiet" onClick={() => setStep('lang')}>{t('onb.back')}</button>
-          <button type="button" class="btn" onClick={() => setStep('email')}>{t('onb.next')}</button>
+          <button type="button" class="btn" onClick={() => setStep('lang')}>{t('onb.next')}</button>
         </div>
       </>
     );
@@ -90,7 +94,7 @@ export function Bienvenida() {
         </label>
         {error ? <p id="onb-error" class="error" role="alert">{t(error)}</p> : null}
         <div class="onb-nav">
-          <button type="button" class="btn quiet" onClick={() => { setError(null); setStep('theme'); }}>{t('onb.back')}</button>
+          <button type="button" class="btn quiet" onClick={() => { setError(null); setStep('lang'); }}>{t('onb.back')}</button>
           <button type="submit" class="btn" disabled={sending}>{t('onb.email.submit')}</button>
         </div>
       </form>
@@ -113,13 +117,13 @@ export function Bienvenida() {
 
   return (
     <div class="shell welcome-shell">
-      <header class="topbar"><span class="topbar-title">{t('bienvenida.title')}</span></header>
+      <header class="topbar"><span class="topbar-title">{t('bienvenida.title')}</span><DemoBadge /></header>
       <main class="welcome">
         <div class="welcome-stage">
           <CharacterStage character={host()} />
         </div>
         <h1 class="welcome-promise">{t('bienvenida.promise')}</h1>
-        {step === 'lang' ? (
+        {step === 'theme' ? (
           <section class="welcome-say" aria-label={t('bienvenida.host', { name: t(nameKey(host())) })}>
             <p class="bubble">{t('bienvenida.what.body')}</p>
           </section>
