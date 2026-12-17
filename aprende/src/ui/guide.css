@@ -1,0 +1,11 @@
+/* The guide card (GuideCard.tsx): the host, where the client is, and the one next thing. One column, so it reflows at 320 px
+   and at 200 % text. */
+.guide { display: grid; gap: var(--s3); justify-items: start; max-inline-size: min(var(--measure), 100%); margin: 0 auto var(--s4); }
+.guide p { margin: 0; min-inline-size: 0; }
+.guide-head { display: flex; align-items: center; gap: var(--s3); inline-size: 100%; }
+.guide-head img { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: 50%; border: var(--stroke) solid var(--outline); }
+.guide-where { flex: 1; font-size: var(--step--1); color: var(--text-soft); font-weight: var(--w-semibold); }
+.guide-link { color: var(--link); font-weight: var(--w-semibold); font-size: var(--step--1); }
+.guide-close { display: grid; place-items: center; flex: none; inline-size: var(--tap); block-size: var(--tap); border: 0; background: none;
+               color: var(--text); cursor: pointer; }
+.guide-close .icon { inline-size: 1.4rem; block-size: 1.4rem; }

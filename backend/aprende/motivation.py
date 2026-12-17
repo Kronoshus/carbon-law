@@ -79,16 +79,16 @@ def set_reminder(journey_id, enabled, local_time):
     return get_reminder(journey_id)
 
 
-def reminders_due(now):
+def reminders_due(now, latest="23:59"):
     """Journeys whose reminder time has passed today (their time zone), not yet reminded today, and with no lesson
-    completed today: at most one reminder a day."""
+    completed today: at most one reminder a day. A time later than `latest` counts as `latest`."""
     due = []
     for jid, tz, local_time, last_sent_on in db.query(
             "SELECT j.id, j.tz, r.local_time, r.last_sent_on FROM reminders r JOIN journeys j ON j.id = r.journey_id "
             "WHERE r.enabled = 1"):
         zone = ZoneInfo(tz or "America/Los_Angeles")
         local = now.astimezone(zone)
-        if last_sent_on == local.date().isoformat() or local.strftime("%H:%M") < local_time:
+        if last_sent_on == local.date().isoformat() or local.strftime("%H:%M") < min(local_time, latest):
             continue
         if local.date() in _local_days(jid, zone):
             continue

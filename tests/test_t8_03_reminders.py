@@ -181,9 +181,9 @@ def test_the_daily_nudge_is_one_push_a_day_in_her_language(out, clock):
     reminders.daily_tick(clock["t"] + datetime.timedelta(hours=2))
     mine = [p for e, p in out["push"] if e == SUB["endpoint"]]
     assert len(mine) == 1
-    assert mine[0]["url"] == "#/aprender" and mine[0]["title"] and mine[0]["body"]
+    assert mine[0]["url"] == "#/inicio/ia" and mine[0]["title"] and mine[0]["body"]     # the guide's next step (guide.py)
     assert "Ana" not in json.dumps(mine[0]) and "Torres" not in json.dumps(mine[0])
-    assert mine[0]["body"] != reminders.TEXT["daily"]["es"]["body"]                  # English, as she chose
+    assert "short note" in mine[0]["body"]                                    # English, as she chose
     assert out["email"] == []                                                 # the daily nudge is push only
     clock["t"] += datetime.timedelta(days=1)
     reminders.daily_tick(clock["t"])
@@ -313,7 +313,7 @@ def test_no_yearly_review_before_funding_is_done(out):
 
 
 def test_the_reminder_wording_is_bilingual_and_marked_for_the_attorney():
-    for kind in ("daily", "appointment", "annual"):
+    for kind in ("appointment", "annual"):                                    # the daily nudge's wording is the guide's
         for lang in ("es", "en"):
             assert reminders.TEXT[kind][lang]["title"] and reminders.TEXT[kind][lang]["body"], (kind, lang)
     src = open(reminders.__file__, encoding="utf-8").read()

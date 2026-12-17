@@ -110,3 +110,13 @@ Environment variables (server and worker):
 | `BEAM_BASE_URL`, `BEAM_MODEL` | optional: another OpenAI-compatible endpoint or model | Reflection's API and Beam-1.0-501B-A23B |
 | `APRENDE_INPROCESS_WORKER=1` | running generation jobs inside the web process when no separate worker runs (`python backend/worker.py`) | jobs wait in the `jobs` table for a worker |
 | `APRENDE_STAFF_NTFY_TOPIC` | a phone alert when a generation fails on the server | the alert is only logged |
+
+## The guide's pushes and staff alerts (no new settings)
+The guide (`backend/aprende/guide.py`) sends the daily phone reminder with the client's next step and alerts staff when a
+client has not moved for 5 days. It uses settings that already exist:
+
+| Variable | Needed for | Without it |
+|---|---|---|
+| `APRENDE_INPROCESS_WORKER=1` | running the quarter-hour `daily_reminders` job | no pushes and no staff alerts are sent |
+| `APRENDE_VAPID_PUBLIC_KEY`, `APRENDE_VAPID_PRIVATE_KEY` | web push to the client's phone | the app hides the reminder switch's push; the guide card still shows in the app |
+| `APRENDE_STAFF_NTFY_TOPIC` | the "Cliente sin avanzar" staff alert | the alert is only written to the server log |

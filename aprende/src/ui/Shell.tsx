@@ -4,6 +4,7 @@ import { t } from '../core/i18n';
 import type { I18nKey } from '../core/i18n-keys';
 import { clearToken } from '../core/api';
 import { Icon, type IconName } from './Icons';
+import { GuideCard } from './GuideCard';
 import { PersonChat } from './PersonChat';
 
 const TABS: { path: string; key: I18nKey; icon: IconName }[] = [
@@ -52,7 +53,7 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
       </header>
       {bare ? <main class="shell-main">{children}</main> : <>
       <div class="shell-body">
-        <main class="shell-main">{children}</main>
+        <main class="shell-main"><GuideCard />{children}</main>
       </div>
       <nav class="tabs" aria-label={t('top.title')}>
         {TABS.map((tab) => (
