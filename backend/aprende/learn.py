@@ -183,32 +183,14 @@ def submit_attempt(journey, item_id, answer, lang="es"):
             "petals": awarded}
 
 
-def skip_item(journey, item_id, lang="es"):
-    """Skip a quiz item; counts as a correct (positive) attempt so the client keeps full points."""
-    rows = db.query("SELECT lesson_id FROM content_items WHERE id = ? AND state = 'published'", (item_id,))
-    if not rows:
-        raise KeyError(item_id)
-    _open_lesson(journey, rows[0][0])
-    item = next(i for i in _items(rows[0][0]) if i["id"] == item_id)
-    at = now().isoformat()
-    with db.transaction() as conn:
-        attempt = conn.execute("SELECT COUNT(*) FROM item_attempts WHERE journey_id = ? AND item_id = ?",
-                               (journey["id"], item_id)).fetchone()[0] + 1
-        conn.execute("INSERT INTO item_attempts (id, journey_id, item_id, version, attempt, correct, created_at) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?)", (str(uuid.uuid4()), journey["id"], item_id, item["version"], attempt,
-                                                      1, at))
-        analytics.record(journey["id"], "item_skipped", {"item_id": item_id}, conn=conn)
-    return {"skipped": True, "correct": True}
-
-
 def complete_lesson(journey, lesson_id):
     lesson = _open_lesson(journey, lesson_id)
-    # Quizzes are optional: skipping (or any answer) still earns full points; the lesson itself is mandatory.
     graded = [i["id"] for i in _items(lesson_id) if i["kind"] in GRADED]
     latest = {item_id: bool(c) for item_id, c, _ in db.query(
         "SELECT item_id, correct, attempt FROM item_attempts WHERE journey_id = ? ORDER BY attempt", (journey["id"],))}
-    score = 1.0
-    completed = True
+    answered = all(i in latest for i in graded)
+    score = sum(latest.get(i, False) for i in graded) / len(graded) if graded else 1.0
+    completed = answered and score >= PASS
     if completed and lesson_id not in _completions(journey["id"]):
         from aprende import motivation
         at = now().isoformat()
