@@ -223,7 +223,7 @@ def log_audit(actor, action, entity, entity_id, detail=""):
 # Staff users must be provisioned out-of-band before deployment.
 
 def public_user(user):
-    return {key: user[key] for key in ("id", "name", "email", "role", "created_at") if key in user}
+    return {key: user[key] for key in ("id", "name", "email", "role", "created_at", "lang", "theme") if key in user}
 
 def hash_pw(pw):
     salt = os.urandom(16)
@@ -1624,6 +1624,10 @@ from aprende import client_review as _rcr
 app.include_router(_rcr.router)
 from aprende import routes_content as _rct
 app.include_router(_rct.router)
+
+# Sign-in by email link and the account's language/theme (onboarding)
+from aprende import magic_link as _rml
+app.include_router(_rml.router)
 
 # Aprende firm settings routes (T7-05)
 from aprende import routes_firm as _rf

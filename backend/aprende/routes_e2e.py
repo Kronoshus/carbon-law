@@ -1,10 +1,10 @@
-"""Test backend only: move the server clock (aprende.clock). app.py registers this router only when the clock is enabled."""
+"""Test backend only: move the server clock (aprende.clock) and read the last sign-in link. app.py registers this router only when the clock is enabled."""
 import datetime
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from aprende import clock
+from aprende import clock, magic_link
 
 router = APIRouter()
 
@@ -16,6 +16,15 @@ class Moment(BaseModel):
 @router.get("/e2e/clock")
 def get_clock():
     return {"now": clock.now().isoformat()}
+
+
+@router.get("/e2e/magic-link")
+def last_magic_link(email: str):
+    """The last sign-in link made for this email, as the email would carry it."""
+    link = magic_link.last_links.get(email.strip().lower())
+    if not link:
+        raise HTTPException(404, "no link")
+    return {"link": link}
 
 
 @router.post("/e2e/clock")
