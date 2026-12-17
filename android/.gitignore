@@ -1,0 +1,13 @@
+# build output
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
+# signing material never goes in the repo
+*.jks
+*.keystore
+*.env
+key.properties
