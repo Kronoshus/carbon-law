@@ -44,7 +44,8 @@ test('the pay step on the map opens the agreement when it is ready to sign, then
   await signUp(page);
   const gates = { may_sign_engagement: true, may_pay: false };
   await page.route(/\/journey$/, async (r) => {
-    const j = await (await r.fetch()).json();
+    const j = await r.fetch().then((res) => res.json()).catch(() => null);
+    if (!j) return;                                     // the reload below dropped this request while it was in flight
     Object.assign(j.gates, gates);
     await r.fulfill({ json: j });
   });
