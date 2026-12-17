@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { navigate } from '../../core/router';
 import { t } from '../../core/i18n';
-import { setToken } from '../../core/api';
-import { apiFetch } from '../../core/api';
+import { apiFetch, setToken } from '../../core/api';
+import { applyAccountPrefs, landingRoute } from '../../core/account';
 
 export function Entrar() {
   const [email, setEmail] = useState('');
@@ -22,16 +22,8 @@ export function Entrar() {
       if (!res.ok) { setError(t(res.status >= 500 ? 'error.server' : 'error.invalid')); return; }
       const data = await res.json();
       await setToken(data.token as string);
-      // decide landing via journey
-      try {
-        const jr = await apiFetch('/journey');
-        if (jr.ok) {
-          const j = await jr.json();
-          const facts = j.facts || {};
-          if (!facts.ai_disclosed) { navigate('/inicio/ia'); return; }
-        }
-      } catch { /* fall through */ }
-      navigate('/aprender');
+      applyAccountPrefs(data.user ?? {});
+      navigate(await landingRoute());
     } catch {
       setError(t('error.network'));                    // the server could not be reached: not a wrong password
     } finally {
@@ -54,6 +46,7 @@ export function Entrar() {
         {error ? <p id="signin-error" class="error" role="alert">{error}</p> : null}
         <button class="btn" type="submit" disabled={submitting}>{t('entrar.submit')}</button>
       </form>
+      <p class="note">{t('entrar.link')} <a href="#/bienvenida">{t('entrar.linkAction')}</a></p>
     </main>
   );
 }

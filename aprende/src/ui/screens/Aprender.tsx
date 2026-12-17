@@ -78,7 +78,8 @@ export function Aprender() {
 
   const node = (ls: MapLesson & { unit: string }) => {
     const badge = ls.status === 'done' ? h(Icon, { name: 'sello' }) : ls.status === 'locked' ? h(Icon, { name: 'candado' }) : null;
-    const label = h('span', { class: 'node-label' }, h('b', null, title(ls)), h('span', null, reason(ls)));
+    const label = h('span', { class: 'node-label' }, h('b', null, title(ls)), h('span', null, reason(ls)),
+      ls.status === 'done' ? h('span', { class: 'redo' }, h(Icon, { name: 'repetir' }), t('map.redo')) : null);
     if (ls === current) {
       return h('li', { class: 'node current', key: ls.id },
         h('span', { class: 'disc pulse', 'aria-hidden': 'true' }, h('img', { src: `${BASE}img/${cast(ls.character)}-face.png`, alt: '', width: 48, height: 48 })),

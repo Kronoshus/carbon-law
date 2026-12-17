@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 import app as backend_app
 import db
-from aprende import analytics, auth, clock, datos, journey, legacy, review, timeline
+from aprende import analytics, auth, clock, datos, journey, legacy, messages, review, timeline
 
 router = APIRouter()
 
@@ -35,7 +35,8 @@ def _row(j, now):
             "payment": {"paid": "paid" in j["facts"], "paid_cents": paid_cents, "refunded_cents": refunded_cents},
             "drafts_waiting": len(review._current_drafts(jid)),
             "appointments": appointments,
-            "questions": {"open": open_q, "answered": answered_q}}
+            "questions": {"open": open_q, "answered": answered_q},
+            "messages": {"unread": messages.unread(jid, "client"), "waiting": messages.waiting(jid)}}
 
 
 @router.get("/staff/journeys")

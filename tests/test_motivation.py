@@ -78,9 +78,10 @@ def test_petals_for_correct_answers_once_and_for_lessons(clock):
     first = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h).json()
     again = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h).json()
     wrong = c.post("/learn/attempts", json={"item_id": "lw.1.3", "answer": True}, headers=h).json()
-    assert (first["petals"], again["petals"], wrong["petals"]) == (10, 0, 0)
+    assert (first["petals"], again["petals"], wrong["petals"]) == (10, 0, 10)     # a wrong answer earns full points too
     for item_id, a in (("lw.1.3", False), ("lw.1.4", {"0": "0", "1": "1", "2": "2"}), ("lw.1.5", ["0", "1", "2"])):
         c.post("/learn/attempts", json={"item_id": item_id, "answer": a}, headers=h)
+    c.post("/learn/items/lw.1.1/seen", headers=h)
     assert c.post("/learn/lessons/lw/complete", headers=h).json()["completed"] is True
     c.post("/learn/lessons/lw/complete", headers=h)
     p = c.get("/progress", headers=h).json()
@@ -112,6 +113,7 @@ def test_no_reminder_after_a_lesson_today(clock):
     c.put("/progress/reminders", json={"enabled": True, "local_time": "08:00"}, headers=h)
     for item_id, a in (("lw.1.2", 2), ("lw.1.3", False), ("lw.1.4", {"0": "0", "1": "1", "2": "2"}), ("lw.1.5", ["0", "1", "2"])):
         c.post("/learn/attempts", json={"item_id": item_id, "answer": a}, headers=h)
+    c.post("/learn/items/lw.1.1/seen", headers=h)
     c.post("/learn/lessons/lw/complete", headers=h)
     jid = c.get("/journey", headers=h).json()["id"]
     assert jid not in motivation.reminders_due(datetime.datetime(2026, 12, 2, 20, 0, tzinfo=LA))

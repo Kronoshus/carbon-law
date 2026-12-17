@@ -293,14 +293,14 @@ no asesoría legal". A wrong answer shows the right one and why; the item comes 
 
 ### 7.3 Completion and discounts
 
-- A **core lesson is complete** when every step is done and its quiz is passed (80 % of items correct, any number of retries; the item order reshuffles). "Tus datos" is not required for the lesson discount.
+- A **core lesson is complete** when every step is done: every explanation seen (mandatory) and every quiz question answered, right or wrong, or skipped (optional; Kevin, 2026-12-17). There is no pass mark. Each question earns its petals once whether answered or skipped. A completed lesson stays complete and may be redone; a redo earns no new petals, seal or discount (see `aprende-decisions.md`, "Quiz points and redo"). "Tus datos" is not required for the lesson discount.
 - Discount events are recorded once and never revoked: `lesson_completed:will`, `:trust`, `:ahcd`, `:poa`, `intake_completed`.
 
 ### 7.4 Motivation
 
 | Mechanic | Name in the app | Rule |
 |---|---|---|
-| XP | **pétalos** (cempasúchil petals) | +10 per correct item, +50 per lesson, +100 per "Tus datos" finished |
+| XP | **pétalos** (cempasúchil petals) | +10 per question (answered right or wrong, or skipped; once, never on a redo), +50 per lesson, +100 per "Tus datos" finished |
 | Streak | **vela** (a candle, lit each day) | one lesson, refresher or bonus lesson a day; days 6–12 refreshers count; a missed day is "su vela descansó", not a loss of everything: one free rest day a week |
 | Levels | Aprendiz → Conocedor → Planeador → Guardián | by petals; cosmetic only |
 | Badges | **sellos** (notary-style seals) | one per core lesson, one for "Tus datos" complete, "Firmado", "Plan completo" |

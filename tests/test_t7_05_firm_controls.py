@@ -192,6 +192,7 @@ def answer_all(h, lid):
     for step in lesson["steps"]:
         for it in step["items"]:
             if it["kind"] == "explain":
+                assert c.post(f"/learn/items/{it['id']}/seen", headers=h).status_code == 200
                 continue
             a = {"choice": 2, "truefalse": False, "match": {l["key"]: l["key"] for l in it.get("left", [])},
                  "order": ["0", "1", "2"]}[it["kind"]]
