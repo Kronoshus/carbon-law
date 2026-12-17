@@ -293,11 +293,13 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
                  "keys": {"p256dh": "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA", "auth": "tBHItJI5svbpez7KI4CCXg"}, "lang": "es"})
             call("DELETE /progress/push", "DELETE", "/progress/push", h)
         c.get("/learn/lessons/lw?lang=es", headers=h)
+        call("POST /learn/items/{item_id}/seen", "POST", "/learn/items/lw.1.1/seen", h)
         call("POST /learn/attempts", "POST", "/learn/attempts", h, json={"item_id": "lw.1.2", "answer": 2})
-        for iid, a in (("lw.1.3", False), ("lw.1.4", {"0": "0", "1": "1", "2": "2"}), ("lw.1.5", ["0", "1", "2"])):
-            c.post("/learn/attempts", json={"item_id": iid, "answer": a}, headers=h)
+        call("POST /learn/items/{item_id}/skip", "POST", "/learn/items/lw.1.3/skip", h)
+        call("POST /learn/lessons/{lesson_id}/skip-quizzes", "POST", "/learn/lessons/lw/skip-quizzes", h)
         call("POST /learn/lessons/{lesson_id}/complete", "POST", "/learn/lessons/lw/complete", h)
         call("PUT /datos/{question_id}", "PUT", "/datos/nombre", h, json={"answer": "Ana Torres"})
+        call("PUT /datos", "PUT", "/datos", h, json={"answers": {"domicilio": "Fresno, Fresno County, California"}})
         call("POST /chat", "POST", "/chat", h, json={"mode": "learn", "character": "calavera", "lesson_id": "lw",
              "messages": [{"role": "user", "content": "¿Puede mi hijo ser albacea?"}]})
         send(h, "documents_confirmed", codes=["will"])
@@ -369,6 +371,9 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
             qid = db.query("SELECT id FROM attorney_questions WHERE journey_id = ?", (jid,))[0][0]
             call("POST /staff/attorney-questions/{qid}/answer", "POST", f"/staff/attorney-questions/{qid}/answer", att,
                  json={"answer": "Sí, lo vemos en la cita."})
+        call("POST /journey/messages", "POST", "/journey/messages", h, json={"body": "Ana Torres: ¿puede llamarme mi albacea?"})
+        call("POST /journey/messages/read", "POST", "/journey/messages/read", h)
+        call("POST /staff/journeys/{jid}/messages", "POST", f"/staff/journeys/{jid}/messages", para, json={"body": "Sí, llámenos."})
         call("DELETE /conflicts/list", "DELETE", "/conflicts/list", para)
     finally:
         if names:
@@ -379,5 +384,7 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
     assert silent == [], f"state-changing routes that wrote no audit row: {silent}"
     for k, rows in hit.items():
         assert all(r["actor"] and r["action"] for r in rows), k
-    client_rows = hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["POST /chat"]
-    assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"] for r in client_rows)
+    client_rows = (hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["PUT /datos"] + hit["POST /chat"]
+                   + hit["POST /journey/messages"])
+    assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"]
+               and "Fresno" not in r["detail"] for r in client_rows)

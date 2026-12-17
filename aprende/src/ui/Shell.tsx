@@ -4,6 +4,7 @@ import { t } from '../core/i18n';
 import type { I18nKey } from '../core/i18n-keys';
 import { clearToken } from '../core/api';
 import { Icon, type IconName } from './Icons';
+import { PersonChat } from './PersonChat';
 
 const TABS: { path: string; key: I18nKey; icon: IconName }[] = [
   { path: '/aprender', key: 'nav.aprender', icon: 'mapa' },
@@ -66,6 +67,7 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
         ))}
       </nav>
       </>}
+      <PersonChat aboveTabs={!bare} />
     </div>
   );
 }

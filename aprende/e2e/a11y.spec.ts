@@ -60,6 +60,26 @@ const playJourney = (page: Page, edit: (j: Record<string, any>) => void) => page
 
 const STATES: State[] = [
   { name: 'bienvenida', path: '/bienvenida', signedIn: false },
+  { name: 'onboarding: theme', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
+    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
+  } },
+  { name: 'onboarding: email, 18+ not ticked', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
+    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
+    await btn(page, 'Continuar', 'Continue', lang).click();
+    await page.locator('input[type="email"]').fill('ana@example.com');
+    await btn(page, 'Enviarme el enlace', 'Send me the link', lang).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+  } },
+  { name: 'onboarding: link sent', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
+    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
+    await btn(page, 'Continuar', 'Continue', lang).click();
+    await page.locator('input[type="email"]').fill(`a11y-${Date.now()}-${lang}@example.com`);
+    await page.locator('input[name="adult"]').check();
+    await btn(page, 'Enviarme el enlace', 'Send me the link', lang).click();
+    await expect(page.getByRole('heading', { level: 2, name: lang === 'es' ? 'Revise su correo' : 'Check your email' })).toBeVisible();
+  } },
+  { name: 'sign-in link', path: '/enlace?t=a11y-not-a-real-token-0123456789abcdefghijk', signedIn: false },
+  { name: 'sign-in link: no longer works', path: '/enlace', signedIn: false },
   { name: 'cuenta-nueva', path: '/cuenta-nueva', signedIn: false },
   { name: 'entrar', path: '/entrar', signedIn: false },
   { name: 'entrar, wrong password', path: '/entrar', signedIn: false, act: async (page) => {
@@ -98,6 +118,7 @@ const STATES: State[] = [
   } },
   { name: 'document choice', path: '/documentos', prep: cleared },
   { name: 'summary', path: '/resumen', prep: (p) => steps(p, ['disclosed', 'consent_yes', 'names_clear', 'tentative', 'answers']) },
+  { name: 'intake form', path: '/formulario', prep: (p) => steps(p, ['disclosed', 'consent_yes', 'names_clear', 'tentative', 'answers']) },
   { name: 'agreement: not ready yet', path: '/acuerdo', prep: cleared },
   { name: 'agreement: ready to sign', path: '/acuerdo', prep: (p) => steps(p, ['disclosed', 'consent_yes', 'names_clear', 'scope']) },
   { name: 'payment', path: '/pago', prep: async (page) => {

@@ -4,6 +4,10 @@ const STEP_LABELS = {
   lesson_poa: "Power of attorney lesson", pay: "Agreement and payment", attorney_review: "Attorney review",
   client_review: "Client review", changes: "Changes", signing: "Signing", final_lesson: "Final lesson",
 };
+const SECTION_LABELS = {
+  cliente: "Client", familia: "Family, children and guardian", bienes: "Assets, home and deeds", herederos: "Beneficiaries and shares",
+  fiduciarios: "Executor, trustee and agents", salud: "Health care wishes", contacto: "Contact and questions",
+};
 const KIND_LABELS = { consultation: "Consultation", signing: "Signing" };
 const LA_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" });
 
@@ -39,7 +43,7 @@ async function loadClients() {
     return;
   }
   if (!list.length) {
-    rows.replaceChildren(el("tr", { className: "empty-row" }, el("td", { colSpan: 9, textContent: "No clients yet." })));
+    rows.replaceChildren(el("tr", { className: "empty-row" }, el("td", { colSpan: 10, textContent: "No clients yet." })));
     return;
   }
   rows.replaceChildren(...list.map((r) => {
@@ -56,9 +60,22 @@ async function loadClients() {
       el("td", { textContent: String(r.drafts_waiting) }),
       el("td", null, ...(r.appointments || []).map((a) => el("div", { textContent: (KIND_LABELS[a.kind] || a.kind) + ": " + LA_TIME.format(new Date(a.start_utc)) }))),
       el("td", { textContent: r.questions.open + " open, " + r.questions.answered + " answered" }),
+      el("td", { textContent: r.messages.unread ? r.messages.unread + " new" : (r.messages.waiting ? "Needs a reply" : ""),
+                 className: r.messages.unread || r.messages.waiting ? "late" : "" }),
     ];
     return el("tr", null, ...cells);
   }));
+}
+
+/** The client's intake answers by topic: the same answers whether given in the form or to a character. */
+function intakeSection(section, items) {
+  return el("section", { className: "client-intake" },
+    el("h4", { textContent: SECTION_LABELS[section] || section }),
+    el("dl", null, ...items.flatMap((q) => [
+      el("dt", { textContent: q.text + (q.required ? " (required)" : "") }),
+      el("dd", { textContent: q.status === "answered" ? q.answer : (q.status === "skipped" ? "Skipped (for the attorney)" : "Not answered yet"),
+                 className: q.status === "answered" ? "" : "muted" }),
+    ])));
 }
 
 function questionItem(q, canAnswer) {
@@ -77,23 +94,54 @@ function questionItem(q, canAnswer) {
   return item;
 }
 
+function messagesSection(jid, list) {
+  const log = el("ol", { className: "person-messages" }, ...(list.length ? list.map((m) => el("li", { className: "person-message " + m.from },
+    el("p", { className: "person-message-who", textContent: (m.from === "client" ? "Client" : (m.author || "Staff")) + " · " + LA_TIME.format(new Date(m.created_at + "Z")) }),
+    el("p", { className: "person-message-body", textContent: m.body }))) : [el("li", { textContent: "No messages yet." })]));
+  const box = el("textarea", { id: "personReply", maxLength: 2000 });
+  const send = el("button", { type: "button", className: "btn sm", textContent: "Send reply" });
+  send.addEventListener("click", async () => {
+    if (!box.value.trim()) return;
+    send.disabled = true;
+    const r = await staffFetch("/staff/journeys/" + jid + "/messages", { method: "POST", body: JSON.stringify({ body: box.value }) });
+    send.disabled = false;
+    if (!r.ok) { say("Could not send the reply."); return; }
+    say("Reply sent. The client sees it in the app's chat (and gets a push if they turned reminders on).");
+    document.getElementById("personMessages").replaceWith(messagesSection(jid, (await r.json()).messages));
+  });
+  return el("section", { id: "personMessages" },
+    el("h4", { textContent: "Messages with the client" }),
+    el("p", { className: "hint", textContent: "The client writes from the app's \"talk to a person\" button. Replies go out under your name." }),
+    log, el("label", { htmlFor: box.id, textContent: "Reply" }), box, send);
+}
+
 async function openClient(jid, me) {
   const container = document.getElementById("clienteDetail");
   if (!container) return;
-  const r = await staffFetch("/staff/journeys/" + jid);
-  if (!r.ok) { say("Could not open this client's file."); return; }
+  const [r, m] = await Promise.all([staffFetch("/staff/journeys/" + jid), staffFetch("/staff/journeys/" + jid + "/messages")]);
+  if (!r.ok || !m.ok) { say("Could not open this client's file."); return; }
   const detail = await r.json();
+  const thread = (await m.json()).messages;
   const canAnswer = Boolean(me && me.role === "attorney");
   const questions = detail.questions || [];
+  const intake = detail.intake || [];
+  const sections = [...new Set(intake.map((q) => q.section))];
   container.replaceChildren(
     el("h3", { textContent: detail.client_name }),
+    el("h4", { textContent: "Intake (" + detail.datos.done + " of " + detail.datos.total + ")" }),
+    ...sections.map((s) => intakeSection(s, intake.filter((q) => q.section === s))),
+    el("h4", { textContent: "Questions for the attorney" }),
     questions.length ? el("ul", { className: "client-questions" }, ...questions.map((q) => questionItem(q, canAnswer)))
                      : el("p", { textContent: "No questions for the attorney." }),
   );
   if (!canAnswer) container.append(el("p", { textContent: "Only the attorney answers questions." }));
+  container.append(messagesSection(jid, thread));
   container.hidden = false;
+  loadClients();   // opening the thread marks the client's messages read
 }
 
 if (document.getElementById("clientes")) {
-  loadClients();
+  // a staff phone alert links to admin.html?journey=<id>#clients
+  const linked = new URLSearchParams(location.search).get("journey");
+  loadClients().then(() => { if (linked) staffFetch("/auth/me").then((r) => r.json()).then((me) => openClient(linked, me)); });
 }

@@ -1,0 +1,39 @@
+/* "Talk to a person": the round button on the side of every signed-in screen, and the chat with the firm as a side sheet. */
+.person-chat-fab { position: fixed; z-index: 2; inset-inline-end: var(--s4); inset-block-end: calc(var(--s4) + env(safe-area-inset-bottom));
+  display: grid; place-items: center; inline-size: 3.5rem; block-size: 3.5rem; padding: 0; cursor: pointer;
+  border: var(--stroke) solid var(--outline); border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: var(--ledge); }
+.person-chat-fab:active { translate: 0 3px; box-shadow: var(--ledge-pressed); }
+.person-chat-fab .icon { inline-size: 2rem; block-size: 2rem; }
+/* above the bottom tabs on phones; the tabs move into the top bar from 64em */
+.person-chat-fab.above-tabs { inset-block-end: calc(3.75rem + var(--s4) + env(safe-area-inset-bottom)); }
+@media (max-width: 63.99em) { .shell:has(.person-chat-fab.above-tabs) .shell-main { padding-block-end: 10rem; } }   /* the end of a screen scrolls clear of the button */
+@media (min-width: 64em) { .person-chat-fab.above-tabs { inset-block-end: var(--s5); } }
+.person-chat-badge { position: absolute; inset-block-start: -0.4rem; inset-inline-end: -0.4rem; min-inline-size: 1.5rem; block-size: 1.5rem;
+  display: grid; place-items: center; padding-inline: var(--s1); border-radius: var(--pill); border: var(--stroke) solid var(--outline);
+  background: var(--card); color: var(--text); font: var(--w-bold) var(--step--1)/1 var(--font-body); }
+
+.person-chat-panel { inset-inline: auto 0; inset-block: 0; margin: 0; inline-size: min(28rem, 100%); max-inline-size: 100%;
+  block-size: 100dvh; max-block-size: 100dvh; padding: 0; border: 0; border-inline-start: var(--stroke) solid var(--outline);
+  background: var(--paper-texture), var(--paper); color: var(--text); box-shadow: -6px 0 18px var(--sheet-shadow); }
+.person-chat-panel[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.person-chat-panel::backdrop { background: var(--scrim); }
+.person-chat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding: var(--s3) var(--s4); border-block-end: var(--stroke) solid var(--outline); }
+.person-chat-head h2 { font-size: var(--step-1); }
+.person-chat-close { display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); flex: none; padding: 0; cursor: pointer;
+  background: none; border: 0; color: var(--text); }
+.person-chat-about { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border-block-end: var(--stroke) solid var(--outline); }
+.person-chat-about ul { margin: 0; padding-inline-start: var(--s5); }
+.person-chat-caution { padding: var(--s2) var(--s3); border: var(--stroke) solid var(--outline); border-radius: var(--radius);
+  background: color-mix(in oklab, var(--highlight) 25%, var(--card)); font-size: var(--step--1); }
+.person-chat-log { list-style: none; margin: 0; padding: var(--s4); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); }
+.person-chat-msg { max-inline-size: 85%; display: grid; gap: var(--s1); padding: var(--s2) var(--s3);
+  border: var(--stroke) solid var(--outline); border-radius: var(--radius); background: var(--card); }
+.person-chat-msg.client { align-self: flex-end; background: color-mix(in oklab, var(--accent) 22%, var(--card)); }
+.person-chat-msg.staff { align-self: flex-start; }
+.person-chat-who { font-size: var(--step--1); color: var(--text-soft); font-weight: var(--w-semibold); }
+.person-chat-body { white-space: pre-wrap; }
+.person-chat-form { display: grid; gap: var(--s2); padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
+  border-block-start: var(--stroke) solid var(--outline); background: var(--card); }
+.person-chat-form textarea { min-inline-size: 0; resize: vertical; padding: var(--s2) var(--s3); border: var(--stroke) solid var(--outline);
+  border-radius: var(--radius); background: var(--paper); color: var(--text); font: var(--w-regular) var(--step-0)/1.4 var(--font-body); }

@@ -28,6 +28,9 @@ PUT /staff/payments/live-approval: {roles: [admin]}
 GET /learn/map: {roles: client}
 GET /learn/lessons/{lesson_id}: {roles: client}
 POST /learn/attempts: {roles: client}
+POST /learn/items/{item_id}/seen: {roles: client}
+POST /learn/items/{item_id}/skip: {roles: client}
+POST /learn/lessons/{lesson_id}/skip-quizzes: {roles: client}
 POST /learn/lessons/{lesson_id}/complete: {roles: client}
 POST /chat: {roles: client}
 GET /chat/attorney-questions: {roles: staff}
@@ -38,6 +41,7 @@ DELETE /conflicts/list: {roles: staff}
 GET /conflicts/queue: {roles: staff}
 POST /conflicts/{journey_id}/decision: {roles: staff}
 GET /datos: {roles: client}
+PUT /datos: {roles: client}
 PUT /datos/{question_id}: {roles: client}
 GET /staff/journeys: {roles: staff}
 GET /staff/review-queue: {roles: staff}
@@ -89,3 +93,8 @@ GET /staff/analytics: {roles: staff, ticket: T7-06}
 GET /progress/push-key: {roles: client}
 PUT /progress/push: {roles: client}
 DELETE /progress/push: {roles: client}
+GET /journey/messages: {roles: client}
+POST /journey/messages: {roles: client}
+POST /journey/messages/read: {roles: client}
+GET /staff/journeys/{jid}/messages: {roles: staff}
+POST /staff/journeys/{jid}/messages: {roles: staff}

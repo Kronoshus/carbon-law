@@ -1,0 +1,23 @@
+/* The intake form: one card per topic, in the theme's own paper, ink and outline (role tokens only) */
+.intake-form { gap: var(--s5); }
+.form-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin: 0; min-inline-size: 0; }
+.form-section legend { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s2); margin-inline-start: calc(-1 * var(--s2));
+                       font: var(--w-bold) var(--step-1)/1.2 var(--font-ui); color: var(--text); }
+.form-section legend svg { inline-size: 1.75rem; block-size: 1.75rem; flex-shrink: 0; }
+.form-q { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+.form-q + .form-q { border-top: var(--stroke) dashed color-mix(in oklab, var(--outline) 45%, transparent); padding-top: var(--s4); }
+.form-q label { font-weight: var(--w-semibold); }
+.form-q .req { font: var(--w-regular) var(--step--1)/1.2 var(--font-body); color: var(--text-soft); }
+.form-for { font-size: var(--step--1); color: var(--text-soft); }
+.form-q input, .form-q textarea { min-inline-size: 0; min-block-size: var(--tap); padding: var(--s2) var(--s3); border: var(--stroke) solid var(--outline);
+                                  border-radius: var(--radius); background: var(--paper); color: var(--text); font: var(--w-regular) var(--step-0)/1.4 var(--font-body); }
+.form-q textarea { resize: vertical; }
+.form-q input:read-only, .form-q textarea:read-only { background: var(--paper-2); }
+.form-q.invalid input, .form-q.invalid textarea { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.form-summary { border-color: var(--danger); display: grid; gap: var(--s2); }
+.form-summary ul { margin: 0; padding-inline-start: var(--s5); display: grid; gap: var(--s1); }
+.form-summary a, .form-page .note a { color: var(--link); }
+.form-locked { background: color-mix(in oklab, var(--highlight) 22%, var(--card)); }
+.form-saving { min-block-size: 1.5em; font-size: var(--step--1); color: var(--text-soft); }
+.form-card { display: grid; gap: var(--s1); color: var(--text); text-decoration: none; box-shadow: var(--ledge); }
+.form-card strong { color: var(--link); text-decoration: underline; }
