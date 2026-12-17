@@ -131,20 +131,15 @@ def checkout(user: dict = Depends(auth.client_user)):
     cancel_url = f"{app_origin}/#/pago"
     idempotency_key = hashlib.sha256((j["id"] + str(amount)).encode()).hexdigest()
     client = stripe_client()
-    if getattr(client, "secret_key", None) is not None and not client.secret_key:
-        raise HTTPException(503, "stripe not configured: set STRIPE_SECRET_KEY")
-    try:
-        session = client.create_checkout_session(
-            amount_cents=amount,
-            currency="usd",
-            description="Memento Mori",
-            metadata={"journey_id": j["id"]},
-            success_url=success_url,
-            cancel_url=cancel_url,
-            idempotency_key=idempotency_key,
-        )
-    except Exception as e:
-        raise HTTPException(502, f"stripe checkout failed: {e}")
+    session = client.create_checkout_session(
+        amount_cents=amount,
+        currency="usd",
+        description="Memento Mori",
+        metadata={"journey_id": j["id"]},
+        success_url=success_url,
+        cancel_url=cancel_url,
+        idempotency_key=idempotency_key,
+    )
     db.execute("INSERT INTO checkout_sessions (id, journey_id, amount_cents, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
                (session["id"], j["id"], amount, journey._now_iso()))
     analytics.record(j["id"], "checkout_started")

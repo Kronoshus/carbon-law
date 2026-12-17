@@ -1,9 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { route, navigate } from '../core/router';
-import { useEffect, useState } from 'preact/hooks';
 import { t } from '../core/i18n';
 import type { I18nKey } from '../core/i18n-keys';
-import { clearToken, apiFetch } from '../core/api';
+import { clearToken } from '../core/api';
 import { Icon, type IconName } from './Icons';
 
 const TABS: { path: string; key: I18nKey; icon: IconName }[] = [
@@ -27,35 +26,8 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
     await clearToken();
     navigate('/entrar');
   }
-  const [nudge, setNudge] = useState<string | null>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    let lastRoute = route.value;
-    let entered = Date.now();
-    const check = () => {
-      if (route.value !== lastRoute) { lastRoute = route.value; entered = Date.now(); setStuck(false); }
-      else if (Date.now() - entered > 5 * 60 * 1000) { setStuck(true); }
-    };
-    const ti = window.setInterval(check, 30_000);
-    return () => clearInterval(ti);
-  }, []);
-  useEffect(() => {
-    const touch = () => { void apiFetch('/journey/touch', { method: 'POST' }).catch(() => {}); };
-    touch();
-    const t = window.setInterval(touch, 60_000);
-    const poll = async () => {
-      try {
-        const r = await apiFetch('/journey/guidance');
-        if (r.ok) { const d = await r.json(); if (d.lost && d.message) setNudge(`${d.message} ${d.next}`); else setNudge(null); }
-      } catch { /* ignore */ }
-    };
-    void poll();
-    const p = window.setInterval(poll, 60_000);
-    return () => { clearInterval(t); clearInterval(p); };
-  }, []);
   return (
     <div class="shell">
-      {(nudge || stuck) ? <div class="nudge-banner" role="status">{nudge || "¿Necesita ayuda? Siga la ruta sugerida."}</div> : null}
       <header class="topbar">
         <span class="topbar-title">{t('top.title')}</span>
         {bare ? (
@@ -94,10 +66,6 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
         ))}
       </nav>
       </>}
-      <button type="button" class="chat-person-fab" aria-label="Hablar con una persona" onClick={() => void (async () => {
-        try { await apiFetch('/journey/contact-person', { method: 'POST', body: JSON.stringify({ message: 'Solicitud desde la app' }) }); } catch { /* ignore */ }
-        alert('Un miembro del despacho se pondrá en contacto con usted.');
-      })()}>💬</button>
     </div>
   );
 }

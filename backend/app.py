@@ -5,13 +5,6 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Dict, Any
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
-    load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
-except Exception:
-    pass
-
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 import sys
 sys.path.insert(0, APP_DIR)
