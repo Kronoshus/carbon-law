@@ -331,7 +331,6 @@
   "privacy.version": "Versión borrador del 20 de noviembre de 2026.",
   "datos.serverError": "Hubo un problema al cargar. Intente de nuevo.",
   "datos.retry": "Intentar de nuevo",
-
   "popup.signedOut": "Inicie sesión en el panel lateral para ver su día.",
   "perfil.title": "Perfil",
   "perfil.language": "Idioma",
@@ -352,5 +351,24 @@
   "theme.vela": "Vela",
   "theme.vela.note": "Luz de vela sobre fondo oscuro",
   "theme.codice": "Códice",
-  "theme.codice.note": "Pergamino y tinta"
+  "theme.codice.note": "Pergamino y tinta",
+  "persona.open": "Hablar con una persona del despacho",
+  "persona.title": "Hablar con una persona",
+  "persona.close": "Cerrar",
+  "persona.human": "Aquí le responde una persona del equipo de {firm}, no un personaje de la app ni una inteligencia artificial.",
+  "persona.replyTime": "Normalmente respondemos en un día hábil, en horario de oficina. Si es urgente, llame a la oficina.",
+  "persona.hours": "Horario de oficina",
+  "persona.through": "a",
+  "persona.call": "Teléfono de la oficina:",
+  "persona.noDetails": "Todavía estamos revisando posibles conflictos de interés. Por ahora, no escriba datos personales ni de su familia; puede preguntarnos sobre la app o sobre el proceso.",
+  "persona.empty": "Todavía no hay mensajes. Escríbanos cuando quiera.",
+  "persona.you": "Usted",
+  "persona.staffNamed": "{name}, {firm}",
+  "persona.label": "Su mensaje",
+  "persona.placeholder": "Escriba su mensaje",
+  "persona.send": "Enviar",
+  "persona.sending": "Enviando…",
+  "persona.error": "No se pudo enviar. Revise su conexión e intente de nuevo.",
+  "persona.unread.one": "{count} mensaje nuevo",
+  "persona.unread.other": "{count} mensajes nuevos"
 }

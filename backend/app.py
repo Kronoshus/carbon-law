@@ -1625,6 +1625,10 @@ app.include_router(_rcr.router)
 from aprende import routes_content as _rct
 app.include_router(_rct.router)
 
+# Chat with a person at the firm
+from aprende import messages as _rm
+app.include_router(_rm.router)
+
 # Aprende firm settings routes (T7-05)
 from aprende import routes_firm as _rf
 app.include_router(_rf.router)

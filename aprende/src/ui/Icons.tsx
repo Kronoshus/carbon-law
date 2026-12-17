@@ -1,5 +1,5 @@
 /* The app's icon set (design doc §5): 24-unit grid, plum stroke, one fiesta fill. Rendered once as a sprite. */
-export type IconName = 'caja' | 'candado' | 'casa' | 'cerrar' | 'check' | 'llave' | 'lupa' | 'mapa' | 'pendiente' | 'perfil' | 'petalo' | 'plan' | 'pluma' | 'pregunta' | 'salud' | 'sello' | 'sello-vacio' | 'testamento' | 'vela' | 'volumen';
+export type IconName = 'caja' | 'candado' | 'casa' | 'cerrar' | 'check' | 'llave' | 'lupa' | 'mapa' | 'pendiente' | 'perfil' | 'persona' | 'petalo' | 'plan' | 'pluma' | 'pregunta' | 'salud' | 'sello' | 'sello-vacio' | 'testamento' | 'vela' | 'volumen';
 
 export function IconSprite() {
   return (
@@ -9,6 +9,7 @@ export function IconSprite() {
         <symbol id="i-plan" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" style="fill:var(--icon-paper)" stroke="currentColor" stroke-width="1.8" /><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></symbol>
         <symbol id="i-pregunta" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4Z" style="fill:var(--icon-paper)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M10 9a2 2 0 1 1 2.5 2c-.4.2-.5.5-.5 1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="14" r="1" fill="currentColor" /></symbol>
         <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" style="fill:var(--icon-paper)" stroke="currentColor" stroke-width="1.8" /><path d="M4 21a8 8 0 0 1 16 0" style="fill:var(--icon-paper)" stroke="currentColor" stroke-width="1.8" /></symbol>
+        <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="8.5" cy="9.5" r="3.5" style="fill:var(--icon-paper)" stroke="currentColor" stroke-width="1.8" /><path d="M2 21a6.5 6.5 0 0 1 13 0Z" style="fill:var(--icon-paper)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M13.5 2.5h8v6h-3.5l-2.5 2.5v-2.5h-2Z" style="fill:var(--icon-warm)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></symbol>
         <symbol id="i-sello" viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2 1 2.8 2.6 1.6-.8 2.9.8 2.9-2.6 1.6-1 2.8-3-.2L12 20l-2.4-1.8-3 .2-1-2.8L3 14l.8-2.9L3 8.2l2.6-1.6 1-2.8 3 .2Z" fill="currentColor" /><path d="m8.5 11.5 2.5 2.5 4.5-5" fill="none" style="stroke:var(--paper)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
         <symbol id="i-sello-vacio" viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2 1 2.8 2.6 1.6-.8 2.9.8 2.9-2.6 1.6-1 2.8-3-.2L12 20l-2.4-1.8-3 .2-1-2.8L3 14l.8-2.9L3 8.2l2.6-1.6 1-2.8 3 .2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2" /></symbol>
         <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></symbol>

@@ -331,7 +331,6 @@
   "privacy.version": "Draft version of November 20, 2026.",
   "datos.serverError": "There was a problem loading. Please try again.",
   "datos.retry": "Try again",
-
   "popup.signedOut": "Sign in on the side panel to see your day.",
   "perfil.title": "Profile",
   "perfil.language": "Language",
@@ -352,5 +351,24 @@
   "theme.vela": "Candle",
   "theme.vela.note": "Candlelight on a dark page",
   "theme.codice": "Codex",
-  "theme.codice.note": "Parchment and ink"
+  "theme.codice.note": "Parchment and ink",
+  "persona.open": "Talk to a person at the firm",
+  "persona.title": "Talk to a person",
+  "persona.close": "Close",
+  "persona.human": "A person on the {firm} team answers here, not one of the app's characters and not an AI.",
+  "persona.replyTime": "We usually reply within one business day, during office hours. If it is urgent, call the office.",
+  "persona.hours": "Office hours",
+  "persona.through": "to",
+  "persona.call": "Office phone:",
+  "persona.noDetails": "We are still checking for conflicts of interest. For now, please do not write personal or family details; you can ask us about the app or the process.",
+  "persona.empty": "No messages yet. Write to us any time.",
+  "persona.you": "You",
+  "persona.staffNamed": "{name}, {firm}",
+  "persona.label": "Your message",
+  "persona.placeholder": "Write your message",
+  "persona.send": "Send",
+  "persona.sending": "Sending…",
+  "persona.error": "Could not send. Check your connection and try again.",
+  "persona.unread.one": "{count} new message",
+  "persona.unread.other": "{count} new messages"
 }

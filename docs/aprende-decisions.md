@@ -105,3 +105,9 @@ the session's context reached about 0.4 M tokens. Phase reports from Phase 2 on 
 | T8-01 | F-003: no server voice or microphone capture anywhere; typed answers and the browser's speechSynthesis (the offscreen permission/file stay for T8-02). Popup's "today's step": if may_disclose, may_consent and may_name are all true and /learn/map has an available lesson in will/trust/ahcd/poa (lowest day first) or final, show that lesson's title; otherwise the first false gate in GATE_ORDER → its popup.gate.* label, or popup.complete. No token → popup.signedOut and no /journey, /progress or /learn/map calls. |
 | T8-03 | Daily nudge push only; appointment reminder 24 h before, email always (push if reminders on); yearly review every 365 days after funding_done, no end; push subscriptions dropped when reminders go off. |
 | T8-05 | Performance: latin font subsets; img width/height; CharacterStage engine mounted after 4s delay to keep TTI/TBT under Lighthouse budget; pause loop when offscreen/hidden; Lighthouse script + CI job; web-vitals devDependency. |
+
+## Chat with a person (2026-12-17)
+
+| # | Decision |
+|---|---|
+| Person chat | One thread per journey in `person_messages` (migration 0022), between the client and any staff member; not an AI, and the panel says so. A client message alerts staff by ntfy once per batch the firm has not opened (no names or text, only the journey link); a staff reply pushes the client without its text, only when reminders are on (push.py). Before the conflict check clears, the panel asks the client not to write personal or family details. Office hours come from the firm's availability setting, the phone from office.json. "We usually reply within one business day" is an assumption until the firm confirms it. Messages are swept with the other unpaid personal data (retention.py). |
