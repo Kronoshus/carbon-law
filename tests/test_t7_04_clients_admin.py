@@ -209,7 +209,8 @@ def test_no_conflict_match_names_on_the_clients_pages():
         det = c.get(f"/staff/journeys/{jid}", headers=login(PARA))
         assert det.status_code == 200
         for page in (lst.text, det.text, c.get("/journey", headers=h).text, c.get("/journey/questions", headers=h).text):
-            assert "Xochiquetzal" not in page and "Adversaria" not in page and "matches" not in page and "possible" not in page
+            # the result value, quoted: the intake's English question text says "everything possible" (salud_vida)
+            assert "Xochiquetzal" not in page and "Adversaria" not in page and "matches" not in page and '"possible"' not in page
     finally:
         conflicts.replace_list("name\n" + "\n".join(before)) if before else conflicts.delete_list()
 

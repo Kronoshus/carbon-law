@@ -97,10 +97,13 @@ to a same-site name such as `api.carbon.bailment.tech` (**Q-S2**); until then a 
 strict Content-Security-Policy and Trusted Types. Extension: the bearer token in `chrome.storage.session` only (memory,
 cleared when Chrome closes); nothing else stored. CORS gains the extension origin and PUT/DELETE.
 
-### D11. Payments: Stripe Checkout + webhook
-The backend creates a Checkout Session (prices from settings, the client's earned discounts applied server-side), the
-client pays on Stripe's page, and only the signed webhook (`checkout.session.completed`) records `paid` and enqueues
-drafting. Test-mode keys until the firm approves live (**Q-P1**). No card data touches the firm's servers or the extension.
+### D11. Payments: Stripe Checkout or LawPay hosted fields
+One provider at a time (`PAYMENT_PROVIDER`). Stripe: the backend creates a Checkout Session (prices from settings, the
+client's earned discounts applied server-side), the client pays on Stripe's page, and the signed webhook
+(`checkout.session.completed`) or the client's return (the server asks Stripe about its own session) records `paid` and
+enqueues drafting. LawPay: the client types the card into LawPay's hosted fields, the browser sends only a one-time token,
+and `/payments/confirm` charges the server's amount into the configured deposit account (trust or operating: the
+attorney's call). Test-mode keys until the firm approves live (**Q-P1**). No card data touches the firm's servers.
 
 ### D12. Engagement letter signing in the app
 The attorney-approved template (versioned) is filled with the chosen documents and prices, rendered, hashed

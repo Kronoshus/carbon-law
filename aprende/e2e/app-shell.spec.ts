@@ -12,8 +12,7 @@ async function signUp(page: Page, email: string) {
 }
 
 test('signup in Spanish lands on the day-1 gate without tabs; the app has tabs with aria-current', async ({ page }) => {
-  await page.goto('/#/bienvenida');
-  await page.getByRole('link', { name: /Crear cuenta/i }).click();
+  await page.goto('/#/cuenta-nueva');                                           // password sign-up (onboarding.spec: by email link)
   await page.getByLabel(/Nombre/i).fill('Ana Torres');
   await page.getByLabel(/Correo/i).fill(`ana-${Date.now()}@example.com`);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
@@ -71,8 +70,7 @@ test('sign-in existing client without ai_disclosed lands on inicio/ia', async ({
 });
 
 test('English sign-up labels and html lang', async ({ page }) => {
-  await page.goto('/#/bienvenida');
-  await page.getByRole('link', { name: /Crear cuenta|Create account/i }).click();
+  await page.goto('/#/cuenta-nueva');
   // switch language
   const sel = page.locator('select');
   await sel.selectOption('en');

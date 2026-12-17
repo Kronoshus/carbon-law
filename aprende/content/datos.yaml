@@ -1,39 +1,53 @@
 # "Tus datos": the questions a character asks after each core lesson (spec 6.1) and in the day-4 summary.
 # Written by Opus from the prototype's guion-plan and the research (docs/aprende-research.md). Attorney approval required.
 # docs: the documents a question belongs to ([] = asked for every client). No question asks about immigration status.
+# section: the intake form's topic (cliente, familia, bienes, herederos, fiduciarios, salud, contacto); required: the form
+# cannot be sent without it (the character may still skip it).
 - id: nombre
   asked_after: will
+  section: cliente
+  required: true
   docs: []
   es: ¿Cuál es su nombre legal completo, como aparece en sus documentos?
   en: What is your full legal name, as it appears on your documents?
 - id: nacimiento
   asked_after: will
+  section: cliente
+  required: true
   docs: []
   es: ¿Cuál es su fecha de nacimiento?
   en: What is your date of birth?
 - id: domicilio
   asked_after: will
+  section: cliente
+  required: true
   docs: []
   es: ¿En qué ciudad, condado y estado vive actualmente?
   en: What city, county and state do you live in now?
 - id: estado_civil
   asked_after: will
+  section: cliente
+  required: true
   docs: []
   es: ¿Está casado o casada, tiene pareja, o es soltero o soltera? Si tiene cónyuge o pareja, dígame su nombre completo.
   en: Are you married, do you have a partner, or are you single? If you have a spouse or partner, tell me their full name.
 - id: hijos
   asked_after: will
+  section: familia
+  required: true
   docs: []
   es: ¿Tiene hijos? Dígame el nombre completo y la edad de cada uno. Incluya hijos de otras relaciones, hijastros, y nietos que usted esté criando.
   en: Do you have children? Tell me each one's full name and age. Include children from other relationships, stepchildren, and grandchildren you
     are raising.
 - id: documentos_previos
   asked_after: will
+  section: cliente
   docs: []
   es: ¿Ya tiene un testamento, un fideicomiso o alguna nota escrita a mano sobre lo que quiere? Si los tiene, ¿dónde están?
   en: Do you already have a will, a trust, or any handwritten note about your wishes? If so, where are they?
 - id: herederos
   asked_after: will
+  section: herederos
   docs:
   - will
   - trust
@@ -41,6 +55,7 @@
   en: Who would you like to leave your property to, and in what shares? And if that person passed away before you, who would receive it?
 - id: legados
   asked_after: will
+  section: herederos
   docs:
   - will
   - trust
@@ -48,6 +63,7 @@
   en: Is there any specific item or amount you want to leave to a particular person or organization?
 - id: tutor
   asked_after: will
+  section: familia
   docs:
   - will
   - trust
@@ -57,18 +73,21 @@
     not decided yet, that is fine: the attorney will go over it with you.'
 - id: albacea
   asked_after: will
+  section: fiduciarios
   docs:
   - will
   es: ¿A quién quiere nombrar como albacea, la persona de confianza que se encargará de cumplir su testamento? ¿Y quién sería la segunda opción?
   en: Who do you want to name as executor, the trusted person who will carry out your will? And who would be your second choice?
 - id: fid_tipo
   asked_after: trust
+  section: bienes
   docs:
   - trust
   es: 'Sobre el fideicomiso: ¿sería un fideicomiso solo suyo, o uno conjunto con su cónyuge o pareja?'
   en: 'About the trust: would it be a trust just for you, or a joint trust with your spouse or partner?'
 - id: fid_sucesor
   asked_after: trust
+  section: fiduciarios
   docs:
   - trust
   es: Mientras usted viva y pueda, usted maneja su fideicomiso. ¿A quién quiere nombrar para manejarlo cuando usted ya no pueda o haya fallecido?
@@ -77,12 +96,14 @@
     away? And who would be your second choice?
 - id: fid_bienes
   asked_after: trust
+  section: bienes
   docs:
   - trust
   es: ¿Cuáles de sus bienes le gustaría poner en el fideicomiso? Por ejemplo su casa, otras propiedades o sus cuentas de banco.
   en: Which of your assets would you like to put into the trust? For example your home, other real estate, or your bank accounts.
 - id: casa_titulo
   asked_after: trust
+  section: bienes
   docs:
   - will
   - trust
@@ -92,6 +113,7 @@
     just say so.
 - id: fid_menores
   asked_after: trust
+  section: herederos
   docs:
   - trust
   es: Si uno de sus beneficiarios todavía es joven cuando le toque recibir, ¿prefiere que reciba todo de una vez, o que el fideicomiso se lo guarde
@@ -100,6 +122,7 @@
     have the trust hold it until a certain age? If so, until what age?
 - id: salud_agente
   asked_after: ahcd
+  section: fiduciarios
   docs:
   - ahcd
   es: 'Sobre la directiva de atención médica: ¿a quién quiere nombrar para tomar decisiones médicas por usted si usted no puede? ¿Y quién sería
@@ -108,6 +131,7 @@
     choice?'
 - id: salud_vida
   asked_after: ahcd
+  section: salud
   docs:
   - ahcd
   es: Si usted estuviera muy grave y los médicos creyeran que no se va a recuperar, ¿qué le gustaría? Algunas personas quieren que se haga todo
@@ -116,12 +140,14 @@
     done to prolong their life, and others prefer not to be kept on machines. Please tell me in your own words.
 - id: salud_donacion
   asked_after: ahcd
+  section: salud
   docs:
   - ahcd
   es: ¿Le gustaría donar sus órganos al fallecer? Puede decir sí, no, o que prefiere decidirlo después.
   en: Would you like to donate your organs when you pass away? You can say yes, no, or that you would rather decide later.
 - id: salud_info
   asked_after: ahcd
+  section: salud
   docs:
   - ahcd
   es: ¿Quiere que los médicos puedan compartir su información médica con la persona que nombró desde ahora, o solamente cuando usted ya no pueda
@@ -130,6 +156,7 @@
     decide for yourself?
 - id: salud_otros
   asked_after: ahcd
+  section: salud
   docs:
   - ahcd
   es: ¿Tiene algún otro deseo sobre su atención médica? Por ejemplo sobre el alivio del dolor, sus creencias religiosas, o si prefiere entierro
@@ -138,12 +165,14 @@
     or cremation.
 - id: salud_residencia
   asked_after: ahcd
+  section: salud
   docs:
   - ahcd
   es: ¿Vive usted en un hogar de ancianos o centro de cuidado, o cree que pronto se mudará a uno? Esto cambia quién puede ser testigo de su directiva.
   en: Do you live in a nursing home or care facility, or do you think you will move to one soon? This changes who can witness your directive.
 - id: poder_agente
   asked_after: poa
+  section: fiduciarios
   docs:
   - poa
   es: 'Sobre el poder para asuntos financieros: ¿a quién quiere nombrar como apoderado, la persona que manejaría su dinero y sus bienes si usted
@@ -152,12 +181,14 @@
     cannot? And who would be your second choice?'
 - id: poder_inicio
   asked_after: poa
+  section: fiduciarios
   docs:
   - poa
   es: ¿Quiere que su apoderado pueda actuar desde que usted firme el documento, o solamente si usted ya no puede tomar sus propias decisiones?
   en: Do you want your agent to be able to act as soon as you sign the document, or only if you can no longer make your own decisions?
 - id: poder_alcance
   asked_after: poa
+  section: fiduciarios
   docs:
   - poa
   es: ¿Quiere que su apoderado pueda encargarse de todos sus asuntos financieros, incluyendo vender o hipotecar una propiedad, o hay algo que
@@ -166,6 +197,7 @@
     you do not want them to be able to do?
 - id: poder_regalos
   asked_after: poa
+  section: fiduciarios
   docs:
   - poa
   es: ¿Quiere que su apoderado pueda hacer regalos de su dinero o de sus bienes, por ejemplo a sus familiares? ¿O prefiere que no pueda regalar
@@ -174,6 +206,7 @@
     able to give anything away?
 - id: bienes
   asked_after: resumen
+  section: bienes
   docs: []
   es: 'Cuénteme de sus bienes principales. Por ejemplo: casas o terrenos, aquí o en otro país, cuentas de banco, cuentas de retiro, vehículos,
     negocios y seguros de vida. No necesito cantidades exactas, solo una idea general.'
@@ -181,6 +214,7 @@
     businesses and life insurance. I do not need exact amounts, only a general idea.'
 - id: cuentas_beneficiarios
   asked_after: resumen
+  section: herederos
   docs:
   - will
   - trust
@@ -188,11 +222,14 @@
   en: Do you have retirement accounts, life insurance, or other accounts where you already named a beneficiary? Who did you name on each?
 - id: otros
   asked_after: resumen
+  section: contacto
   docs: []
   es: ¿Tiene algún otro deseo, o alguna pregunta que quiera que el abogado Raval le conteste?
   en: Do you have any other wishes, or any question you would like attorney Raval to answer?
 - id: contacto
   asked_after: resumen
+  section: contacto
+  required: true
   docs: []
   es: Por último, ¿cuál es el mejor número de teléfono y correo electrónico para comunicarnos con usted?
   en: Finally, what is the best phone number and email address to reach you?

@@ -5,7 +5,7 @@
 # roles:  client     the signed-in client, own journey only; staff get 403
 #         staff      paralegal, attorney, admin; a client gets 403
 #         signed_in  any signed-in user
-#         public     no sign-in (the Stripe webhook checks its signature instead)
+#         public     no sign-in (the Stripe webhook checks its signature; the LawPay webhook reads the charge back from LawPay)
 #         [..]       only the listed staff roles; everyone else 403
 # other:  true = the path names a client's resource; another client gets 403 or 404 and never the resource
 # Anonymous gets 401 everywhere except public routes.
@@ -20,6 +20,8 @@ GET /payments/quote: {roles: client}
 GET /payments/config: {roles: signed_in}
 POST /payments/checkout: {roles: client}
 POST /payments/webhook: {roles: public}
+POST /payments/confirm: {roles: client}
+POST /payments/webhook/lawpay: {roles: public}
 GET /payments/return: {roles: client}
 POST /staff/journeys/{jid}/refunds: {roles: [admin]}
 GET /payments/receipt: {roles: client}
@@ -27,6 +29,9 @@ PUT /staff/payments/live-approval: {roles: [admin]}
 GET /learn/map: {roles: client}
 GET /learn/lessons/{lesson_id}: {roles: client}
 POST /learn/attempts: {roles: client}
+POST /learn/items/{item_id}/seen: {roles: client}
+POST /learn/items/{item_id}/skip: {roles: client}
+POST /learn/lessons/{lesson_id}/skip-quizzes: {roles: client}
 POST /learn/lessons/{lesson_id}/complete: {roles: client}
 POST /chat: {roles: client}
 GET /chat/attorney-questions: {roles: staff}
@@ -37,6 +42,7 @@ DELETE /conflicts/list: {roles: staff}
 GET /conflicts/queue: {roles: staff}
 POST /conflicts/{journey_id}/decision: {roles: staff}
 GET /datos: {roles: client}
+PUT /datos: {roles: client}
 PUT /datos/{question_id}: {roles: client}
 GET /staff/journeys: {roles: staff}
 GET /staff/review-queue: {roles: staff}
@@ -44,6 +50,13 @@ GET /staff/drafts/{doc_id}: {roles: [attorney, admin]}
 GET /staff/drafts/{doc_id}/docx: {roles: [attorney, admin]}
 POST /staff/drafts/{doc_id}/versions: {roles: [attorney, admin]}
 POST /staff/journeys/{jid}/review: {roles: [attorney, admin]}
+GET /staff/doc-templates: {roles: staff}
+POST /staff/doc-templates/{kind}: {roles: staff}
+GET /staff/doc-templates/{kind}/starter: {roles: staff}
+GET /staff/doc-templates/versions/{tid}: {roles: staff}
+GET /staff/journeys/{jid}/generations: {roles: [attorney, admin]}
+POST /staff/journeys/{jid}/generations: {roles: [attorney, admin]}
+POST /staff/drafts/{doc_id}/docx: {roles: [attorney, admin]}
 POST /staff/engagement-templates: {roles: [attorney, admin]}
 POST /staff/engagement-templates/{tid}/approve: {roles: [attorney]}
 PUT /staff/firm-profile: {roles: [attorney, admin]}
@@ -88,3 +101,8 @@ GET /staff/analytics: {roles: staff, ticket: T7-06}
 GET /progress/push-key: {roles: client}
 PUT /progress/push: {roles: client}
 DELETE /progress/push: {roles: client}
+GET /journey/messages: {roles: client}
+POST /journey/messages: {roles: client}
+POST /journey/messages/read: {roles: client}
+GET /staff/journeys/{jid}/messages: {roles: staff}
+POST /staff/journeys/{jid}/messages: {roles: staff}

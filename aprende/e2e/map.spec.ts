@@ -39,3 +39,20 @@ test('the course map: today\'s lesson, the price, locked days and their reason',
   await start.click();
   await expect(page).toHaveURL(/#\/leccion\/will/);
 });
+
+test('the pay step on the map opens the agreement when it is ready to sign, then the payment', async ({ page }) => {
+  await signUp(page);
+  const gates = { may_sign_engagement: true, may_pay: false };
+  await page.route(/\/journey$/, async (r) => {
+    const j = await (await r.fetch()).json();
+    Object.assign(j.gates, gates);
+    await r.fulfill({ json: j });
+  });
+  await page.goto('/#/aprender');
+  await expect(page.getByRole('link', { name: /Su plan y su pago/ })).toHaveAttribute('href', '#/acuerdo');
+  gates.may_pay = true;
+  await page.reload();
+  await page.getByRole('link', { name: /Su plan y su pago/ }).click();
+  await expect(page).toHaveURL(/#\/pago$/);
+  await expect(page.getByRole('heading', { name: 'Pagar' })).toBeVisible();
+});

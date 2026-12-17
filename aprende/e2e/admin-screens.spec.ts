@@ -19,7 +19,7 @@ test('the side menu reaches every screen, shows one at a time and marks where yo
   await open(page, '');
   const nav = page.getByRole('navigation', { name: 'Staff dashboard' });
   const links = nav.locator('a[href^="#"]');
-  await expect(links).toHaveCount(12);
+  await expect(links).toHaveCount(13);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');                 // the default screen
   for (const link of await links.all()) {
     const name = (await link.textContent())!.trim();
