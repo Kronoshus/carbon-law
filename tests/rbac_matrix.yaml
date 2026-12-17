@@ -26,6 +26,9 @@ PUT /staff/payments/live-approval: {roles: [admin]}
 GET /learn/map: {roles: client}
 GET /learn/lessons/{lesson_id}: {roles: client}
 POST /learn/attempts: {roles: client}
+POST /learn/items/{item_id}/seen: {roles: client}
+POST /learn/items/{item_id}/skip: {roles: client}
+POST /learn/lessons/{lesson_id}/skip-quizzes: {roles: client}
 POST /learn/lessons/{lesson_id}/complete: {roles: client}
 POST /chat: {roles: client}
 GET /chat/attorney-questions: {roles: staff}
