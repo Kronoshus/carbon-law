@@ -13,6 +13,7 @@
 GET /staff: {roles: staff}
 GET /journey: {roles: client}
 POST /journey/events: {roles: client}
+GET /journey/guide: {roles: client}
 GET /characters: {roles: signed_in}
 PATCH /characters/{char_id}: {roles: staff}
 GET /payments/quote: {roles: client}
