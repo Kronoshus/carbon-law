@@ -13,7 +13,7 @@ export STRIPE_MODE=test STRIPE_API_BASE="http://127.0.0.1:${E2E_FAKE_PORT:-8291}
 export APP_ORIGIN="${APP_ORIGIN:-http://127.0.0.1:${E2E_WEB_PORT:-5173}}"
 # The movable clock (T8-06) and the in-process worker (drafting, the hourly timeline tick), for this test backend only.
 export APRENDE_E2E_CLOCK=1 APRENDE_INPROCESS_WORKER=1
-unset REFLECTION_API_KEY ANTHROPIC_API_KEY
+unset REFLECTION_API_KEY ANTHROPIC_API_KEY AI_PROVIDER
 rm -f "$CARBON_DB_PATH"
 ${PYTHON:-python} -c "import migrate; migrate.run()"
 ${PYTHON:-python} "$ROOT/scripts/seed-e2e-content.py"
