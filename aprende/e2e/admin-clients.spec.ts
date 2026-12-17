@@ -59,3 +59,26 @@ test('a paralegal cannot answer', async ({ page }) => {
   await expect(page.getByText('Only the attorney answers questions.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send answer' })).toHaveCount(0);
 });
+
+test('the attorney generates a document and sees the made-up output check', async ({ page }) => {
+  await open(page, 'attorney');
+  const gens: Request[] = [];
+  const view = { conflict: 'clear', documents: [{ code: 'will', kind: 'will', name: 'Last will and testament', template: { version: 2, filename: 'Firm will.docx' } }],
+    generations: [{ id: 'g1', kind: 'will', name: 'Last will and testament', status: 'done', template_version: 2, error: null, document_id: 'd1',
+      created_at: '2026-11-19T20:00:00', replaced: false, flags: [
+        { kind: 'name or place', text: 'Roberto Díaz', context: 'my cousin Roberto Díaz of Tijuana' },
+        { kind: 'name or place', text: 'Roberto Díaz', context: 'my cousin Roberto Díaz of Tijuana' }] }] };
+  await page.route(/\/staff\/journeys\/j1\/generations$/, (r) => {
+    if (r.request().method() === 'POST') { gens.push(r.request()); return r.fulfill({ status: 202, json: { id: 'g2', status: 'queued' } }); }
+    return r.fulfill({ json: view });
+  });
+  await page.locator('#clientes').getByRole('button', { name: 'Ana Torres' }).click();
+  await expect(page.getByText('Template: firm v2 (Firm will.docx)')).toBeVisible();
+  await expect(page.getByText('Made-up output check: 2 item(s) to verify')).toBeVisible();
+  await expect(page.locator('.gen-flags li')).toHaveCount(1);
+  await expect(page.locator('.gen-flags li')).toContainText('Roberto Díaz (2 places)');
+  await expect(page.getByRole('button', { name: 'Download .docx' })).toBeVisible();
+  await page.getByRole('button', { name: 'Generate Last will and testament' }).click();
+  await expect.poll(() => gens.length).toBe(1);
+  expect(gens[0].postDataJSON()).toEqual({ code: 'will' });
+});

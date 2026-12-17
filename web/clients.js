@@ -109,8 +109,8 @@ async function openClient(jid, me) {
                      : el("p", { textContent: "No questions for the attorney." }),
   );
   if (!canAnswer) container.append(el("p", { textContent: "Only the attorney answers questions." }));
-  if (me && (me.role === "attorney" || me.role === "admin")) container.append(await documentsSection(jid));
   container.hidden = false;
+  if (me && (me.role === "attorney" || me.role === "admin")) container.append(await documentsSection(jid));
 }
 
 const GEN_STATUS = { queued: "Waiting to start", running: "Writing…", done: "Ready for review", failed: "Failed" };
@@ -146,9 +146,13 @@ function generationItem(g) {
 
 async function documentsSection(jid) {
   const box = el("div", { className: "client-documents" }, el("h4", { textContent: "Documents (draft for attorney review)" }));
-  const r = await staffFetch("/staff/journeys/" + jid + "/generations");
-  if (!r.ok) { box.append(el("p", { textContent: "Could not load this client's documents." })); return box; }
-  const data = await r.json();
+  let data;
+  try {
+    const r = await staffFetch("/staff/journeys/" + jid + "/generations");
+    if (!r.ok) throw new Error(String(r.status));
+    data = await r.json();
+    if (!Array.isArray(data.documents)) throw new Error("unexpected answer");
+  } catch (_) { box.append(el("p", { textContent: "Could not load this client's documents." })); return box; }
   if (!data.documents.length) box.append(el("p", { textContent: "The client has not chosen documents yet." }));
   if (data.conflict !== "clear") box.append(el("p", { textContent: "Generation opens once the conflict check is cleared." }));
   for (const d of data.documents) {
