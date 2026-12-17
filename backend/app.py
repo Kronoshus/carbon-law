@@ -1610,6 +1610,9 @@ from aprende import routes_staff as _rst
 from aprende import review as _rev
 app.include_router(_rst.router)
 app.include_router(_rev.router)
+# Aprende document templates and on-demand generation
+from aprende import routes_docgen as _rdg
+app.include_router(_rdg.router)
 # Aprende engagement routes (T6-01)
 from aprende import routes_engagement as _ren
 app.include_router(_ren.router)

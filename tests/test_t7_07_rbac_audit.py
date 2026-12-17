@@ -27,7 +27,7 @@ import db
 import migrate
 from ai import Completion
 from ai.stub import StubClient
-from aprende import APRENDE_PREFIXES, booking, conflicts, content, drafts, jobs, journey, payments, review, signing
+from aprende import APRENDE_PREFIXES, booking, conflicts, content, docgen, drafts, jobs, journey, payments, review, signing
 from aprende import chat as chatmod
 from carbon_intake import DOCS, WORDS
 
@@ -374,6 +374,14 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
         call("POST /journey/messages", "POST", "/journey/messages", h, json={"body": "Ana Torres: ¿puede llamarme mi albacea?"})
         call("POST /journey/messages/read", "POST", "/journey/messages/read", h)
         call("POST /staff/journeys/{jid}/messages", "POST", f"/staff/journeys/{jid}/messages", para, json={"body": "Sí, llámenos."})
+        # the firm's template, a generation from it, and the attorney's corrected Word file
+        monkeypatch.setattr(docgen, "model_client", lambda: StubClient(text="[ATTORNEY TO COMPLETE: executor]"))
+        starter = base64.b64encode(docgen.starter("will")).decode()
+        call("POST /staff/doc-templates/{kind}", "POST", "/staff/doc-templates/will", para, json={"filename": "will.docx", "content_b64": starter})
+        gid = call("POST /staff/journeys/{jid}/generations", "POST", f"/staff/journeys/{jid}/generations", att, json={"code": "will"}).json()["id"]
+        jobs.HANDLERS["generate_document"]({"payload": {"generation_id": gid}})
+        call("POST /staff/drafts/{doc_id}/docx", "POST", f"/staff/drafts/{docgen.generation(gid)['document_id']}/docx", att,
+             json={"filename": "will.docx", "content_b64": starter})
         call("DELETE /conflicts/list", "DELETE", "/conflicts/list", para)
     finally:
         if names:

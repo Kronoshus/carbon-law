@@ -422,3 +422,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Document templates and generation */
+.template-card { display: grid; gap: 10px; align-content: start; }
+.template-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.template-tools label { flex-basis: 100%; margin: 0; }
+.template-versions, .generations { list-style: none; padding: 0; }
+.template-versions li, .generation { border-top: 1px solid var(--line); padding: 10px 0; }
+.template-fields { columns: 2 280px; font-size: 14px; }
+.client-documents { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.gen-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.generation.failed .gen-status { color: var(--danger); font-weight: 600; }
+.generation.done .gen-status { font-weight: 600; }
+.gen-flags summary { cursor: pointer; font-weight: 600; }
+.flag-context { color: var(--text-muted); font-size: 14px; }
+.draft mark.flag { background: #d4f3fb; color: var(--ink); border-bottom: 2px dotted #0a6a85; }

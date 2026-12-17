@@ -13,6 +13,7 @@
         <p class="nav-label">Work</p>
         <a href="#queue">Today</a>
         <a href="#review">Review drafts</a>
+        <a href="#templates">Document templates</a>
         <a href="#matters">Matters</a>
         <a href="#appointments">Appointments &amp; changes</a>
         <p class="nav-label">Clients</p>
@@ -90,6 +91,23 @@
       <p id="reviewMessage" role="status"></p>
       <div class="card flush table-wrap"><table class="cards"><thead><tr><th>Client</th><th>Due</th></tr></thead><tbody id="reviewQueueRows"></tbody></table></div>
       <div id="reviewDetail" hidden></div>
+    </section>
+
+    <section class="screen" data-screen="templates" id="templates" aria-labelledby="screenTemplates" hidden>
+      <div class="topbar"><h1 id="screenTemplates" tabindex="-1">Document templates</h1></div>
+      <p class="screen-lede">Upload the firm's own Word templates. Generation fills the newest version of each with the client's Tus datos answers. Every generated document is a draft for attorney review.</p>
+      <p id="templatesMessage" role="status"></p>
+      <div id="templateCards" class="grid2"></div>
+      <div class="card">
+        <h3>How to mark a template</h3>
+        <p>Type placeholders in the Word file where the client's information goes:</p>
+        <ul>
+          <li><code>{{nombre}}</code> copies the client's answer to that question exactly, with no AI. If the client has not answered, the draft shows a yellow [ATTORNEY TO COMPLETE: …] item.</li>
+          <li><code>{{ai: the executor I named, by full name and relationship to me}}</code> has the AI write that passage from the client's answers only. Anything the answers do not say becomes [ATTORNEY TO COMPLETE: …]. Any name, number, date or place the AI writes that is not in the answers or the template is highlighted in blue and listed for the attorney.</li>
+        </ul>
+        <p>Keep the firm's numbering (1. / 1.1 / (A) / (i) / (a)) and fonts in the template; generation changes only the placeholders. The fields you can use:</p>
+        <ul id="templateFields" class="template-fields"></ul>
+      </div>
     </section>
 
     <section class="screen" data-screen="matters" aria-labelledby="screenMatters" hidden>
@@ -251,6 +269,7 @@
 <script src="review.js"></script>
 <script src="firm.js"></script>
 <script src="clients.js"></script>
+<script src="templates.js"></script>
 <script>
 function openModal(id){const dialog=document.getElementById(id);document.getElementById('adminOut').textContent='';dialog.showModal();dialog.querySelector('input')?.focus();}
 function closeModal(id){document.getElementById(id).close();document.getElementById('matterForm').reset();}
