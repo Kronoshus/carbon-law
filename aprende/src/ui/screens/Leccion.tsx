@@ -22,7 +22,7 @@ interface Item {
   say?: string; left?: { key: string; text: string }[]; right?: { key: string; text: string }[];
   steps?: { key: string; text: string }[];
 }
-interface Lesson { id: string; title: string; character: Character; sensitive: boolean; steps: { id: string; title: string; items: Item[] }[] }
+interface Lesson { id: string; title: string; character: Character; sensitive: boolean; done: boolean; steps: { id: string; title: string; items: Item[] }[] }
 /** An answer as the server grades it: option index, true/false, match pairs, or step keys in order. */
 type Answer = number | boolean | Record<string, string> | string[];
 interface Feedback { correct: boolean; explain: string | null; source: { kind: string; cite: string; url: string } | null; petals: number }
@@ -30,7 +30,7 @@ interface Feedback { correct: boolean; explain: string | null; source: { kind: s
 /** Questions are optional (the client may skip them); explanations are the lesson and must be seen (the server checks). */
 const QUIZ = new Set(['choice', 'scenario', 'truefalse', 'match', 'order', 'listen']);
 const SUPPORTED = new Set(['explain', ...QUIZ]);
-interface Result { completed: boolean; score: number; unseen: number }
+interface Result { completed: boolean }
 const posKey = (id: string) => `aprende.lesson.${id}`;
 
 /** What the character says for an item: the explanation, or the question. */
@@ -161,7 +161,7 @@ export function Leccion({ id }: { id: string }) {
           ? [h('h1', null, t(calm ? 'celebration.calm' : 'celebration.title')),
              (mayCollect ? h('button', { class: 'btn', type: 'button', onClick: () => navigate(`/datos/${id}`) }, t('datos.start')) : null),
              h('button', { class: mayCollect ? 'btn secondary' : 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('celebration.back'))]
-          : [h('p', null, result.unseen ? t('result.unseen') : t('result.notYet', { score: Math.round(result.score * 100) })),
+          : [h('p', null, t('result.unseen')),
              h('button', { class: 'btn', type: 'button', onClick: () => {
                setResult(null); setState(skipAll ? dropRemaining(startAt(steps), steps, isQuiz) : startAt(steps)); } }, t('result.review'))])));
   }
@@ -169,6 +169,7 @@ export function Leccion({ id }: { id: string }) {
 
   return h('div', { class: 'lesson-player' }, bar, h('main', null,
     item.kind === 'explain' ? h('h1', { class: 'visually-hidden' }, lesson.title) : null,
+    lesson.done ? h('p', { class: 'lesson-note redo-note' }, h(Icon, { name: 'repetir' }), t('leccion.redoNote')) : null,
     h('div', { class: 'stage-wrap' }, h(CharacterStage, { character, state: charState, onEngine: (e) => { engine.current = e; setEngineTick((n) => n + 1); } })),
     item.kind === 'explain'           // a question is on screen as its heading; only explanations need the bubble
       ? h('div', { class: 'talk' }, h('p', { class: 'bubble', 'aria-live': 'polite' }, spoken(item),

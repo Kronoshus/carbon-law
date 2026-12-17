@@ -11,7 +11,6 @@ from zoneinfo import ZoneInfo
 import db
 from aprende import analytics, characters, clock, journey as journeys
 
-PASS = 0.8
 DISCOUNT_UNITS = ("will", "trust", "ahcd", "poa")      # completing these emits lesson_completed:<unit> (a $100 discount)
 GRADED = ("choice", "scenario", "listen", "truefalse", "match", "order")
 
@@ -130,7 +129,7 @@ def get_lesson(journey, lesson_id, lang):
     analytics.record_once(journey["id"], "lesson_started", {"lesson_id": lesson_id})
     return {"id": lesson["id"], "title": lesson["title_es"] if lang == "es" else lesson["title_en"],
             "character": characters.lesson_character(lesson["unit"], lesson["character"]), "sensitive": bool(lesson["sensitive"]),
-            "steps": [s for s in steps.values() if s["items"]]}
+            "done": lesson_id in _completions(journey["id"]), "steps": [s for s in steps.values() if s["items"]]}
 
 
 def grade(item, answer):
@@ -163,7 +162,7 @@ def _lesson_item(journey, item_id):
     if not rows:
         raise KeyError(item_id)
     _open_lesson(journey, rows[0][0])
-    return next(i for i in _items(rows[0][0]) if i["id"] == item_id)
+    return {**next(i for i in _items(rows[0][0]) if i["id"] == item_id), "lesson_id": rows[0][0]}
 
 
 def _record_attempt(conn, journey_id, item, correct, skipped, at):
@@ -175,18 +174,24 @@ def _record_attempt(conn, journey_id, item, correct, skipped, at):
     return attempt
 
 
+def _item_petals(conn, journey_id, item, at):
+    """Every question earns its petals once, answered right, wrong or skipped (Kevin, 2026-12-17); a redo of a completed
+    lesson earns none. The reason stays "item_correct" so petals awarded before this rule are not awarded twice."""
+    if item["lesson_id"] in _completions(journey_id):
+        return 0
+    from aprende import motivation       # motivation imports learn (for the clock)
+    return motivation.award_petal_tx(conn, journey_id, "item_correct", item["id"], motivation.PETAL_ITEM, at)
+
+
 def submit_attempt(journey, item_id, answer, lang="es"):
     item = _lesson_item(journey, item_id)
     correct = grade(item, answer)
     at = now().isoformat()
-    awarded = 0
     with db.transaction() as conn:
         attempt = _record_attempt(conn, journey["id"], item, correct, False, at)
         analytics.record(journey["id"], "item_answered",
                           {"item_id": item_id, "correct": correct, "attempt": attempt}, conn=conn)
-        if correct:
-            from aprende import motivation       # motivation imports learn (for the clock)
-            awarded = motivation.award_petal_tx(conn, journey["id"], "item_correct", item_id, motivation.PETAL_ITEM, at)
+        awarded = _item_petals(conn, journey["id"], item, at)
     rows = db.query("SELECT kind, cite, url FROM content_sources WHERE id = ?", (item["source_id"],)) if item["source_id"] else []
     return {"correct": correct, "explain": json.loads(item[lang]).get("explain"),
             "source": dict(zip(("kind", "cite", "url"), rows[0])) if rows else None,
@@ -196,28 +201,28 @@ def submit_attempt(journey, item_id, answer, lang="es"):
 def _skip(conn, journey_id, item, at):
     _record_attempt(conn, journey_id, item, False, True, at)
     analytics.record(journey_id, "item_skipped", {"item_id": item["id"]}, conn=conn)
+    return _item_petals(conn, journey_id, item, at)
 
 
 def skip_item(journey, item_id):
-    """Quizzes are optional: a skipped question counts as done for completion but earns no petals."""
+    """Quizzes are optional: a skipped question counts as done and earns the same petals as an answer."""
     item = _lesson_item(journey, item_id)
     if item["kind"] not in GRADED:
         raise ValueError("explanations cannot be skipped")
     with db.transaction() as conn:
-        _skip(conn, journey["id"], item, now().isoformat())
-    return {"skipped": True}
+        petals = _skip(conn, journey["id"], item, now().isoformat())
+    return {"skipped": True, "petals": petals}
 
 
 def skip_quizzes(journey, lesson_id):
     """Skip every question of the lesson not answered right yet (the explanations still have to be seen)."""
     _open_lesson(journey, lesson_id)
     latest = _latest(journey["id"])
-    todo = [i for i in _items(lesson_id) if i["kind"] in GRADED and latest.get(i["id"]) != "correct"]
+    todo = [{**i, "lesson_id": lesson_id} for i in _items(lesson_id) if i["kind"] in GRADED and latest.get(i["id"]) != "correct"]
     at = now().isoformat()
     with db.transaction() as conn:
-        for item in todo:
-            _skip(conn, journey["id"], item, at)
-    return {"skipped": len(todo)}
+        petals = sum(_skip(conn, journey["id"], item, at) for item in todo)
+    return {"skipped": len(todo), "petals": petals}
 
 
 def mark_seen(journey, item_id):
@@ -237,8 +242,9 @@ def _latest(journey_id):
 
 
 def complete_lesson(journey, lesson_id):
-    """Completes when every explanation was seen and every question answered or skipped, with >= 80 % of the answered
-    (not skipped) questions right by their latest answer. -> {completed, score, unseen, unanswered, skipped}."""
+    """Completes when every explanation was seen and every question answered (right or wrong) or skipped; a completed
+    lesson stays completed (a redo changes nothing). -> {completed, score, unseen, unanswered, skipped}, where score is
+    the share of answered (not skipped) questions whose latest answer is right, for the client's information only."""
     lesson = _open_lesson(journey, lesson_id)
     items = _items(lesson_id)
     seen = {r[0] for r in db.query("SELECT item_id FROM item_views WHERE journey_id = ?", (journey["id"],))}
@@ -247,7 +253,7 @@ def complete_lesson(journey, lesson_id):
     states = [latest.get(i["id"]) for i in items if i["kind"] in GRADED]
     answered = [s for s in states if s in ("correct", "wrong")]
     score = answered.count("correct") / len(answered) if answered else 1.0
-    completed = unseen == 0 and None not in states and score >= PASS
+    completed = lesson_id in _completions(journey["id"]) or (unseen == 0 and None not in states)
     if completed and lesson_id not in _completions(journey["id"]):
         from aprende import motivation
         at = now().isoformat()

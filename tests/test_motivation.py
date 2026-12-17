@@ -78,7 +78,7 @@ def test_petals_for_correct_answers_once_and_for_lessons(clock):
     first = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h).json()
     again = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h).json()
     wrong = c.post("/learn/attempts", json={"item_id": "lw.1.3", "answer": True}, headers=h).json()
-    assert (first["petals"], again["petals"], wrong["petals"]) == (10, 0, 0)
+    assert (first["petals"], again["petals"], wrong["petals"]) == (10, 0, 10)     # a wrong answer earns full points too
     for item_id, a in (("lw.1.3", False), ("lw.1.4", {"0": "0", "1": "1", "2": "2"}), ("lw.1.5", ["0", "1", "2"])):
         c.post("/learn/attempts", json={"item_id": item_id, "answer": a}, headers=h)
     c.post("/learn/items/lw.1.1/seen", headers=h)

@@ -30,12 +30,15 @@
 .feedback.wrong { background: color-mix(in oklab, var(--wrong) 18%, var(--paper)); }
 .feedback h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--step-1); }
 .feedback h2 .icon { inline-size: 1.8rem; block-size: 1.8rem; }
-.feedback-actions { display: flex; gap: var(--s3); align-items: center; }
+.feedback-actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
 .gain { display: inline-flex; align-items: center; gap: var(--s1); font-weight: var(--w-bold); flex: none; }
 .gain .icon { inline-size: 1.3rem; block-size: 1.3rem; }
 .celebration { margin: var(--s4); display: grid; gap: var(--s4); text-align: center; }
 .celebration h1 { font-size: var(--step-2); }
 .lesson-note { color: var(--text-soft); }
+/* redoing a finished lesson: it stays finished and earns nothing new */
+.redo-note { display: flex; align-items: center; justify-content: center; gap: var(--s1); margin: 0; padding: 0 var(--s4) var(--s2); text-align: center; }
+.redo-note .icon { inline-size: 1.2rem; block-size: 1.2rem; flex: none; }
 /* questions are optional: a quiet way past one, or past all that remain */
 .skip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); padding: 0 var(--s4) var(--s3); }
 
