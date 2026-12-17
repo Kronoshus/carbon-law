@@ -33,6 +33,15 @@ const step = (s: { key: I18nKey; sub: I18nKey; icon: IconName }, done: boolean) 
   return h('li', { class: `node ${done ? 'done' : 'locked'}`, key: s.key }, ...inner);
 };
 
+/** The pay step opens as soon as there is something to do: sign the agreement, then pay (and, once paid, the receipt). */
+const payStep = (paid: boolean, g: Record<string, boolean>) => {
+  const href = paid || g.may_pay ? '#/pago' : g.may_sign_engagement ? '#/acuerdo' : null;
+  if (!href) return step(PAY, false);
+  return h('li', { class: 'node-item', key: PAY.key }, h('a', { class: `node ${paid ? 'done' : 'available'}`, href },
+    h('span', { class: 'disc', 'aria-hidden': 'true' }, h(Icon, { name: PAY.icon }), paid ? h('span', { class: 'badge' }, h(Icon, { name: 'sello' })) : null),
+    h('span', { class: 'node-label' }, h('b', null, t(PAY.key)), h('span', null, t(PAY.sub)))));
+};
+
 export function Aprender() {
   const [map, setMap] = useState<MapData | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -40,6 +49,7 @@ export function Aprender() {
   const [timeline, setTimeline] = useState<{ day: number }[] | undefined>(undefined);
   const [tentative, setTentative] = useState<string[] | null>(null);
   const [facts, setFacts] = useState<Record<string, unknown>>({});
+  const [gates, setGates] = useState<Record<string, boolean>>({});
   const [problem, setProblem] = useState<LoadProblem | null>(null);
   const l = lang.value;
 
@@ -48,9 +58,9 @@ export function Aprender() {
     const [m, p, j] = await Promise.all(['/learn/map', '/progress', '/journey'].map((path) => apiFetch(path).catch(() => null)));
     if (!m?.ok) { setProblem(problemOf(m)); return; }
     const [md, pd, jd] = await Promise.all([m.json(), p?.ok ? p.json() : null, j?.ok ? j.json() : null]) as
-      [MapData, Progress | null, { day: number; timeline?: { day: number }[]; documents?: { tentative?: string[] }; facts?: Record<string, unknown> } | null];
+      [MapData, Progress | null, { day: number; timeline?: { day: number }[]; documents?: { tentative?: string[] }; facts?: Record<string, unknown>; gates?: Record<string, boolean> } | null];
     if (pd) setProgress(pd);
-    if (jd) { setDay(jd.day); setTimeline(jd.timeline); setTentative(jd.documents?.tentative ?? []); setFacts(jd.facts ?? {}); }
+    if (jd) { setDay(jd.day); setTimeline(jd.timeline); setTentative(jd.documents?.tentative ?? []); setFacts(jd.facts ?? {}); setGates(jd.gates ?? {}); }
     setMap(md);
   };
   useEffect(() => { void load(); }, []);
@@ -107,7 +117,7 @@ export function Aprender() {
     h('h2', { class: 'banner' }, t('map.learn'), h('small', null, t('map.learn.sub'))),
     h('ol', { class: 'path' }, core.map(node)),
     h('h2', { class: 'banner' }, t('map.step.pay'), h('small', null, t('map.step.pay.day'))),
-    h('ol', { class: 'path' }, step(PAY, !!facts.paid)),
+    h('ol', { class: 'path' }, payStep(!!facts.paid, gates)),
     h('h2', { class: 'banner' }, t('map.step.review'), h('small', null, t('map.step.review.day'))),
     h('ol', { class: 'path' }, step(REVIEW, !!facts.attorney_approved)),
     h('h2', { class: 'banner' }, t('map.step.finish'), h('small', null, t('map.step.finish.day'))),

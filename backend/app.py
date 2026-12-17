@@ -109,7 +109,7 @@ async def audit_aprende_writes(request, call_next):
     if (is_aprende and state_changing and 200 <= response.status_code < 300):
         if len(audit) == mark:   # the handler wrote no audit row of its own
             auth = request.headers.get("authorization")
-            actor = "stripe" if path == "/payments/webhook" else None
+            actor = {"/payments/webhook": "stripe", "/payments/webhook/lawpay": "lawpay"}.get(path)
             if actor is None and auth:
                 token = auth.replace("Bearer ", "").strip()
                 u = get_user_from_token(token)
