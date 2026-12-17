@@ -123,7 +123,7 @@ export function Bienvenida() {
           <CharacterStage character={host()} />
         </div>
         <h1 class="welcome-promise">{t('bienvenida.promise')}</h1>
-        {step === 'theme' ? (
+        {step === 'lang' ? (
           <section class="welcome-say" aria-label={t('bienvenida.host', { name: t(nameKey(host())) })}>
             <p class="bubble">{t('bienvenida.what.body')}</p>
           </section>
