@@ -60,19 +60,19 @@ const playJourney = (page: Page, edit: (j: Record<string, any>) => void) => page
 
 const STATES: State[] = [
   { name: 'bienvenida', path: '/bienvenida', signedIn: false },
-  { name: 'onboarding: theme', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
+  { name: 'onboarding: language', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
+    await btn(page, 'Continuar', 'Continue', lang).click();
   } },
   { name: 'onboarding: email, 18+ not ticked', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await btn(page, 'Continuar', 'Continue', lang).click();
+    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill('ana@example.com');
     await btn(page, 'Enviarme el enlace', 'Send me the link', lang).click();
     await expect(page.getByRole('alert')).toBeVisible();
   } },
   { name: 'onboarding: link sent', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await btn(page, 'Continuar', 'Continue', lang).click();
+    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill(`a11y-${Date.now()}-${lang}@example.com`);
     await page.locator('input[name="adult"]').check();
     await btn(page, 'Enviarme el enlace', 'Send me the link', lang).click();
