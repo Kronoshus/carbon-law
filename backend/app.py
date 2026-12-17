@@ -109,7 +109,7 @@ async def audit_aprende_writes(request, call_next):
     if (is_aprende and state_changing and 200 <= response.status_code < 300):
         if len(audit) == mark:   # the handler wrote no audit row of its own
             auth = request.headers.get("authorization")
-            actor = "stripe" if path == "/payments/webhook" else None
+            actor = {"/payments/webhook": "stripe", "/payments/webhook/lawpay": "lawpay"}.get(path)
             if actor is None and auth:
                 token = auth.replace("Bearer ", "").strip()
                 u = get_user_from_token(token)
@@ -223,7 +223,7 @@ def log_audit(actor, action, entity, entity_id, detail=""):
 # Staff users must be provisioned out-of-band before deployment.
 
 def public_user(user):
-    return {key: user[key] for key in ("id", "name", "email", "role", "created_at") if key in user}
+    return {key: user[key] for key in ("id", "name", "email", "role", "created_at", "lang", "theme") if key in user}
 
 def hash_pw(pw):
     salt = os.urandom(16)
@@ -1610,6 +1610,9 @@ from aprende import routes_staff as _rst
 from aprende import review as _rev
 app.include_router(_rst.router)
 app.include_router(_rev.router)
+# Aprende document templates and on-demand generation
+from aprende import routes_docgen as _rdg
+app.include_router(_rdg.router)
 # Aprende engagement routes (T6-01)
 from aprende import routes_engagement as _ren
 app.include_router(_ren.router)
@@ -1624,6 +1627,13 @@ from aprende import client_review as _rcr
 app.include_router(_rcr.router)
 from aprende import routes_content as _rct
 app.include_router(_rct.router)
+
+# Chat with a person at the firm
+from aprende import messages as _rm
+app.include_router(_rm.router)
+# Sign-in by email link and the account's language/theme (onboarding)
+from aprende import magic_link as _rml
+app.include_router(_rml.router)
 
 # Aprende firm settings routes (T7-05)
 from aprende import routes_firm as _rf

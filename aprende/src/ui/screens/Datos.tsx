@@ -108,6 +108,7 @@ export function Datos({ group }: { group: string }) {
               h('button', { class: 'btn secondary', type: 'button', disabled: busy || !state.next, onClick: () => void skip() }, t('datos.skip')),
               h('button', { class: 'btn', type: 'submit', disabled: busy || !input.trim() }, t('datos.send')))),
           h('button', { class: 'link-btn', type: 'button', onClick: () => navigate('/aprender') }, t('datos.later')),
+          h('a', { class: 'link-btn', href: '#/formulario' }, t('form.instead')),
         ];
   return h('div', { class: 'datos' },
     h('div', { class: 'stage-wrap' }, h(CharacterStage, { character, onEngine: (e: CharacterEngine) => { engine.current = e; } })),

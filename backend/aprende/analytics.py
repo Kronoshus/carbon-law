@@ -11,6 +11,7 @@ TARGET = contextvars.ContextVar("analytics_target", default="web")
 
 EVENTS = {
     "lesson_started": {"lesson_id"}, "item_answered": {"item_id", "correct", "attempt"},
+    "item_skipped": {"item_id"},
     "lesson_completed": {"lesson_id"}, "datos_question_answered": {"question_id", "skipped"},
     "datos_completed": set(), "consent": {"answer"}, "conflict_auto": {"result"},
     "documents_tentative": {"codes"}, "engagement_signed": set(), "checkout_started": set(),

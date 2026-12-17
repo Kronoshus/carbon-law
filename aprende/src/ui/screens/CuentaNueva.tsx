@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { navigate } from '../../core/router';
 import { t, lang, setLang } from '../../core/i18n';
 import { apiFetch, setToken } from '../../core/api';
+import { savePrefs } from '../../core/account';
 
 export function CuentaNueva() {
   const [name, setName] = useState('');
@@ -33,6 +34,7 @@ export function CuentaNueva() {
       const data = await res.json();
       const token = data.token as string;
       await setToken(token);
+      await savePrefs();
       navigate('/inicio/ia');
     } catch {
       setError(t('error.network'));                    // the server could not be reached: not a wrong password

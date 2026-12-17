@@ -1,3 +1,14 @@
 .test-banner { padding: var(--s2) var(--s3); border: var(--stroke) dashed var(--outline); border-radius: var(--radius);
                background: color-mix(in oklab, var(--highlight) 30%, var(--card)); font-weight: var(--w-bold); }
 .pay-total { font: var(--w-heavy) var(--step-2)/1.2 var(--font-display); }
+.pay-problem { display: grid; gap: var(--s2); }
+.pay-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pay-actions .btn { inline-size: auto; }
+/* LawPay's hosted fields: its iframes sit in boxes drawn like the app's own inputs */
+.hosted-field { min-block-size: var(--tap); padding-inline: var(--s3); display: flex; align-items: center; border: var(--stroke) solid var(--outline);
+                border-radius: var(--radius); background: var(--card); }
+.hosted-field iframe { inline-size: 100%; block-size: 2rem; border: 0; }
+.hosted-field:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.card-form input { min-block-size: var(--tap); padding-inline: var(--s3); border: var(--stroke) solid var(--outline);
+                   border-radius: var(--radius); background: var(--card); font: inherit; color: var(--text); }
+.card-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }

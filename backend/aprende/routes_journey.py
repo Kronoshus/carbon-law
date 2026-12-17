@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 import app as backend_app
 import db
-from aprende import auth, clock, journey, timeline
+from aprende import auth, clock, guide, journey, timeline
 
 router = APIRouter()
 
@@ -62,3 +62,9 @@ def list_questions(user: dict = Depends(auth.client_user), j: dict = Depends(aut
     rows = db.query("SELECT id, question, created_at, answer, answered_at FROM attorney_questions WHERE journey_id = ? ORDER BY created_at DESC, id",
                     (j["id"],))
     return {"questions": [{"id": r[0], "question": r[1], "created_at": r[2], "answer": r[3], "answered_at": r[4]} for r in rows]}
+
+
+@router.get("/journey/guide")
+def get_guide(j: dict = Depends(auth.client_journey)):
+    """The guide card: where the client is and the one next thing to do (aprende/guide.py)."""
+    return guide.for_client(j, clock.now())

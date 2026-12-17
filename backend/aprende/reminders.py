@@ -1,17 +1,14 @@
-"""Reminders: daily nudge, appointment reminder, yearly review (T8-03)."""
+"""Reminders: the daily nudge (its wording and limits are the guide's, aprende/guide.py), appointment reminder, yearly
+review (T8-03)."""
 import datetime
 import json
 
 import app as backend_app
 import db
-from aprende import booking, clock, jobs, journey, motivation, notify, push
+from aprende import booking, clock, guide, jobs, journey, notify, push
 
 # Wording needs attorney approval (#50).
 TEXT = {
-    "daily": {
-        "es": {"title": "La Calavera", "body": "Su lección de hoy le espera. Son unos 15 minutos."},
-        "en": {"title": "La Calavera", "body": "Today's lesson is waiting for you. About 15 minutes."},
-    },
     "appointment": {
         "es": {"title": "Carbon Law Group", "body": "Le recordamos su cita para {kind}: {when} (hora de California). Si necesita cambiarla, llame a la oficina: {phone}."},
         "en": {"title": "Carbon Law Group", "body": "A reminder of your appointment for {kind}: {when} (California time). If you need to change it, please call the office: {phone}."},
@@ -43,9 +40,7 @@ def _run_after(job):
 
 
 def daily_tick(at):
-    for jid in motivation.reminders_due(at):
-        push.send(jid, TEXT["daily"], "#/aprender")
-        motivation.mark_reminded(jid, at)
+    guide.tick(at)
 
 
 def schedule_daily(at):

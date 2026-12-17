@@ -73,6 +73,8 @@ def stripe(monkeypatch):
     monkeypatch.setattr(payments, "stripe_client", lambda: fake)
     monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", SECRET)
     monkeypatch.delenv("STRIPE_MODE", raising=False)
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_tests")
+    monkeypatch.delenv("PAYMENT_PROVIDER", raising=False)
     return fake
 
 

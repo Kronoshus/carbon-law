@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 import app as backend_app
 import db
-from aprende import analytics, auth, clock, datos, journey, legacy, review, timeline
+from aprende import analytics, auth, clock, datos, journey, legacy, messages, review, timeline
 
 router = APIRouter()
 
@@ -35,7 +35,8 @@ def _row(j, now):
             "payment": {"paid": "paid" in j["facts"], "paid_cents": paid_cents, "refunded_cents": refunded_cents},
             "drafts_waiting": len(review._current_drafts(jid)),
             "appointments": appointments,
-            "questions": {"open": open_q, "answered": answered_q}}
+            "questions": {"open": open_q, "answered": answered_q},
+            "messages": {"unread": messages.unread(jid, "client"), "waiting": messages.waiting(jid)}}
 
 
 @router.get("/staff/journeys")
@@ -62,7 +63,9 @@ def get_journey_detail(jid: str, user: dict = Depends(auth.staff())):
                      "FROM attorney_questions WHERE journey_id = ? ORDER BY created_at, id", (jid,))
     questions = [{"id": r[0], "question": r[1], "lesson_id": r[2], "character": r[3], "created_at": r[4],
                   "answer": r[5], "answered_by": r[6], "answered_at": r[7]} for r in qrows]
-    return {**row, "timeline": steps, "questions": questions}
+    intake = [{k: q[k] for k in ("id", "section", "docs", "required", "text", "status", "answer")}
+              for q in datos.get_datos(j, "en")["questions"]]
+    return {**row, "timeline": steps, "questions": questions, "intake": intake}
 
 
 class AnswerBody(BaseModel):

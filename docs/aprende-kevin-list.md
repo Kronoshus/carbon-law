@@ -13,7 +13,7 @@ Plain list, most important first. Each item says what it is, what I recommend, a
 4. **Firm settings the engagement letter needs** (#57): the State Bar number, the costs line, the refund policy and the data promise. The letter cannot be shown while one is missing. *Steps:* admin → Firma.
 5. **Privacy and data (#52):** the data promise, the retention periods (my working assumption is 365 days), and what happens to answers when a client withdraws after giving details (the screen says "No guardamos nada", but earlier answers are kept). *Recommend:* the firm writes the promise; I build to it.
 6. **Prices (#51):** the prices for each document and packages, a payment plan, and the lesson pace. The screens show "ejemplo" until the firm sets prices.
-7. **Live payments:** Stripe is in test mode. Going live needs the firm's Stripe keys on Render and the switch in admin → Firma. *Recommend:* only after items 2–6.
+7. **Live payments:** test mode until approved. Pick the provider (`PAYMENT_PROVIDER=stripe` or `lawpay`; the firm uses LawPay) and put its keys on Render (list in docs/backend-deployment.md, "Payments"), then the switch in admin → Firma. For LawPay the attorney must choose the deposit account (trust/IOLTA or operating). *Recommend:* only after items 2–6.
 
 ## B. Paid runs (each costs model tokens; merging the PR is the approval)
 

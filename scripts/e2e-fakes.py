@@ -8,7 +8,10 @@
 - POST /v1/checkout/sessions Stripe Checkout (form body), answers {id, url}; the url is the test page below.
 - GET  /pay/<id>             a test checkout page with one button; POST /pay/<id> sends Stripe's signed
                              checkout.session.completed webhook to the backend, then goes to the session's success_url.
+- GET  /v1/checkout/sessions/<id>  the session, paid once its test page was submitted (the app's return asks Stripe).
 - POST /webhook              sends that signed webhook for {journey_id, amount_total, session_id} (a test calling it early).
+- POST /v1/charges           LawPay (8am) charge of a one-time token: AUTHORIZED, or card_declined for the token "tok_declined".
+- GET  /v1/transactions/<id> the LawPay charge; POST /v1/charges/<id>/refund a LawPay refund.
 Nothing here reaches the network."""
 import hashlib
 import hmac
@@ -18,6 +21,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -28,7 +32,7 @@ from carbon_intake import DOCS, WORDS  # noqa: E402
 PORT = int(os.environ.get("E2E_FAKE_PORT", "8291"))
 BACKEND = f"http://127.0.0.1:{os.environ.get('E2E_API_PORT', '8011')}"
 SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "whsec_e2e")
-CALLS, SESSIONS = [], {}
+CALLS, SESSIONS, CHARGES = [], {}, {}
 
 
 def draft(system):
@@ -65,8 +69,11 @@ def signed_webhook(obj):
     sig = hmac.new(SECRET.encode(), (t + ".").encode() + raw, hashlib.sha256).hexdigest()
     req = urllib.request.Request(f"{BACKEND}/payments/webhook", data=raw, method="POST",
                                  headers={"Content-Type": "application/json", "Stripe-Signature": f"t={t},v1={sig}"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.status
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status
+    except urllib.error.HTTPError as e:              # like Stripe: a refused webhook never stops the client's redirect
+        return e.code
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -92,6 +99,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if self.path == "/calls":
             return self._send(200, CALLS)
+        m = re.fullmatch(r"/v1/checkout/sessions/([\w-]+)", self.path)
+        if m and m.group(1) in SESSIONS:
+            s = SESSIONS[m.group(1)]
+            return self._send(200, {"id": s["id"], "payment_status": "paid" if s.get("paid") else "unpaid", "amount_total": s["amount_total"],
+                                    "payment_intent": "pi_" + s["id"], "metadata": {"journey_id": s["journey_id"]}})
+        m = re.fullmatch(r"/v1/transactions/([\w-]+)", self.path)
+        if m and m.group(1) in CHARGES:
+            return self._send(200, CHARGES[m.group(1)])
         m = re.fullmatch(r"/pay/([\w-]+)", self.path)
         if m and m.group(1) in SESSIONS:
             s = SESSIONS[m.group(1)]
@@ -125,9 +140,21 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/pay/([\w-]+)", self.path)
         if m and m.group(1) in SESSIONS:
             s = SESSIONS[m.group(1)]
+            s["paid"] = True
             signed_webhook({"id": s["id"], "payment_status": "paid", "amount_total": s["amount_total"],
                             "metadata": {"journey_id": s["journey_id"]}})
             return self._send(303, headers=[("Location", s["success_url"].replace("{CHECKOUT_SESSION_ID}", s["id"]))])
+        if self.path == "/v1/charges":
+            b = json.loads(raw)
+            if b["method"] == "tok_declined":
+                return self._send(422, {"messages": [{"code": "card_declined", "level": "error", "message": "Card declined"}]})
+            cid = f"ch_e2e_{len(CHARGES) + 1}"
+            CHARGES[cid] = {"id": cid, "type": "CHARGE", "status": "AUTHORIZED", "amount": int(b["amount"]), "currency": "USD",
+                            "account_id": b.get("account_id"), "reference": b.get("reference")}
+            return self._send(200, CHARGES[cid])
+        m = re.fullmatch(r"/v1/charges/([\w-]+)/refund", self.path)
+        if m and m.group(1) in CHARGES:
+            return self._send(200, {"id": f"rf_e2e_{m.group(1)}", "type": "REFUND", "status": "AUTHORIZED", "amount": int(json.loads(raw)["amount"])})
         if self.path == "/webhook":
             b = json.loads(raw)
             status = signed_webhook({"id": b["session_id"], "payment_status": "paid", "amount_total": b["amount_total"],

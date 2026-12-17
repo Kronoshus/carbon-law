@@ -27,7 +27,7 @@ import db
 import migrate
 from ai import Completion
 from ai.stub import StubClient
-from aprende import APRENDE_PREFIXES, booking, conflicts, content, drafts, jobs, journey, payments, review, signing
+from aprende import APRENDE_PREFIXES, booking, conflicts, content, docgen, drafts, jobs, journey, payments, review, signing
 from aprende import chat as chatmod
 from carbon_intake import DOCS, WORDS
 
@@ -72,14 +72,14 @@ def send(h, type_, **payload):
     return c.post("/journey/events", json={"type": type_, "payload": payload}, headers=h)
 
 
-def far_along(h, jid):
-    """Every gate open up to booking the signing (facts recorded directly; the routes are exercised in STEPS)."""
+def far_along(h, jid, until="client_confirmed"):
+    """Every gate open up to booking the signing, or up to `until` (facts recorded directly; the routes are exercised in STEPS)."""
     send(h, "ai_disclosed"); send(h, "consent", answer="yes"); send(h, "names_submitted", names=["Ana Torres"])
     journey.apply(jid, "conflict_auto", {"result": "clear"}, actor="system")
     journey.apply(jid, "conflict_firm", {"result": "cleared"}, actor="system")
     send(h, "documents_confirmed", codes=["will"])
-    for ev in ("scope_approved", "engagement_signed", "engagement_countersigned", "paid", "drafts_ready",
-               "attorney_approved", "client_confirmed"):
+    steps = ("scope_approved", "engagement_signed", "engagement_countersigned", "paid", "drafts_ready", "attorney_approved", "client_confirmed")
+    for ev in steps[:steps.index(until) + 1]:
         journey.apply(jid, ev, {}, actor="system")
 
 
@@ -157,6 +157,20 @@ class FakeStripe:
         return {"id": sid, "url": "https://checkout.stripe.test/1"}
 
 
+class FakeLawPay:
+    def __init__(self):
+        self.charges = []
+
+    def charge(self, *, amount_cents, token, account_id, reference):
+        ch = {"id": "ch_" + uuid.uuid4().hex, "type": "CHARGE", "status": "AUTHORIZED", "amount": amount_cents,
+              "account_id": account_id, "reference": reference}
+        self.charges.append(ch)
+        return ch
+
+    def transaction(self, tid):
+        return next(ch for ch in self.charges if ch["id"] == tid)
+
+
 @pytest.fixture(scope="module")
 def people():
     """The signed-in callers, and another client's resources for `other` routes."""
@@ -177,6 +191,7 @@ def people():
     heads = {"anonymous": {}, "client": a, **{r: login(r) for r in STAFF_ROLES}}
     mp = pytest.MonkeyPatch()                                  # no Stripe, no model, no email from an allowed call
     mp.setattr(payments, "stripe_client", lambda: FakeStripe())
+    mp.setenv("STRIPE_SECRET_KEY", "sk_test_tests")
     mp.setattr(chatmod, "model_client", lambda: StubClient(text="Hola."))
     mp.setattr(booking, "send_confirmation", lambda *a, **k: True)
     yield {"heads": heads, "other": {"booking_id": bid, "doc_id": doc, "did": did}, "marker": marker}
@@ -235,6 +250,8 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
     monkeypatch.setattr(payments, "stripe_client", lambda: fake)
     monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", SECRET)
     monkeypatch.delenv("STRIPE_MODE", raising=False)
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_tests")
+    monkeypatch.delenv("PAYMENT_PROVIDER", raising=False)
     monkeypatch.setattr(drafts, "model_client", lambda: DraftStub())
     monkeypatch.setattr(booking, "send_confirmation", lambda *a, **k: True)
     monkeypatch.setattr(chatmod, "model_client", lambda: StubClient(
@@ -276,11 +293,13 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
                  "keys": {"p256dh": "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA", "auth": "tBHItJI5svbpez7KI4CCXg"}, "lang": "es"})
             call("DELETE /progress/push", "DELETE", "/progress/push", h)
         c.get("/learn/lessons/lw?lang=es", headers=h)
+        call("POST /learn/items/{item_id}/seen", "POST", "/learn/items/lw.1.1/seen", h)
         call("POST /learn/attempts", "POST", "/learn/attempts", h, json={"item_id": "lw.1.2", "answer": 2})
-        for iid, a in (("lw.1.3", False), ("lw.1.4", {"0": "0", "1": "1", "2": "2"}), ("lw.1.5", ["0", "1", "2"])):
-            c.post("/learn/attempts", json={"item_id": iid, "answer": a}, headers=h)
+        call("POST /learn/items/{item_id}/skip", "POST", "/learn/items/lw.1.3/skip", h)
+        call("POST /learn/lessons/{lesson_id}/skip-quizzes", "POST", "/learn/lessons/lw/skip-quizzes", h)
         call("POST /learn/lessons/{lesson_id}/complete", "POST", "/learn/lessons/lw/complete", h)
         call("PUT /datos/{question_id}", "PUT", "/datos/nombre", h, json={"answer": "Ana Torres"})
+        call("PUT /datos", "PUT", "/datos", h, json={"answers": {"domicilio": "Fresno, Fresno County, California"}})
         call("POST /chat", "POST", "/chat", h, json={"mode": "learn", "character": "calavera", "lesson_id": "lw",
              "messages": [{"role": "user", "content": "¿Puede mi hijo ser albacea?"}]})
         send(h, "documents_confirmed", codes=["will"])
@@ -293,6 +312,18 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
         raw = json.dumps({"id": "evt_" + uuid.uuid4().hex, "type": "checkout.session.completed", "data": {"object": {
             "id": sess["id"], "payment_status": "paid", "amount_total": sess["amount_cents"], "metadata": {"journey_id": jid}}}}).encode()
         call("POST /payments/webhook", "POST", "/payments/webhook", stripe_headers(raw), content=raw)
+        monkeypatch.setenv("PAYMENT_PROVIDER", "lawpay")                       # the LawPay routes, on a second client
+        for k in ("LAWPAY_SECRET_KEY", "LAWPAY_PUBLIC_KEY", "LAWPAY_ACCOUNT_ID"):
+            monkeypatch.setenv(k, "t707")
+        lp = FakeLawPay()
+        monkeypatch.setattr(payments, "lawpay_client", lambda: lp)
+        h2, jid2 = signup("Luis Torres")
+        far_along(h2, jid2, until="engagement_countersigned")
+        sid = c.post("/payments/checkout", headers=h2).json()["session_id"]
+        call("POST /payments/confirm", "POST", "/payments/confirm", h2, json={"session_id": sid, "token": "tok_t707"})
+        call("POST /payments/webhook/lawpay", "POST", "/payments/webhook/lawpay", {},
+             json={"type": "transaction.authorized", "data": {"id": lp.charges[-1]["id"]}})
+        monkeypatch.setenv("PAYMENT_PROVIDER", "stripe")
         mid = journey.get_journey(jid)["matter_id"]
         backend.matters[mid]["attorney_reviewer"] = backend.users[EMAIL["attorney"]]["id"]
         jobs.HANDLERS["draft_documents"]({"payload": {"journey_id": jid}})
@@ -340,6 +371,17 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
             qid = db.query("SELECT id FROM attorney_questions WHERE journey_id = ?", (jid,))[0][0]
             call("POST /staff/attorney-questions/{qid}/answer", "POST", f"/staff/attorney-questions/{qid}/answer", att,
                  json={"answer": "Sí, lo vemos en la cita."})
+        call("POST /journey/messages", "POST", "/journey/messages", h, json={"body": "Ana Torres: ¿puede llamarme mi albacea?"})
+        call("POST /journey/messages/read", "POST", "/journey/messages/read", h)
+        call("POST /staff/journeys/{jid}/messages", "POST", f"/staff/journeys/{jid}/messages", para, json={"body": "Sí, llámenos."})
+        # the firm's template, a generation from it, and the attorney's corrected Word file
+        monkeypatch.setattr(docgen, "model_client", lambda: StubClient(text="[ATTORNEY TO COMPLETE: executor]"))
+        starter = base64.b64encode(docgen.starter("will")).decode()
+        call("POST /staff/doc-templates/{kind}", "POST", "/staff/doc-templates/will", para, json={"filename": "will.docx", "content_b64": starter})
+        gid = call("POST /staff/journeys/{jid}/generations", "POST", f"/staff/journeys/{jid}/generations", att, json={"code": "will"}).json()["id"]
+        jobs.HANDLERS["generate_document"]({"payload": {"generation_id": gid}})
+        call("POST /staff/drafts/{doc_id}/docx", "POST", f"/staff/drafts/{docgen.generation(gid)['document_id']}/docx", att,
+             json={"filename": "will.docx", "content_b64": starter})
         call("DELETE /conflicts/list", "DELETE", "/conflicts/list", para)
     finally:
         if names:
@@ -350,5 +392,7 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
     assert silent == [], f"state-changing routes that wrote no audit row: {silent}"
     for k, rows in hit.items():
         assert all(r["actor"] and r["action"] for r in rows), k
-    client_rows = hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["POST /chat"]
-    assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"] for r in client_rows)
+    client_rows = (hit["POST /journey/events"] + hit["PUT /datos/{question_id}"] + hit["PUT /datos"] + hit["POST /chat"]
+                   + hit["POST /journey/messages"])
+    assert all("Ana" not in r["detail"] and "Torres" not in r["detail"] and "albacea" not in r["detail"]
+               and "Fresno" not in r["detail"] for r in client_rows)

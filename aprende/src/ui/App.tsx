@@ -7,13 +7,15 @@ import '../core/theme';
 import './shell.css';
 import { useEffect, useState } from 'preact/hooks';
 import { route, navigate } from '../core/router';
-import { getToken, extensionOff, apiFetch } from '../core/api';
+import { getToken, extensionOff } from '../core/api';
+import { landingRoute } from '../core/account';
 import { Shell } from './Shell';
 import { Bienvenida } from './screens/Bienvenida';
 import { Privacidad } from './screens/Privacidad';
 import { InicioIa, InicioConsentimiento, InicioNoAcepto, InicioNombres, InicioEspera } from './screens/Inicio';
 import { CuentaNueva } from './screens/CuentaNueva';
 import { Entrar } from './screens/Entrar';
+import { Enlace } from './screens/Enlace';
 import { Placeholder } from './screens/Placeholder';
 import { NoDisponible } from './screens/NoDisponible';
 import { Plan } from './screens/Plan';
@@ -22,6 +24,7 @@ import { Leccion } from './screens/Leccion';
 import { Datos } from './screens/Datos';
 import { Documentos } from './screens/Documentos';
 import { Resumen } from './screens/Resumen';
+import { Formulario } from './screens/Formulario';
 import { Firmados } from './screens/Firmados';
 import { Revisar } from './screens/Revisar';
 import { Preguntas } from './screens/Preguntas';
@@ -32,7 +35,7 @@ import { Pago, PagoListo } from './screens/Pago';
 import { DevCharacter } from './DevCharacter';
 
 const PUBLIC = new Set(['/bienvenida', '/cuenta-nueva', '/entrar']);
-const OPEN = new Set(['/privacidad']);
+const OPEN = new Set(['/privacidad', '/enlace']);   // open signed in or out, never redirected
 
 function Screens() {
   const r = route.value;
@@ -52,26 +55,7 @@ function Screens() {
       if (!tok && !isPublic && !isOpen) {
         navigate('/bienvenida');
       } else if (tok && isPublic) {
-        try {
-          const res = await apiFetch('/journey');
-          if (res.ok) {
-            const j = await res.json();
-            const facts = j.facts || {};
-            let target = '/inicio/ia';
-            if (facts.ai_disclosed) {
-              if (facts.consent_answer === 'no') target = '/inicio/no-acepto';
-              else if (!facts.consent) target = '/inicio/consentimiento';
-              else if (!facts.names_submitted) target = '/inicio/nombres';
-              else if (j.conflict !== 'clear') target = '/inicio/espera';
-              else target = '/aprender';
-            }
-            navigate(target);
-          } else {
-            navigate('/inicio/ia');
-          }
-        } catch {
-          navigate('/inicio/ia');
-        }
+        navigate(await landingRoute());
       }
     })();
     return () => { cancelled = true; };
@@ -91,6 +75,7 @@ function Screens() {
   else if (r === '/privacidad') screen = h(Privacidad, null);
   else if (r === '/cuenta-nueva') screen = h(CuentaNueva, null);
   else if (r === '/entrar') screen = h(Entrar, null);
+  else if (r === '/enlace') screen = h(Enlace, null);
   else if (r === '/plan') screen = h(Plan, null);
   else if (r === '/inicio/ia') screen = h(InicioIa, null);
   else if (r === '/inicio/consentimiento') screen = h(InicioConsentimiento, null);
@@ -101,6 +86,7 @@ function Screens() {
   else if (leccionMatch) screen = h(Leccion, { id: decodeURIComponent(leccionMatch[1]) });
   else if (r === '/documentos') screen = h(Documentos, null);
   else if (r === '/resumen') screen = h(Resumen, null);
+  else if (r === '/formulario') screen = h(Formulario, null);
   else if (r === '/firmados') screen = h(Firmados, null);
   else if (r === '/revisar') screen = h(Revisar, null);
   else if (r === '/preguntas') screen = h(Preguntas, null);
@@ -117,6 +103,7 @@ function Screens() {
     return screen;
   }
   if (r.startsWith('/inicio/') || datosMatch) return authed ? h(Shell, { bare: true }, screen) : h(Bienvenida, null);   // one thing at a time
+  if (r === '/enlace') return screen;
   if (r === '/privacidad') return authed ? h(Shell, null, screen) : screen;
   if (PUBLIC.has(r)) return screen;
   if (!authed) return h(Bienvenida, null);

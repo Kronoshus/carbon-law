@@ -1,43 +1,56 @@
-"""Routes for Tus datos (T5-05)."""
-from fastapi import APIRouter, Depends, Header, HTTPException
+"""Routes for Tus datos (T5-05) and the intake form that fills the same answers."""
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from aprende import datos
-from aprende import auth, datos, journey
+from aprende import auth, datos
 
 router = APIRouter()
 
 
 class Answer(BaseModel):
-    answer: str | None = None
+    answer: str | None = Field(None, max_length=datos.MAX_ANSWER)
     skipped: bool = False
 
 
-def _journey(j):
+class Form(BaseModel):
+    answers: dict[str, str] = Field(default_factory=dict)
+    finish: bool = False
+
+
+def _closed(j, writing=False):
+    """The consent and conflict gates come first (409 gate); after payment the answers are read-only (409 locked)."""
     if not j["gates"].get("may_collect_details", False):
-        raise HTTPException(409, {"error": "gate", "missing": ["may_collect_details"]})
-    return j
+        return JSONResponse(status_code=409, content={"error": "gate", "missing": ["may_collect_details"]})
+    if writing and datos.locked(j):
+        return JSONResponse(status_code=409, content={"error": "locked"})
+    return None
 
 
 @router.get("/datos")
 def get_datos(lang: str = "es", j: dict = Depends(auth.client_journey)):
-    try:
-        return datos.get_datos(_journey(j), "en" if lang == "en" else "es")
-    except HTTPException as e:
-        if e.status_code == 409:
-            return JSONResponse(status_code=409, content=e.detail)
-        raise
+    return _closed(j) or {**datos.get_datos(j, "en" if lang == "en" else "es"), "locked": datos.locked(j)}
+
+
+@router.put("/datos")
+def put_form(body: Form, j: dict = Depends(auth.client_journey)):
+    closed = _closed(j, writing=True)
+    if closed:
+        return closed
+    ids = {q["id"] for q in datos.applicable(j)}
+    unknown = sorted(set(body.answers) - ids)
+    if unknown:
+        raise HTTPException(422, {"error": "unknown_questions", "ids": unknown})
+    if any(len(v) > datos.MAX_ANSWER for v in body.answers.values()):
+        raise HTTPException(422, "answer too long")
+    return datos.save_form(j, body.answers, finish=body.finish)
 
 
 @router.put("/datos/{question_id}")
 def put_datos(question_id: str, body: Answer, j: dict = Depends(auth.client_journey)):
-    try:
-        j = _journey(j)
-    except HTTPException as e:
-        if e.status_code == 409:
-            return JSONResponse(status_code=409, content=e.detail)
-        raise
+    closed = _closed(j, writing=True)
+    if closed:
+        return closed
     if question_id not in datos.BY_ID:
         raise HTTPException(404, "unknown question")
     if not body.skipped and not (body.answer or "").strip():

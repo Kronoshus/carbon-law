@@ -300,6 +300,16 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .client-question > p:first-child { font-weight: 600; margin-bottom: 8px; }
 .client-question label { display: block; margin: 8px 0 4px; }
 .client-question .btn { margin-top: 8px; }
+.person-messages { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+.person-message { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; max-width: 85%; }
+.person-message.staff { justify-self: end; background: var(--brand-tint); }
+.person-message-who { font-size: .85em; font-weight: 600; margin-bottom: 4px; }
+.person-message-body { white-space: pre-wrap; margin: 0; }
+#personMessages label { display: block; margin: 8px 0 4px; }
+#personMessages .btn { margin-top: 8px; }
+.client-intake dl { margin: 0 0 16px; }
+.client-intake dt { font-weight: 600; margin-top: 10px; }
+.client-intake dd { margin: 2px 0 0; white-space: pre-wrap; }
 #charactersList { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
 #charactersList article { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
 #charactersList article h2 { font-size: 20px; margin-bottom: 12px; }
@@ -412,3 +422,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Document templates and generation */
+.template-card { display: grid; gap: 10px; align-content: start; }
+.template-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.template-tools label { flex-basis: 100%; margin: 0; }
+.template-versions, .generations { list-style: none; padding: 0; }
+.template-versions li, .generation { border-top: 1px solid var(--line); padding: 10px 0; }
+.template-fields { columns: 2 280px; font-size: 14px; }
+.client-documents { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.gen-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.generation.failed .gen-status { color: var(--danger); font-weight: 600; }
+.generation.done .gen-status { font-weight: 600; }
+.gen-flags summary { cursor: pointer; font-weight: 600; }
+.flag-context { color: var(--text-muted); font-size: 14px; }
+.draft mark.flag { background: #d4f3fb; color: var(--ink); border-bottom: 2px dotted #0a6a85; }
