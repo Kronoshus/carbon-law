@@ -44,6 +44,11 @@ def post_attempt(body: Attempt, j: dict = Depends(auth.client_journey)):
     return _call(learn.submit_attempt, j, body.item_id, body.answer, "en" if body.lang == "en" else "es")
 
 
+@router.post("/learn/items/{item_id}/skip")
+def skip(item_id: str, j: dict = Depends(auth.client_journey)):
+    return _call(learn.skip_item, j, item_id)
+
+
 @router.post("/learn/lessons/{lesson_id}/complete")
 def complete(lesson_id: str, j: dict = Depends(auth.client_journey)):
     return _call(learn.complete_lesson, j, lesson_id)

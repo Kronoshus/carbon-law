@@ -1,2 +1,3 @@
 # Render builds with `pip install -r requirements.txt` from the repo root: the backend's list is the only list.
 -r backend/requirements.txt
+python-dotenv==1.2.4
