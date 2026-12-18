@@ -21,12 +21,15 @@ Clients write to the firm from the app's "talk to a person" button; staff read a
 - `APRENDE_VAPID_PUBLIC_KEY`, `APRENDE_VAPID_PRIVATE_KEY`: Web Push keys. A staff reply sends a push without the reply's
   text to clients who turned reminders on. Unset: no push is sent; the client still sees the reply in the app.
 
-## Sign-in by email link (onboarding)
+## Sign-in by email code and link (onboarding)
 
-The app's first screen asks for a language, a theme and an email, then emails a one-time sign-in link
-(`backend/aprende/magic_link.py`). The link is `{APP_ORIGIN}/#/enlace?t=<token>`; it works once, for 15 minutes, and only
-its SHA-256 is stored (`magic_links`, deleted after a day). Requests are limited to 3 per email and 30 per IP address in 15
-minutes. Staff accounts never sign in by link.
+The app's first screen asks for a theme, a language and an email, then sends one email with a 6-digit code and a
+one-time sign-in link (`backend/aprende/magic_link.py`). The client types the code on the screen that asked for it
+(`POST /auth/code/verify`), or opens the link `{APP_ORIGIN}/#/enlace?t=<token>`. Code and link are one sign-in (one
+`magic_links` row): using either uses both; both last 15 minutes. Only the token's SHA-256 and the code's salted scrypt
+hash are stored (rows deleted after a day); codes are never logged. Five wrong codes end that sign-in, link included (the
+client asks for a new email). Requests are limited to 3 per email and 30 per IP address in 15 minutes; wrong codes to 30
+per IP address in 15 minutes (`sign_in_code_failures`). Staff accounts never sign in by link or code.
 
 | Variable | Needed | Meaning |
 |---|---|---|
@@ -35,12 +38,13 @@ minutes. Staff accounts never sign in by link.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | or SMTP, off Render | The existing SMTP route (not used on Render). |
 
 With no email route on Render, the app says it cannot send email and points to password sign-in. Off Render (local
-development and tests), the link is written to the server log instead (`aprende.magic_link` warning). If production
+development and tests), the link (never the code) is written to the server log instead (`aprende.magic_link` warning). If production
 ever moves off Render, set up email there first, or sign-in links would be written to its log. The Playwright backend (`APRENDE_E2E_CLOCK=1`) also keeps the last
-link per email at `GET /e2e/magic-link?email=`.
+link and code per email at `GET /e2e/magic-link?email=`.
 
-Limits: the link opens in the browser the email app hands it to. On Android an installed app (PWA) usually opens it; on
-iPhone it opens in Safari, which signs in Safari, not the Home Screen app. The Chrome extension's side panel cannot receive
+Limits: the link opens in the browser the email app hands it to (Gmail's in-app browser, Samsung Internet, Safari, another
+computer), which signs in that browser, not the Android app or the Home Screen app. The code exists for that: typed on the
+screen already open, it signs in there. The Chrome extension's side panel cannot receive
 the link (it opens the web app); in the side panel, sign in with a password.
 
 ## Payments (Memento Mori)

@@ -67,7 +67,7 @@ const STATES: State[] = [
     await btn(page, 'Continuar', 'Continue', lang).click();
     await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill('ana@example.com');
-    await btn(page, 'Enviarme el enlace', 'Send me the link', lang).click();
+    await btn(page, 'Enviarme el código', 'Send me the code', lang).click();
     await expect(page.getByRole('alert')).toBeVisible();
   } },
   { name: 'onboarding: link sent', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
@@ -75,8 +75,18 @@ const STATES: State[] = [
     await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill(`a11y-${Date.now()}-${lang}@example.com`);
     await page.locator('input[name="adult"]').check();
-    await btn(page, 'Enviarme el enlace', 'Send me the link', lang).click();
+    await btn(page, 'Enviarme el código', 'Send me the code', lang).click();
     await expect(page.getByRole('heading', { level: 2, name: lang === 'es' ? 'Revise su correo' : 'Check your email' })).toBeVisible();
+  } },
+  { name: 'onboarding: code, wrong', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
+    await btn(page, 'Continuar', 'Continue', lang).click();
+    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
+    await page.locator('input[type="email"]').fill(`a11y-code-${Date.now()}-${lang}@example.com`);
+    await page.locator('input[name="adult"]').check();
+    await btn(page, 'Enviarme el código', 'Send me the code', lang).click();
+    await page.getByLabel(lang === 'es' ? 'Código de 6 dígitos' : '6-digit code').fill('000 000');
+    await btn(page, 'Entrar', 'Sign in', lang).click();
+    await expect(page.getByRole('alert')).toBeVisible();
   } },
   { name: 'sign-in link', path: '/enlace?t=a11y-not-a-real-token-0123456789abcdefghijk', signedIn: false },
   { name: 'sign-in link: no longer works', path: '/enlace', signedIn: false },
@@ -270,7 +280,7 @@ for (const [theme, scheme] of [['sol', 'light'], ['huerto', 'light'], ['vela', '
   }
 }
 
-const REFLOW = ['bienvenida', 'cuenta-nueva', 'gate: names', 'map', 'lesson: question with feedback', 'Mi plan', 'Perfil', 'summary',
+const REFLOW = ['bienvenida', 'onboarding: code, wrong', 'cuenta-nueva', 'gate: names', 'map', 'lesson: question with feedback', 'Mi plan', 'Perfil', 'summary',
   'agreement: ready to sign', 'payment', 'appointment: times', 'signed documents'];
 for (const name of REFLOW) {
   const s = STATES.find((x) => x.name === name)!;
