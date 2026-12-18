@@ -58,7 +58,7 @@ test('signing stays locked until the documents are approved', async ({ page }) =
   await expect(page.getByText('Podrá reservar la firma cuando apruebe sus documentos.')).toBeVisible();
 });
 
-test('a booked signing shows the office with a map link, and inside 24 hours the phone to call', async ({ page }) => {
+test('a signing booked before there were two offices is at Chino Hills, with a map link, and inside 24 hours the phone to call', async ({ page }) => {
   await signUp(page);
   const soon = new Date(Date.now() + 3 * 3_600_000).toISOString();
   await page.route('**/booking/slots**', (r) => r.fulfill({ json: { slots: SLOTS } }));
@@ -68,13 +68,75 @@ test('a booked signing shows the office with a map link, and inside 24 hours the
   await expect(page.getByRole('link', { name: 'Carbon Law Group, 13925 City Center Drive, Suite 200, Chino Hills, CA 91709' }))
     .toHaveAttribute('href', 'https://maps.google.com/?q=13925+City+Center+Drive+Suite+200+Chino+Hills+CA+91709');
   await expect(page.getByText('Faltan menos de 24 horas: para cambiarla, llame a la oficina:')).toBeVisible();
-  await expect(page.getByRole('link', { name: '845-587-4420' })).toHaveAttribute('href', 'tel:+18455874420');
+  await expect(page.getByRole('link', { name: '323-543-4453' })).toHaveAttribute('href', 'tel:+13235434453');
 
   await page.evaluate(() => localStorage.setItem('aprende_lang', 'en'));
   await page.reload();
   await expect(page.getByText('The signing is at the office:')).toBeVisible();
   await expect(page.getByText('Less than 24 hours left: to change it, call the office:')).toBeVisible();
-  await expect(page.getByRole('link', { name: '845-587-4420' })).toHaveAttribute('href', 'tel:+18455874420');
+  await expect(page.getByRole('link', { name: '323-543-4453' })).toHaveAttribute('href', 'tel:+13235434453');
+});
+
+test('a signing is at the office the client chose, the closer one picked for them', async ({ page }) => {
+  await signUp(page);
+  let posted: Record<string, unknown> | null = null;
+  await page.route('**/booking/slots**', (r) => r.fulfill({ json: { slots: SLOTS, suggested_office: 'los-angeles' } }));
+  await page.route(/\/booking$/, async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: posted ? [{ id: 'b1', kind: 'signing', start: '2099-03-16T16:00:00Z', office: posted.office }] : [] });
+    posted = r.request().postDataJSON();
+    return r.fulfill({ json: { id: 'b1', ...posted } });
+  });
+  await page.goto('/#/cita?kind=signing');
+  const offices = page.getByRole('group', { name: '¿Qué oficina le queda más cerca?' });
+  await expect(offices).toBeVisible();
+  await expect(page.getByText('le sugerimos la oficina de Los Ángeles', { exact: false })).toBeVisible();
+  await expect(offices.getByRole('radio', { name: /Los Ángeles/ })).toBeChecked();
+  await expect(offices.getByRole('link', { name: 'Ver en el mapa (Chino Hills)' }))
+    .toHaveAttribute('href', 'https://maps.google.com/?q=13925+City+Center+Drive+Suite+200+Chino+Hills+CA+91709');
+  const axe = await new AxeBuilder({ page }).exclude('canvas').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  await offices.getByRole('radio', { name: /Chino Hills/ }).check();
+  await page.getByRole('button', { name: /9:00/ }).click();
+  const dialog = page.getByRole('dialog', { name: '¿Confirmar esta cita?' });
+  await expect(dialog.getByText('13925 City Center Drive, Suite 200, Chino Hills', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Sí, reservar' }).click();
+  await expect(page.getByRole('link', { name: 'Carbon Law Group, 13925 City Center Drive, Suite 200, Chino Hills, CA 91709' })).toBeVisible();
+  expect(posted).toMatchObject({ kind: 'signing', office: 'chino-hills' });
+
+  await page.evaluate(() => localStorage.setItem('aprende_lang', 'en'));
+  posted = null;
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Which office is closer to you?' }).getByRole('radio', { name: /Los Angeles/ })).toBeChecked();
+});
+
+test('without a known city no office is picked, and a time cannot be booked until one is', async ({ page }) => {
+  await signUp(page);
+  await page.route('**/booking/slots**', (r) => r.fulfill({ json: { slots: SLOTS, suggested_office: null } }));
+  await page.route(/\/booking$/, (r) => r.fulfill({ json: [] }));
+  await page.goto('/#/cita?kind=signing');
+  const offices = page.getByRole('group', { name: '¿Qué oficina le queda más cerca?' });
+  await expect(offices.getByRole('radio')).toHaveCount(2);
+  for (const radio of await offices.getByRole('radio').all()) await expect(radio).not.toBeChecked();
+  await expect(page.getByText('le sugerimos', { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: /9:00/ }).click();
+  await expect(page.getByRole('alert')).toHaveText('Primero elija la oficina donde firmará.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await offices.getByRole('radio', { name: /Los Ángeles/ }).check();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: /9:00/ }).click();
+  await expect(page.getByRole('dialog').getByText('700 S. Flower Street, Suite 1000, Los Angeles', { exact: false })).toBeVisible();
+});
+
+test('a booked signing at Los Angeles shows that office', async ({ page }) => {
+  await signUp(page);
+  await page.route('**/booking/slots**', (r) => r.fulfill({ json: { slots: SLOTS, suggested_office: null } }));
+  await page.route(/\/booking$/, (r) => r.fulfill({ json: [{ id: 'b1', kind: 'signing', start: '2099-03-16T17:00:00Z', office: 'los-angeles' }] }));
+  await page.goto('/#/cita?kind=signing');
+  await expect(page.getByRole('link', { name: 'Carbon Law Group, 700 S. Flower Street, Suite 1000, Los Angeles, CA 90017' }))
+    .toHaveAttribute('href', 'https://maps.google.com/?q=700+S.+Flower+Street+Suite+1000+Los+Angeles+CA+90017');
+  await page.getByRole('button', { name: 'Cambiar la hora' }).click();
+  await expect(page.getByRole('group', { name: '¿Qué oficina le queda más cerca?' }).getByRole('radio', { name: /Los Ángeles/ })).toBeChecked();
 });
 
 test('a booked consultation names no place', async ({ page }) => {
@@ -84,4 +146,5 @@ test('a booked consultation names no place', async ({ page }) => {
   await page.goto('/#/cita?kind=consultation');
   await expect(page.getByRole('button', { name: 'Cancelar la cita' })).toBeVisible();
   await expect(page.getByText('City Center Drive')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '¿Qué oficina le queda más cerca?' })).toHaveCount(0);
 });

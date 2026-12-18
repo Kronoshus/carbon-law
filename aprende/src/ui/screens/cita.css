@@ -12,3 +12,18 @@ dialog.confirm { border: var(--stroke) solid var(--outline); border-radius: var(
 dialog.confirm:not([open]) { display: none; }
 dialog.confirm p::first-letter { text-transform: uppercase; }
 dialog.confirm::backdrop { background: var(--scrim); }
+
+/* Signing office: one row per office, the whole row picks it; its map link sits beside it */
+.office-pick { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s2); }
+.office-pick legend { padding: 0; margin-block-end: var(--s2); }
+.office-pick legend h2 { margin: 0; }
+.office-pick:focus { outline: none; }
+.office-option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2);
+                 border: var(--stroke) solid var(--outline); border-radius: var(--radius); background: var(--card); padding: var(--s3); }
+.office-option:has(input:checked) { background: color-mix(in oklab, var(--highlight) 30%, var(--card)); }
+.office-option label { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; flex: 1 1 14rem; min-block-size: var(--tap); }
+.office-option input { flex: none; margin-block-start: 0.15rem; }
+.office-option strong { display: block; }
+.office-address { display: block; color: var(--text-soft); }
+.office-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.office-option:has(input:checked) :is(.office-address, a) { color: var(--text); }

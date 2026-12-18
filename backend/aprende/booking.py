@@ -1,14 +1,13 @@
 """Availability, slots, booking, cancel, reschedule (T6-07)."""
 import datetime
 import json
-import os
 import uuid
 from zoneinfo import ZoneInfo
 
 import app as backend_app
 from aprende import firm
 import db
-from aprende import auth, clock, journey
+from aprende import auth, clock, journey, offices
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -38,11 +37,6 @@ WEEKDAYS = {"es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábad
             "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]}
 MONTHS = {"es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
           "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]}
-with open(os.path.join(os.path.dirname(__file__), "..", "..", "aprende", "src", "core", "office.json"), encoding="utf-8") as _f:
-    OFFICE = json.load(_f)       # the app reads the same file
-OFFICE_MAP = "https://maps.google.com/?q=" + "+".join(f"{OFFICE['street']} {OFFICE['city']}".replace(",", "").split())
-PLACE = {"es": "La firma es en la oficina: {name}, {street}, {city}".format(**OFFICE),
-         "en": "The signing is at the office: {name}, {street}, {city}".format(**OFFICE)}
 KIND = {"signing": ("la firma de sus documentos", "your document signing"), "consultation": ("su consulta con el abogado Raval", "your consultation with attorney Raval")}
 
 
@@ -55,13 +49,13 @@ def when(start_utc, lang):
     return f"{WEEKDAYS['en'][t.weekday()]}, {MONTHS['en'][t.month - 1]} {t.day}, {t.year}, at {hm} {'a.m.' if t.hour < 12 else 'p.m.'}"
 
 
-def confirmation(kind, start_utc):
-    """The confirmation email, in Spanish then English, with the Los Angeles date and time (and the place, for a signing)."""
+def confirmation(kind, start_utc, office=None):
+    """The confirmation email, in Spanish then English, with the Los Angeles date and time (and the office, for a signing)."""
     es = f"Su cita para {KIND[kind][0]}: {when(start_utc, 'es')} (hora de California)."
     en = f"Your appointment for {KIND[kind][1]}: {when(start_utc, 'en')} (California time)."
     if kind == "signing":
-        es += f"\n{PLACE['es']}\n{OFFICE_MAP}"
-        en += f"\n{PLACE['en']}\n{OFFICE_MAP}"
+        es += f"\n{offices.place(office, 'es')}\n{offices.map_link(office)}"
+        en += f"\n{offices.place(office, 'en')}\n{offices.map_link(office)}"
     return es + "\nPuede cambiarla o cancelarla en la aplicación hasta 24 horas antes.\n\n" + en + "\nYou can change or cancel it in the app up to 24 hours before.\n\nCarbon Law Group"
 
 
@@ -73,7 +67,8 @@ _load_availability = firm._load_availability
 
 
 def _availability():
-    """The firm's hours; while the demo autopilot is on, every day all day (aprende/autopilot.py)."""
+    """The hours clients can book (Firm settings, set to the office hours); while the demo autopilot is on, every day all day
+    (aprende/autopilot.py)."""
     from aprende import autopilot
     return autopilot.AVAILABILITY if autopilot.active() else _load_availability()
 
@@ -246,10 +241,24 @@ class HolidaysBody(BaseModel):
 class BookingBody(BaseModel):
     kind: str
     start: str
+    office: str | None = None          # a signing's office; none from an app version before two offices: the default
 
 
 class PatchBody(BaseModel):
     start: str
+    office: str | None = None
+
+
+def _office(kind, office):
+    """The office to store: only a signing has one."""
+    if office is not None and office not in offices.OFFICES:
+        raise HTTPException(422, "unknown office")
+    return office if kind == "signing" else None
+
+
+def _suggested_office(jid):
+    rows = db.query("SELECT answer FROM datos_answers WHERE journey_id = ? AND question_id = 'domicilio'", (jid,))
+    return offices.suggest(rows[0][0]) if rows else None
 
 
 @router.put("/staff/availability")
@@ -279,7 +288,7 @@ def get_slots(kind: str, from_: str = Query(..., alias="from"), days: int = 1, u
     for i in range(days):
         d = start_date + datetime.timedelta(days=i)
         all_slots.extend(_offered_slots(kind, d.isoformat()))
-    return {"slots": all_slots}
+    return {"slots": all_slots, "suggested_office": _suggested_office(j["id"]) if kind == "signing" else None}
 
 
 @router.post("/booking")
@@ -288,6 +297,7 @@ def post_booking(body: BookingBody, user: dict = Depends(auth.client_user), j: d
     missing = _gate_missing(j, body.kind)
     if missing:
         return JSONResponse(status_code=409, content={"error": "gate", "missing": missing})
+    office = _office(body.kind, body.office)
     if not _is_valid_slot(body.kind, body.start):
         raise HTTPException(422, "not an offered slot")
     settings = _availability() or {}
@@ -302,9 +312,9 @@ def post_booking(body: BookingBody, user: dict = Depends(auth.client_user), j: d
     try:
         with db.transaction() as conn:
             conn.execute(
-                "INSERT INTO bookings (id, journey_id, kind, start_utc, end_utc, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO bookings (id, journey_id, kind, start_utc, end_utc, status, created_at, office) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (booking_id, j["id"], body.kind, start_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                 end_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "active", _now_iso()))
+                 end_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "active", _now_iso(), office))
             for bs in block_starts:
                 conn.execute("INSERT INTO booking_blocks (block_start_utc, booking_id) VALUES (?, ?)",
                              (bs.strftime("%Y-%m-%dT%H:%M:%SZ"), booking_id))
@@ -318,21 +328,25 @@ def post_booking(body: BookingBody, user: dict = Depends(auth.client_user), j: d
         journey.apply(j["id"], "signing_booked", {}, actor="system")
     email = _user_email(user["id"])
     if email:
-        send_confirmation(email, "Confirmación de su cita / Appointment confirmation", confirmation(body.kind, start_utc))
+        send_confirmation(email, "Confirmación de su cita / Appointment confirmation", confirmation(body.kind, start_utc, office))
     notify_staff("New booking", "A {} booking was made. Journey: {}".format(body.kind, j["id"]))
     from aprende import reminders                      # cycle: reminders uses booking.when
     reminders.schedule_appointment(booking_id, start_utc)
     return {"id": booking_id, "kind": body.kind, "start": start_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "local": start_utc.astimezone(LA).strftime("%Y-%m-%dT%H:%M:%S")}
+            "local": start_utc.astimezone(LA).strftime("%Y-%m-%dT%H:%M:%S"), "office": _shown_office(body.kind, office)}
+
+
+def _shown_office(kind, office):
+    return (office or offices.DEFAULT) if kind == "signing" else None
 
 
 @router.get("/booking")
 def get_booking(user: dict = Depends(auth.client_user), j: dict = Depends(auth.client_journey)):
 
-    rows = db.query("SELECT id, kind, start_utc, end_utc, status FROM bookings WHERE journey_id = ? AND status = 'active'", (j["id"],))
+    rows = db.query("SELECT id, kind, start_utc, end_utc, status, office FROM bookings WHERE journey_id = ? AND status = 'active'", (j["id"],))
     out = []
     for r in rows:
-        out.append({"id": r[0], "kind": r[1], "start": r[2], "end": r[3], "status": r[4]})
+        out.append({"id": r[0], "kind": r[1], "start": r[2], "end": r[3], "status": r[4], "office": _shown_office(r[1], r[5])})
     return out
 
 
@@ -355,10 +369,11 @@ def delete_booking(booking_id: str, user: dict = Depends(auth.client_user), j: d
 @router.patch("/booking/{booking_id}")
 def patch_booking(booking_id: str, body: PatchBody, user: dict = Depends(auth.client_user), j: dict = Depends(auth.client_journey)):
 
-    rows = db.query("SELECT id, journey_id, kind, start_utc FROM bookings WHERE id = ?", (booking_id,))
+    rows = db.query("SELECT id, journey_id, kind, start_utc, office FROM bookings WHERE id = ?", (booking_id,))
     if not rows or rows[0][1] != j["id"]:
         raise HTTPException(404, "not found")
     kind = rows[0][2]
+    office = _office(kind, body.office) or rows[0][4]
     old_start = _parse_dt(rows[0][3])
     if (old_start - now()).total_seconds() < 24 * 3600:
         raise HTTPException(409, "within 24 hours")
@@ -376,8 +391,8 @@ def patch_booking(booking_id: str, body: PatchBody, user: dict = Depends(auth.cl
             for bs in new_blocks:
                 conn.execute("INSERT INTO booking_blocks (block_start_utc, booking_id) VALUES (?, ?)",
                              (bs.strftime("%Y-%m-%dT%H:%M:%SZ"), booking_id))
-            conn.execute("UPDATE bookings SET start_utc = ?, end_utc = ? WHERE id = ?",
-                         (new_start.strftime("%Y-%m-%dT%H:%M:%SZ"), new_end.strftime("%Y-%m-%dT%H:%M:%SZ"), booking_id))
+            conn.execute("UPDATE bookings SET start_utc = ?, end_utc = ?, office = ? WHERE id = ?",
+                         (new_start.strftime("%Y-%m-%dT%H:%M:%SZ"), new_end.strftime("%Y-%m-%dT%H:%M:%SZ"), office, booking_id))
             conn.commit()
     except Exception as e:
         msg = str(e).lower()
@@ -386,7 +401,7 @@ def patch_booking(booking_id: str, body: PatchBody, user: dict = Depends(auth.cl
         raise
     from aprende import reminders
     reminders.schedule_appointment(booking_id, new_start)
-    return {"id": booking_id, "kind": kind, "start": new_start.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    return {"id": booking_id, "kind": kind, "start": new_start.strftime("%Y-%m-%dT%H:%M:%SZ"), "office": _shown_office(kind, office)}
 
 
 @router.get("/staff/bookings")
@@ -397,7 +412,7 @@ def staff_bookings(from_: str = Query(..., alias="from"), days: int = 1, user: d
     start_utc = datetime.datetime.combine(start_date, datetime.time.min, tzinfo=LA).astimezone(UTC)
     end_utc = datetime.datetime.combine(end_date, datetime.time.min, tzinfo=LA).astimezone(UTC)
     rows = db.query(
-        "SELECT b.id, b.journey_id, b.kind, b.start_utc FROM bookings b WHERE b.status = 'active' AND b.start_utc >= ? AND b.start_utc < ?",
+        "SELECT b.id, b.journey_id, b.kind, b.start_utc, b.office FROM bookings b WHERE b.status = 'active' AND b.start_utc >= ? AND b.start_utc < ?",
         (start_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), end_utc.strftime("%Y-%m-%dT%H:%M:%SZ")))
     out = []
     for r in rows:
@@ -406,5 +421,5 @@ def staff_bookings(from_: str = Query(..., alias="from"), days: int = 1, user: d
         name = None
         if j:
             name = _user_name(j["user_id"])
-        out.append({"id": r[0], "journey_id": jid, "kind": r[2], "start": r[3], "client_name": name or ""})
+        out.append({"id": r[0], "journey_id": jid, "kind": r[2], "start": r[3], "office": _shown_office(r[2], r[4]), "client_name": name or ""})
     return out

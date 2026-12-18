@@ -111,8 +111,8 @@ def test_empty_or_long_messages_are_refused(out):
     assert out["staff"] == []
 
 
-def test_the_thread_shows_office_hours_and_warns_before_the_conflict_check(out):
+def test_the_thread_warns_before_the_conflict_check_and_leaves_office_hours_to_the_app(out):
     h, jid = client()
     d = c.get("/journey/messages", headers=h).json()
     assert d["details_ok"] is False
-    assert d["hours"] is None or isinstance(d["hours"], dict)
+    assert "hours" not in d                     # the app shows the firm's office hours from office.json, not the booking hours

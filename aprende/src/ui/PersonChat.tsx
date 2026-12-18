@@ -8,8 +8,8 @@ import { Icon } from './Icons';
 import './person-chat.css';
 
 export type PersonMessage = { id: string; from: 'client' | 'staff'; author: string | null; body: string; created_at: string };
-type Hours = Record<string, [string, string][]>;
-type Thread = { messages: PersonMessage[]; unread: number; hours: Hours | null; details_ok: boolean };
+type Hours = Record<string, string[][]>;
+type Thread = { messages: PersonMessage[]; unread: number; details_ok: boolean };
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const MAX_CHARS = 2000;
@@ -97,7 +97,7 @@ export function PersonChat({ aboveTabs }: { aboveTabs: boolean }) {
   const locale = getLocale(lang.value);
   const when = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso + 'Z'));
   const unread = thread?.unread ?? 0;
-  const hours = thread?.hours ? hoursLines(thread.hours, locale, t('persona.through')) : [];
+  const hours = hoursLines(OFFICE.hours, locale, t('persona.through'));        // the firm's office hours, not the booking hours
 
   return h('div', { class: 'person-chat' },
     h('button', {
@@ -114,7 +114,7 @@ export function PersonChat({ aboveTabs }: { aboveTabs: boolean }) {
       h('div', { class: 'person-chat-about' },
         h('p', null, t('persona.human', { firm: OFFICE.name })),
         h('p', { class: 'note' }, t('persona.replyTime')),
-        hours.length ? h('div', { class: 'note' }, h('strong', null, t('persona.hours')), h('ul', null, hours.map((l) => h('li', { key: l }, l)))) : null,
+        h('div', { class: 'note' }, h('strong', null, t('persona.hours')), h('ul', null, hours.map((l) => h('li', { key: l }, l)))),
         h('p', { class: 'note' }, t('persona.call'), ' ', h('a', { href: officeTel }, OFFICE.phone)),
         thread && !thread.details_ok ? h('p', { class: 'person-chat-caution' }, t('persona.noDetails')) : null),
       h('ol', { ref: log, class: 'person-chat-log', role: 'log', 'aria-live': 'polite', 'aria-label': t('persona.title') },
