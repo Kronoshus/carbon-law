@@ -245,10 +245,12 @@ export async function attorneyRevises(context: BrowserContext, clientName: strin
   await admin.close();
 }
 
-export async function attorneyApproves(context: BrowserContext, clientName: string) {
+export async function attorneyApproves(context: BrowserContext, clientName: string, { ownWords = false } = {}) {
   const admin = await openAdminReview(context);
   await admin.locator('#reviewQueueRows').getByRole('button', { name: clientName, exact: true }).click();
   await expect(admin.locator('.draft').first()).toBeVisible();
+  // beside a paragraph the AI wrote from her answers, the attorney reads her own words (staff only)
+  if (ownWords) await expect(admin.locator('.draft-row').getByRole('complementary').first()).toContainText("Client's own words (attorney only, not in the document)");
   await expect(admin.locator('mark.complete')).toHaveCount(0);
   await admin.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(admin.locator('#reviewQueueRows').getByRole('button', { name: clientName, exact: true })).toHaveCount(0);   // gone from the queue
@@ -422,7 +424,7 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
 
   await test.step(`Day ${plan.attorney_review?.day ?? 8}: the attorney reads the drafts in the staff admin and approves them, on the due date`, async () => {
     await moveTo(c, day(plan.attorney_review.day));
-    await attorneyApproves(c.context, name);
+    await attorneyApproves(c.context, name, { ownWords: true });
     await landsOnItsDay(c, 'attorney_review', plan);
   });
 
@@ -433,6 +435,8 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     const trust = page.getByRole('region', { name: 'Fideicomiso en vida' });
     await trust.getByRole('button', { name: 'Está bien' }).click();
     await expect(trust.getByText('Usted dijo que está bien.')).toBeVisible();
+    // her Spanish courtesy copy waits for the office's review: she is told so, and sees no translation yet
+    await expect(trust.getByText('Estamos preparando una traducción de cortesía al español. La oficina la revisa antes de mostrársela.')).toBeVisible();
     const will = page.getByRole('region', { name: 'Testamento complementario' });
     await will.getByRole('button', { name: 'Quiero un cambio' }).click();
     await will.getByLabel('¿Qué quiere cambiar?').selectOption({ label: 'Quién está a cargo (albacea, fiduciario, agente)' });
@@ -454,12 +458,29 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     await attorneyApproves(c.context, name);
   });
 
-  await test.step(`Day ${plan.changes?.day ?? 14}: Ana reads the revised will and says it is fine`, async () => {
+  await test.step(`Day ${plan.changes?.day ?? 14}: the attorney approves the Spanish courtesy copy of the revised will`, async () => {
     await moveTo(c, day(plan.changes.day));
+    type Copy = { journey_id: string; version: number; status: string };
+    await expect.poll(async () => ((await asStaff('attorney', 'GET', '/staff/courtesy-copies')).body as Copy[])
+      .find((x) => x.journey_id === jid && x.version === 2)?.status, { timeout: 30_000 }).toBe('ready');
+    const admin = await openAdminReview(c.context);
+    const row = admin.locator('#courtesyRows tr').filter({ hasText: ' v2' }).filter({ has: admin.getByRole('button', { name, exact: true }) });
+    await row.getByRole('button', { name, exact: true }).click();
+    await expect(admin.locator('.courtesy-units td[lang="es"]').first()).toContainText('(ES)');
+    await admin.getByRole('button', { name: 'Approve translation for the client' }).click();
+    await expect(row).toContainText('Approved by');
+    await admin.close();
+  });
+
+  await test.step(`Day ${plan.changes?.day ?? 14}: Ana reads the revised will, in English and in her Spanish copy, and says it is fine`, async () => {
     await c.go('/revisar');
     const will = page.getByRole('region', { name: 'Testamento complementario' });
-    await will.getByText('Ver el documento completo').click();
-    await expect(will.getByText('Alternate executor: Sofía Torres.', { exact: false })).toBeVisible();
+    await will.getByText('Ver el documento en inglés (el que usted firma)').click();
+    await expect(will.locator('.document-text[lang="en"]')).toContainText('Alternate executor: Sofía Torres.');
+    await will.getByText('Ver la traducción de cortesía al español').click();
+    const copy = will.locator('.document-text[lang="es"]');
+    await expect(copy).toContainText('Traducción de cortesía, solo para su comprensión. La versión en inglés es la que vale y la que usted firma.');
+    await expect(copy).toContainText('(ES) Alternate executor: Sofía Torres.');
     await will.getByRole('button', { name: 'Está bien' }).click();
     await expect(page.getByText('¡Listo! Ya puede reservar su cita de firma.')).toBeVisible();
     await landsOnItsDay(c, 'changes', plan);                            // with a change, the timeline's confirmation step

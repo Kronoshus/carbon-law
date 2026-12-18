@@ -11,7 +11,7 @@ import re
 
 import app as backend_app
 from ai import ModelError
-from aprende import datos, jobs, journey, legacy
+from aprende import datos, jobs, journey, legacy, sources
 from aprende.notify import notify_staff
 from carbon_intake import BANNER, DOCS, NOTICE, UNTRUSTED, WORDS, docx, draft_parts, instrument_words, unverified_cites
 
@@ -80,9 +80,12 @@ def handle(job):
                 md, record = draft(kind, codes, talk, strict)
             except (RuntimeError, ModelError):
                 continue
-            legacy.add_document_version(j["matter_id"], jid, title, {
+            links = sources.link(model_client(), sources.markdown_paragraphs(md), datos.get_datos(j, "en")["questions"],
+                                 f"sources-draft-{kind}")
+            doc = legacy.add_document_version(j["matter_id"], jid, title, {
                 "status": "Attorney Review", "attorney_only": True, "content": md, "ai_record": record,
                 "docx_b64": base64.b64encode(docx(md, DOCS[kind]["name"])).decode()})
+            sources.save(doc["id"], jid, links)
             break
         else:
             failed.append(kind)

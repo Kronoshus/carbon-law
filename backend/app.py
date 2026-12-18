@@ -1613,6 +1613,9 @@ app.include_router(_rev.router)
 # Aprende document templates and on-demand generation
 from aprende import routes_docgen as _rdg
 app.include_router(_rdg.router)
+# Aprende Spanish courtesy copies of approved documents
+from aprende import routes_courtesy as _rcc
+app.include_router(_rcc.router)
 # Aprende engagement routes (T6-01)
 from aprende import routes_engagement as _ren
 app.include_router(_ren.router)

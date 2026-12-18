@@ -28,7 +28,7 @@ import zipfile
 import app as backend_app
 import db
 from ai import ModelError
-from aprende import datos, jobs, journey, legacy
+from aprende import datos, jobs, journey, legacy, sources
 from aprende.notify import notify_staff
 from carbon_intake import BANNER, UNTRUSTED, docx as markdown_docx, looping, ungrounded, unverified_cites
 
@@ -298,7 +298,10 @@ Where the instruction needs a fact the client did not give, or gave unclearly or
 [ATTORNEY TO COMPLETE: what is needed] in its place.
 - Do not cite statutes, cases or regulations. Give no legal advice.
 - Plain text only: no markdown, no headings, no notes or commentary, no quotation marks around your answer. When the \
-blank holds a list, put each item on its own line lettered (A), (B), (C); sub-items (i), (ii); further sub-items (a), (b)."""
+blank holds a list, put each item on its own line lettered (A), (B), (C); sub-items (i), (ii); further sub-items (a), (b).
+- After your words, on a last line by itself, write [[USED: ...]] with the ids in square brackets in <client_data> of \
+every answer whose facts you used, separated by commas, for example [[USED: nombre, albacea]], or [[USED: none]]. \
+That line is removed before the attorney reads the draft."""
 
 
 def _ask(client, name, kind, instruction, para, data):
@@ -306,10 +309,11 @@ def _ask(client, name, kind, instruction, para, data):
     async def one():
         reply = await client.complete(system=system_prompt(name), messages=[{"role": "user", "content": user}],
                                       max_tokens=3000, purpose=f"draft-docgen-{kind}")
-        text = re.sub(r"^#+\s*|\*\*", "", (reply.text or "").strip(), flags=re.M).strip()
+        text, used = sources.used_line((reply.text or "").strip())
+        text = re.sub(r"^#+\s*|\*\*", "", text, flags=re.M).strip()
         if not text or len(text) > 8000 or looping(text):
             raise ModelError("unusable reply")
-        return text
+        return text, used
     return one(), user
 
 
@@ -326,15 +330,16 @@ async def _gather(coros):
 
 
 def fill(raw, kind, qs, client=None):
-    """The filled .docx, its text, the flags and an AI record (hashes only), from the template and the client's Tus datos
-    questions in English (datos.get_datos(j, "en")["questions"])."""
+    """The filled .docx, its text, the flags, an AI record (hashes only) and the source links (which of the client's
+    answers each AI passage used, as the model named them, for the attorney only: sources.py), from the template and the
+    client's Tus datos questions in English (datos.get_datos(j, "en")["questions"])."""
     z, parts = _parts(raw)
     by_id = {q["id"]: q for q in qs}
     name = KINDS[kind]
     blocks = [(v, para) for k, v, para in placeholders(raw) if k == "ai"]
     answers = [q["answer"] for q in qs if q["status"] == "answered" and q["answer"]]
     template_text = " ".join(_nodes(x)[1] for x in parts.values())
-    written, flags, requests = [], [], []
+    written, flags, requests, links = [], [], [], []
     if blocks:
         client = client or model_client()
         data = _client_data(qs)
@@ -346,6 +351,8 @@ def fill(raw, kind, qs, client=None):
                 written.append((f"[ATTORNEY TO COMPLETE: the AI could not write this part: {instruction}]", []))
                 flags.append({"kind": "AI failed", "text": instruction, "context": ""})
                 continue
+            reply, used = reply
+            links.append((reply, used))
             found = ungrounded(reply, answers + [template_text])
             flags += [{"kind": f["kind"], "text": f["text"],
                        "context": reply[max(0, f["start"] - 60):f["end"] + 60].replace("\n", " ")} for f in found]
@@ -364,6 +371,7 @@ def fill(raw, kind, qs, client=None):
     filled = {n: _fill(x, replace) for n, x in parts.items()}
     flags += [{"kind": "unverified citation", "text": f"section {c}", "context": ""}
               for c in unverified_cites(" ".join(t for t, _ in written))]
+    links = sources.named(qs, links)
     check = ("Made-up output check: nothing to verify." if not flags else
              f"Made-up output check: {len(flags)} item(s) to verify (highlighted in blue, and listed in the review screen).")
     filled["word/document.xml"] = _label(filled["word/document.xml"], check)
@@ -377,7 +385,7 @@ def fill(raw, kind, qs, client=None):
               "workflow": f"aprende/docgen-{kind}", "request_hash": sha(json.dumps(requests, ensure_ascii=False)),
               "response_hash": sha(json.dumps([t for t, _ in written], ensure_ascii=False)),
               "build_id": sha(system_prompt(name))[:16]} if blocks else None
-    return buf.getvalue(), plain_text(filled["word/document.xml"]), flags, record
+    return buf.getvalue(), plain_text(filled["word/document.xml"]), flags, record, links
 
 
 def request(jid, code, actor):
@@ -421,7 +429,7 @@ def _finish(gid, status, error=None, flags=None, document_id=None):
                (status, error, json.dumps(flags or []), document_id, journey._now_iso(), gid))
 
 
-def store(jid, kind, raw, content, flags, record):
+def store(jid, kind, raw, content, flags, record, links):
     """A new attorney-only version in the review queue; earlier drafts of the same document waiting for review are superseded."""
     j = journey.get_journey(jid)
     mid = j.get("matter_id") or legacy.ensure_matter(j)
@@ -431,9 +439,11 @@ def store(jid, kind, raw, content, flags, record):
             if d.get("journey_id") == jid and d.get("name") == name and d.get("attorney_only") and d.get("status") == "Attorney Review":
                 d["status"] = "Superseded"
         backend_app.save_data()
-    return legacy.add_document_version(mid, jid, name, {
+    doc = legacy.add_document_version(mid, jid, name, {
         "status": "Attorney Review", "attorney_only": True, "content": content, "flags": flags,
         "ai_record": record, "docx_b64": base64.b64encode(raw).decode()})
+    sources.save(doc["id"], jid, links)
+    return doc
 
 
 def handle(job):
@@ -445,7 +455,7 @@ def handle(job):
     j = journey.get_journey(g["journey_id"])
     raw = template_bytes(g["template_id"]) if g["template_id"] else starter(g["kind"])
     try:
-        out, content, flags, record = fill(raw, g["kind"], datos.get_datos(j, "en")["questions"])
+        out, content, flags, record, links = fill(raw, g["kind"], datos.get_datos(j, "en")["questions"])
     except (AiNotConfigured, TemplateError) as e:
         _finish(gid, "failed", str(e))
         return
@@ -454,7 +464,7 @@ def handle(job):
         _finish(gid, "failed", "Generation failed on the server. Try again; if it fails again, tell the developer.")
         notify_staff("Documento fallido", f"Expediente {g['journey_id']}: no se pudo generar un documento.")
         return
-    doc = store(g["journey_id"], g["kind"], out, content, flags, record)
+    doc = store(g["journey_id"], g["kind"], out, content, flags, record, links)
     _finish(gid, "done", None, flags, doc["id"])
 
 

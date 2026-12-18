@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 import app as backend_app
 import db
-from aprende import auth, content, journey, legacy
+from aprende import auth, content, courtesy, journey, legacy
 
 router = APIRouter()
 
@@ -95,6 +95,7 @@ def get_review_documents(lang: str = "es", user: dict = Depends(auth.client_user
             "content": d.get("content"),
             "decision": _latest_decision(d["id"], j["id"]),
             "summary": summary,
+            "courtesy": courtesy.for_client(d["id"]),
         })
     return {"documents": docs}
 

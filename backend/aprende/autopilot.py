@@ -1,6 +1,6 @@
 """Demo autopilot (release for the office test and the Android demo): while it is on, the app plays the firm's part so one
 person can walk the whole journey in one sitting. It clears conflicts, approves scope, countersigns the engagement letter,
-approves the drafts for the client's review, confirms the signing as soon as it is booked, offers booking slots all day,
+approves the drafts for the client's review and their Spanish courtesy copies, confirms the signing as soon as it is booked, offers booking slots all day,
 and removes the day pacing. Payment stays real (Stripe test mode). Every action is recorded with the actor below.
 
 It is on only when BOTH the environment variable APRENDE_DEMO_AUTOPILOT=1 is set AND the firm switch `demo_autopilot` is
@@ -99,6 +99,18 @@ def _play(jid, event_type):
         j = journey.apply(jid, "signed", {}, actor=ACTOR)
         legacy.set_stage(j, "8 Execution")
         _audit("signed", jid)
+
+
+def courtesy_ready(jid, document_id):
+    """A Spanish courtesy copy is ready (courtesy.handle): in the demo it is approved for the client at once.
+    Returns True when the autopilot approved it."""
+    if not active() or (backend_app.documents.get(document_id) or {}).get("status") != "Attorney Approved":
+        return False
+    from aprende import courtesy
+    if not courtesy.approve(document_id, ACTOR):
+        return False
+    _audit("courtesy_approved", jid, document_id)
+    return True
 
 
 def compress(steps, today):

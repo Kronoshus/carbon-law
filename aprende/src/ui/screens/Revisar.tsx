@@ -13,7 +13,9 @@ import { host, nameKey } from '../../core/character/cast';
 import { utterance } from '../../core/character/voice';
 
 type Summary = { article: number; text: string };
-type Doc = { id: string; name: string; version: number; content: string; decision: 'ok' | 'change' | null; summary: Summary[] };
+type Courtesy = { status: 'pending' } | { status: 'approved'; content: string };
+type Doc = { id: string; name: string; version: number; content: string; decision: 'ok' | 'change' | null; summary: Summary[];
+  courtesy?: Courtesy | null };
 
 const CHANGE_TYPES = ['Beneficiary change', 'Fiduciary change', 'Asset change', 'Guardian change', 'Distribution age change', 'Title change', 'Contact or address change', 'Appointment change', 'Document scope change'];
 
@@ -27,8 +29,14 @@ function DocCard({ d, editing, setEditing, changeType, setChangeType, note, setN
     h('ol', { class: 'parts' }, d.summary.map((s: Summary) => h('li', { key: s.article }, h('strong', null, t('revisar.part', { n: s.article })), ' ', s.text))),
     h('button', { class: 'btn secondary', type: 'button', onClick: () => speak(d.summary.map((s: Summary) => s.text).join(' ')) }, t('revisar.listen')),
     h('details', null,
-      h('summary', null, t('revisar.full')),
-      h('div', { class: 'document-text' }, d.content)),
+      h('summary', null, t(d.courtesy ? 'revisar.full.en' : 'revisar.full')),
+      h('div', { class: 'document-text', lang: 'en' }, d.content)),
+    d.courtesy?.status === 'approved'
+      ? h('details', { class: 'courtesy' },
+          h('summary', null, t('revisar.courtesy')),
+          h('p', null, t('revisar.courtesy.note')),
+          h('div', { class: 'document-text', lang: 'es' }, d.courtesy.content))
+      : d.courtesy ? h('p', { class: 'courtesy-pending' }, t('revisar.courtesy.pending')) : null,
     d.decision === 'ok'
       ? h('p', { role: 'status' }, t('revisar.decided.ok'))
       : d.decision === 'change'

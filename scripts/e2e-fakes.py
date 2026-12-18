@@ -4,7 +4,9 @@
 - POST /v1/chat/completions  the model, OpenAI shape. Intake: asks the current question; once the client has answered,
                              thanks her and ends with [DONE: <question id>]. Drafting: full-length articles with only
                              verified sections. Every call is logged.
-- GET  /calls                the call log: [{"kind": "intake"|"learn"|"draft", "at": ...}]
+                             Translating (the courtesy copy) and linking a draft's paragraphs to the client's answers:
+                             answers of the shape asked for.
+- GET  /calls                the call log: [{"kind": "intake"|"learn"|"draft"|"translate"|"link", "at": ...}]
 - POST /v1/checkout/sessions Stripe Checkout (form body), answers {id, url}; the url is the test page below.
 - GET  /pay/<id>             a test checkout page with one button; POST /pay/<id> sends Stripe's signed
                              checkout.session.completed webhook to the backend, then goes to the session's success_url.
@@ -53,6 +55,18 @@ def draft(system):
     title = re.sub(r"\[ATTORNEY TO COMPLETE - [^\]]*\]", "TORRES FAMILY", doc["title"])     # the attorney fills it in
     head = (f"## Attorney review notes\n### Information to complete\n- None.\n\n# {title}\n\n" if first == 1 else "")
     return head + "\n\n".join(arts) + "\n"
+
+
+def translate(user):
+    """The courtesy copy (backend/aprende/courtesy.py): each item marked as Spanish, names and numbers kept."""
+    return json.dumps([f"(ES) {item}" for item in json.loads(user)], ensure_ascii=False)
+
+
+def link(user):
+    """Where a draft's paragraphs came from (backend/aprende/sources.py): every paragraph uses the client's first answer."""
+    first = re.search(r"^\[([a-z_0-9]+)\] ", user, re.M).group(1)
+    paragraphs = re.findall(r"^\[(\d+)\] ", user.split("Draft paragraphs:", 1)[1], re.M)
+    return json.dumps({n: [first] for n in paragraphs})
 
 
 def intake(system, messages):
@@ -124,6 +138,10 @@ class Handler(BaseHTTPRequestHandler):
             rest = [m for m in msgs if m["role"] != "system"]
             if "drafting a complete" in system:
                 kind, text = "draft", draft(system)
+            elif "You translate an estate-planning document from English into Spanish" in system:
+                kind, text = "translate", translate(rest[-1]["content"])
+            elif "You help an estate-planning attorney check a draft" in system:
+                kind, text = "link", link(rest[-1]["content"])
             elif "[DONE:" in system:
                 kind, text = "intake", intake(system, rest)
             else:

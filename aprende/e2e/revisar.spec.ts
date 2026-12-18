@@ -49,3 +49,24 @@ test('the client reads the summary, approves one document and asks a change on t
   expect(posts).toEqual([{ id: 'd1', body: { decision: 'ok' } },
     { id: 'd2', body: { decision: 'change', change_type: 'Fiduciary change', note: 'Quiero que mi hija sea la agente.' } }]);
 });
+
+
+test('a Spanish-speaking client reads the English to sign and, once the office approved it, the Spanish courtesy copy', async ({ page }) => {
+  await signUp(page);
+  const approved = { ...doc('d1', 'Last will and testament'),
+    courtesy: { status: 'approved', content: 'Traducción de cortesía, solo para su comprensión. La versión en inglés es la que vale y la que usted firma.\nCourtesy translation for your understanding only. The English version controls and is the one you sign.\nÚLTIMA VOLUNTAD' } };
+  const waiting = { ...doc('d2', 'Advance health care directive'), courtesy: { status: 'pending' } };
+  await page.route('**/review/documents?*', (r) => r.fulfill({ json: { documents: [approved, waiting] } }));
+  await page.goto('/#/revisar');
+  const will = page.getByRole('region', { name: 'Last will and testament' });
+  await will.getByText('Ver el documento en inglés (el que usted firma)').click();
+  await expect(will.locator('.document-text[lang="en"]')).toContainText('# LAST WILL');
+  await will.getByText('Ver la traducción de cortesía al español').click();
+  await expect(will.getByText('Es solo para su comprensión. La versión en inglés es la que vale y la que usted firma.')).toBeVisible();
+  await expect(will.locator('.document-text[lang="es"]')).toContainText('ÚLTIMA VOLUNTAD');
+  const ahcd = page.getByRole('region', { name: 'Directiva de atención médica' });
+  await expect(ahcd.getByText('Estamos preparando una traducción de cortesía al español. La oficina la revisa antes de mostrársela.')).toBeVisible();
+  await expect(ahcd.getByText('Ver la traducción de cortesía al español')).toHaveCount(0);
+  const axe = await new AxeBuilder({ page }).exclude('canvas').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});

@@ -105,7 +105,7 @@ def test_a_sentence_start_word_used_elsewhere_in_lower_case_is_not_a_name():
 
 def test_fields_are_copied_exactly_without_the_model_and_keep_the_firms_formatting():
     raw = make_docx([[("Name: ", ""), ("{{nom", BOLD), ("bre}}", BOLD)], [("Guardian: {{tutor}}", "")]])
-    out, text, flags, record = docgen.fill(raw, "will", QS, client=None)          # no AI passage: the model is never needed
+    out, text, flags, record, _ = docgen.fill(raw, "will", QS, client=None)          # no AI passage: the model is never needed
     xml = body_xml(out)
     assert "Name: Ana María Torres" in text and "{{" not in xml
     assert "[ATTORNEY TO COMPLETE: If you have children under 18" in text and "the client skipped this question" in text
@@ -117,7 +117,7 @@ def test_fields_are_copied_exactly_without_the_model_and_keep_the_firms_formatti
 
 def test_an_ai_passage_is_grounded_in_the_clients_answers_and_invented_facts_are_flagged():
     fake = Fake("my sister Rosa Pérez of Fresno, or else her husband Miguel Pérez of 12 Oak Street")
-    out, text, flags, record = docgen.fill(FIRM, "will", QS, client=fake)
+    out, text, flags, record, _ = docgen.fill(FIRM, "will", QS, client=fake)
     call = fake.calls[0]
     assert "Use only facts the client gave" in call["system"] and "[ATTORNEY TO COMPLETE" in call["system"]
     assert "<client_data>" in call["user"] and "Mi hermana Rosa Pérez, de Fresno" in call["user"]
@@ -132,13 +132,13 @@ def test_an_ai_passage_is_grounded_in_the_clients_answers_and_invented_facts_are
 
 
 def test_a_failed_model_call_leaves_a_visible_item_not_a_guess():
-    out, text, flags, _ = docgen.fill(FIRM, "will", QS, client=Fake(ModelError("timeout")))
+    out, text, flags, _, _ = docgen.fill(FIRM, "will", QS, client=Fake(ModelError("timeout")))
     assert "[ATTORNEY TO COMPLETE: the AI could not write this part: the executor I named]" in text
     assert flags == [{"kind": "AI failed", "text": "the executor I named", "context": ""}]
 
 
 def test_an_ai_citation_off_the_verified_list_is_flagged():
-    _, _, flags, _ = docgen.fill(FIRM, "will", QS, client=Fake("Rosa Pérez, as Probate Code section 9999 allows"))
+    _, _, flags, _, _ = docgen.fill(FIRM, "will", QS, client=Fake("Rosa Pérez, as Probate Code section 9999 allows"))
     assert {"kind": "unverified citation", "text": "section 9999", "context": ""} in flags
 
 
@@ -147,7 +147,7 @@ def test_every_starter_template_fills(kind):
     raw = docgen.starter(kind)
     info = docgen.check_template(raw)
     assert info["fields"] == ["nombre"] and info["ai"] >= 3 and info["unverified_cites"] == []
-    out, text, flags, _ = docgen.fill(raw, kind, QS, client=Fake("[ATTORNEY TO COMPLETE: not in the answers]"))
+    out, text, flags, _, _ = docgen.fill(raw, kind, QS, client=Fake("[ATTORNEY TO COMPLETE: not in the answers]"))
     assert "{{" not in body_xml(out) and "Ana María Torres" in text and "NOT ADOPTED BY CARBON LAW GROUP" in text
 
 

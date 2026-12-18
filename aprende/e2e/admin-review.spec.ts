@@ -38,3 +38,67 @@ test('a draft whose only "[ATTORNEY TO COMPLETE]" is the notice can be approved'
   await expect(page.locator('mark.complete')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled();
 });
+
+
+test('beside each paragraph the AI wrote, the attorney reads the client\'s own words; the client\'s copy has none of it', async ({ page }) => {
+  const user = { id: 'att', role: 'attorney', name: 'Pankaj Raval', email: 'a@example.com' };
+  await page.addInitScript((u) => { localStorage.setItem('carbon_token', 'tok'); localStorage.setItem('carbon_user', JSON.stringify(u)); }, user);
+  await page.route('https://carbon-law.onrender.com/**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/auth/me', (r) => r.fulfill({ json: user }));
+  await page.route('**/staff/review-queue', (r) => r.fulfill({ json: [{ journey_id: 'j1', client_name: 'Ana Torres', due: '2026-12-09', late: false, note: null,
+    documents: [{ id: 'd1', name: 'Last will and testament', version: 1 }] }] }));
+  const sources = { linked: true, links: [{ text: 'I nominate my sister Rosa Pérez of Fresno as executor.', answer_ids: ['albacea'] },
+    { text: 'A paragraph the attorney rewrote.', answer_ids: ['nombre'] }],
+    answers: [{ id: 'nombre', question: 'Your full legal name?', answer: 'Ana María Torres' },
+      { id: 'albacea', question: 'Who should be your executor?', answer: 'Mi hermana Rosa Pérez, de Fresno' }] };
+  await page.route('**/staff/drafts/d1', (r) => r.fulfill({ json: { id: 'd1', name: 'Last will and testament', version: 1, sources,
+    content: '# LAST WILL\n\n## ARTICLE ONE\n\nI declare this my will.\n\n1.2 Executor. I nominate my sister Rosa Pérez of Fresno as executor.' } }));
+  await page.goto(`${ADMIN}/admin.html#review`);
+  await page.getByRole('button', { name: /Ana Torres/ }).click();
+  const row = page.locator('.draft-row').filter({ hasText: '1.2 Executor.' });
+  await expect(row.locator('p').first()).toHaveText('1.2 Executor. I nominate my sister Rosa Pérez of Fresno as executor.');
+  const note = row.getByRole('complementary');
+  await expect(note).toContainText("Client's own words (attorney only, not in the document)");
+  await expect(note.locator('blockquote')).toHaveText('Mi hermana Rosa Pérez, de Fresno');
+  await expect(page.locator('.draft p', { hasText: 'I declare this my will.' })).toHaveCount(1);
+  await expect(page.locator('.draft-row', { hasText: 'I declare this my will.' })).toHaveCount(0);   // no answer fed it: no note
+  await expect(page.locator('.source-lost')).toContainText('A paragraph the attorney rewrote.');
+  await page.getByText(/All of the client's answers/).click();
+  await expect(page.locator('.source-answers dd')).toHaveText(['Ana María Torres', 'Mi hermana Rosa Pérez, de Fresno']);
+  // the corrected-text box (what becomes the next version and the client's copy) holds the draft only
+  await expect(page.locator('#draft-d1')).not.toHaveValue(/Mi hermana/);
+});
+
+test('the named reviewer reads the Spanish beside the English and approves the courtesy copy', async ({ page }) => {
+  const user = { id: 'para', role: 'paralegal', name: 'Lucía Paralegal', email: 'p@example.com' };
+  await page.addInitScript((u) => { localStorage.setItem('carbon_token', 'tok'); localStorage.setItem('carbon_user', JSON.stringify(u)); }, user);
+  const copy = { document_id: 'd1', journey_id: 'j1', client_name: 'Ana Torres', name: 'Last will and testament', version: 2, status: 'ready',
+    flags: 1, reviewer: { id: 'para', name: 'Lucía Paralegal' }, approved_by: null as string | null, approved_at: null, requested_at: '2026-12-18T10:00:00',
+    can_approve: true, can_assign: false };
+  const approvals: string[] = [];
+  await page.route('https://carbon-law.onrender.com/**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/auth/me', (r) => r.fulfill({ json: user }));
+  await page.route('**/staff/courtesy-copies', (r) => r.fulfill({ json: [copy] }));
+  await page.route('**/staff/courtesy-copies/d1', (r) => r.fulfill({ json: { ...copy, error: null,
+    notice: { es: 'Traducción de cortesía, solo para su comprensión. La versión en inglés es la que vale y la que usted firma.',
+      en: 'Courtesy translation for your understanding only. The English version controls and is the one you sign.' },
+    units: [{ en: 'I nominate my sister Rosa Pérez as executor.', es: 'Nombro a mi hermana Rosa Pérez como albacea.' }],
+    flag_list: [{ kind: 'number added', text: '5', context: 'Nombro a mi hermana Rosa Pérez y 5 más.' }] } }));
+  await page.route('**/staff/courtesy-copies/d1/approve', (r) => {
+    approvals.push(r.request().method());
+    copy.status = 'approved'; copy.approved_by = 'p@example.com';
+    return r.fulfill({ json: copy });
+  });
+  await page.goto(`${ADMIN}/admin.html#review`);
+  await expect(page.locator('#courtesyRows')).toContainText('Ready for review · 1 to check');
+  await page.getByRole('button', { name: 'Ana Torres' }).click();
+  const table = page.locator('.courtesy-units');
+  await expect(table.locator('td').nth(0)).toHaveText('I nominate my sister Rosa Pérez as executor.');
+  await expect(table.locator('td[lang="es"]')).toHaveText('Nombro a mi hermana Rosa Pérez como albacea.');
+  await expect(page.locator('.courtesy-card')).toContainText('La versión en inglés es la que vale y la que usted firma.');
+  await expect(page.locator('.courtesy-card .gen-flags')).toContainText('number added: 5');
+  await expect(page.getByLabel('Who reviews the translation')).toHaveCount(0);           // only the attorney names the reviewer
+  await page.getByRole('button', { name: 'Approve translation for the client' }).click();
+  await expect(page.locator('#courtesyRows')).toContainText('Approved by p@example.com');
+  expect(approvals).toEqual(['POST']);
+});

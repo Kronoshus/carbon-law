@@ -27,7 +27,7 @@ import db
 import migrate
 from ai import Completion
 from ai.stub import StubClient
-from aprende import APRENDE_PREFIXES, booking, conflicts, content, docgen, drafts, jobs, journey, payments, review, signing
+from aprende import APRENDE_PREFIXES, booking, conflicts, content, courtesy, docgen, drafts, jobs, journey, payments, review, signing
 from aprende import chat as chatmod
 from carbon_intake import DOCS, WORDS
 
@@ -239,6 +239,13 @@ class DraftStub:
         return Completion(text=f"### Attorney review notes\n- Check.\n\n# TITLE\n\n{arts}\n", reasoning=None, usage={}, latency_ms=0)
 
 
+class EchoTranslator:
+    model = "stub-model"
+
+    async def complete(self, system, messages, max_tokens, *, purpose, temperature=None):
+        return Completion(text=json.dumps(["Texto."] * len(json.loads(messages[0]["content"]))), reasoning=None, usage={}, latency_ms=0)
+
+
 def stripe_headers(raw):
     t = int(time.time())
     sig = hmac.new(SECRET.encode(), f"{t}.".encode() + raw, hashlib.sha256).hexdigest()
@@ -330,6 +337,14 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
         doc = review._current_drafts(jid)[0]
         call("POST /staff/drafts/{doc_id}/versions", "POST", f"/staff/drafts/{doc['id']}/versions", att, json={"content": doc["content"]})
         call("POST /staff/journeys/{jid}/review", "POST", f"/staff/journeys/{jid}/review", att, json={"decision": "approve"})
+        # the Spanish courtesy copy of the approved will: the attorney names a paralegal, who approves it; then a new translation
+        monkeypatch.setattr(courtesy, "model_client", lambda: EchoTranslator())
+        cid = courtesy.current(jid)[0]["document_id"]
+        jobs.HANDLERS["translate_document"]({"payload": {"document_id": cid}})
+        call("PUT /staff/courtesy-copies/{doc_id}/reviewer", "PUT", f"/staff/courtesy-copies/{cid}/reviewer", att,
+             json={"reviewer_id": backend.users[EMAIL["paralegal"]]["id"]})
+        call("POST /staff/courtesy-copies/{doc_id}/approve", "POST", f"/staff/courtesy-copies/{cid}/approve", para)
+        call("POST /staff/courtesy-copies/{doc_id}/retry", "POST", f"/staff/courtesy-copies/{cid}/retry", att)
         docs = c.get("/review/documents", headers=h).json()["documents"]
         for d in docs:
             call("POST /review/documents/{doc_id}", "POST", f"/review/documents/{d['id']}", h, json={"decision": "ok"})

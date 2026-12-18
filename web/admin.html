@@ -92,6 +92,11 @@
       <p id="reviewMessage" role="status"></p>
       <div class="card flush table-wrap"><table class="cards"><thead><tr><th>Client</th><th>Due</th></tr></thead><tbody id="reviewQueueRows"></tbody></table></div>
       <div id="reviewDetail" hidden></div>
+      <h2 id="courtesyHeading">Spanish courtesy copies</h2>
+      <p class="screen-lede">For clients whose language is Spanish: an AI translation of each approved English document, for the client's understanding only. The English version controls and is the one the client signs. The client sees the translation only after the matter's attorney, an admin, or the reviewer the attorney names approves it here.</p>
+      <p id="courtesyMessage" role="status"></p>
+      <div class="card flush table-wrap"><table class="cards" aria-labelledby="courtesyHeading"><thead><tr><th>Client</th><th>Document</th><th>Status</th><th>Reviewer</th></tr></thead><tbody id="courtesyRows"></tbody></table></div>
+      <div id="courtesyDetail" hidden></div>
     </section>
 
     <section class="screen" data-screen="templates" id="templates" aria-labelledby="screenTemplates" hidden>
