@@ -65,7 +65,8 @@ def test_the_card_says_the_hosts_line_and_the_prompt_carries_no_client_data(monk
 
 
 @pytest.mark.parametrize("reply", [None, "¿Ya pensó en su testamento?", "x" * 200, "Hola [ATTORNEY_QUESTION: algo]",
-                                   "Pregunte por una anualidad hoy."])
+                                   "Pregunte por una anualidad hoy.",
+                                   "Tu acuerdo con la oficina está listo para que lo leas y firmes."])
 def test_any_failure_or_rule_break_falls_back_to_the_fixed_text(monkeypatch, reply):
     monkeypatch.setattr(nudge_ai, "model_client", lambda: Fake(reply))
     got = c.get("/journey/guide?lang=es", headers=client()).json()

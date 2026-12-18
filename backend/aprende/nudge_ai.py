@@ -9,6 +9,7 @@ DRAFT for attorney review: NUDGE."""
 import asyncio
 import logging
 import os
+import re
 
 import app as backend_app
 from aprende import content
@@ -23,6 +24,7 @@ TIMEOUT_S = 8
 # DRAFT for attorney review.
 NUDGE = """Write one short reminder for the client's phone, in {language}, in your own voice as {name}.
 It invites the client to the next step of their plan: {step}. {lesson}It is day {day} of their plan.
+In Spanish address the client as "usted", never "tú".
 One or two short sentences, at most 140 characters, no greeting by name, no emoji, no question about their situation,
 no promise, no price, no pressure and no deadline. Say only that the step is waiting and that it is easy to continue.
 Reply with the reminder text only."""
@@ -57,10 +59,15 @@ def _prompt(step, day, theme, lang):
     return shared + "\n\n" + c["persona"] + "\n\n" + instruction
 
 
-def _clean(text):
+TU = re.compile(r"\b(tú|tu|tus|te|ti|contigo)\b", re.I)          # the informal "you": the app speaks with usted
+
+
+def _clean(text, lang):
     from aprende.chat import _breaks_rules
     text = " ".join((text or "").split()).strip().strip('"«»“”')
     if not text or len(text) > MAX_CHARS or "[" in text or "?" in text or _breaks_rules(text):
+        return None
+    if lang == "es" and TU.search(text):
         return None
     return text
 
@@ -77,7 +84,7 @@ def line(journey_id, step, day, theme, lang):
                 system=_prompt(step, day, theme, lang), messages=[{"role": "user", "content": "(write the reminder)"}],
                 max_tokens=120, purpose="aprende_nudge", temperature=0.7), TIMEOUT_S)
         try:
-            _cache[key] = _clean(asyncio.run(call()).text)
+            _cache[key] = _clean(asyncio.run(call()).text, lang)
         except Exception as exc:
             logger.warning("nudge model failed for %s (%r); using the fixed wording", step["step"], exc)
             _cache[key] = None

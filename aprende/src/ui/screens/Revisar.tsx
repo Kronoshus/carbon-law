@@ -4,6 +4,7 @@ import { t, lang } from '../../core/i18n';
 import type { I18nKey } from '../../core/i18n-keys';
 import { apiFetch } from '../../core/api';
 import { navigate } from '../../core/router';
+import { demo, askDemo } from '../DemoBadge';
 import { documentName } from '../../core/documents';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
 import './datos.css';
@@ -47,6 +48,7 @@ function DocCard({ d, editing, setEditing, changeType, setChangeType, note, setN
 }
 
 export function Revisar() {
+  askDemo();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<LoadProblem | null>(null);
@@ -105,7 +107,7 @@ export function Revisar() {
 
   return h('section', { class: 'screen datos-page' },
     h('h1', null, t('revisar.title')),
-    h('p', null, t('revisar.body', { name: t(nameKey(host())) })),
+    h('p', null, t(demo.value ? 'revisar.body.demo' : 'revisar.body', { name: t(nameKey(host())) })),
     docs.map((d) => h(DocCard, { key: d.id, d, editing, setEditing, changeType, setChangeType, note, setNote, sending, failed: failedId === d.id, speak, decideOk, sendChange })),
     allOk ? h('div', { class: 'revisar-all' },
       h('p', null, t('revisar.all')),
