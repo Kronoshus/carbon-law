@@ -23,3 +23,15 @@ The research (R3) found that language models do worse in Spanish, so we should s
 
 - [ ] Approved (merge)
 - [ ] Not now
+- [x] Other: **Approved with a change (option B)** (Kevin, 2026-12-18): run the 40 conversations against **both** models,
+  once each.
+  1. **Claude Haiku 4.5**, the model the live character uses (`AI_PROVIDER=anthropic` on Render, the firm's Anthropic key).
+     The key is never called from the agent's computer: the conversations go **through the live app**
+     (`https://carbon-law.onrender.com`) as fictional demo clients (the Torres family), so Render makes the model calls.
+     The script gets a small `--via-live-api` mode for this, in its own PR with tests.
+  2. **Beam** (`reflection/Beam-1.0-501B-A23B`), the fallback, run locally through the real `/chat` code as designed above,
+     with the app's Beam key.
+
+  The results PR has one report per model (`reports/conversations-<date>-haiku.md`, `-beam.md`), a short comparison and
+  the tokens used by each. Persona or prompt fixes are attorney-approved content: they are proposed as drafts for
+  attorney review, not applied. Guard or code fixes may be applied with tests.
