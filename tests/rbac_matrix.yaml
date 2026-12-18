@@ -57,6 +57,12 @@ GET /staff/doc-templates/versions/{tid}: {roles: staff}
 GET /staff/journeys/{jid}/generations: {roles: [attorney, admin]}
 POST /staff/journeys/{jid}/generations: {roles: [attorney, admin]}
 POST /staff/drafts/{doc_id}/docx: {roles: [attorney, admin]}
+GET /staff/courtesy-copies: {roles: staff}
+GET /staff/courtesy-copies/{doc_id}: {roles: staff}
+GET /staff/courtesy-copies/{doc_id}/docx: {roles: staff}
+PUT /staff/courtesy-copies/{doc_id}/reviewer: {roles: [attorney, admin]}
+POST /staff/courtesy-copies/{doc_id}/approve: {roles: staff}
+POST /staff/courtesy-copies/{doc_id}/retry: {roles: [attorney, admin]}
 POST /staff/engagement-templates: {roles: [attorney, admin]}
 POST /staff/engagement-templates/{tid}/approve: {roles: [attorney]}
 PUT /staff/firm-profile: {roles: [attorney, admin]}

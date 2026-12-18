@@ -438,3 +438,20 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .gen-flags summary { cursor: pointer; font-weight: 600; }
 .flag-context { color: var(--text-muted); font-size: 14px; }
 .draft mark.flag { background: #d4f3fb; color: var(--ink); border-bottom: 2px dotted #0a6a85; }
+/* the client's own words beside the paragraph they fed (staff only) */
+.draft-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .draft-row { grid-template-columns: 1fr; } }
+.source-note { margin-bottom: 10px; padding: 10px 12px; background: var(--warning-tint); border-left: 3px solid var(--warning); border-radius: var(--radius-sm); font-size: 14px; line-height: 1.5; }
+.source-note-title { font-weight: 600; color: var(--warning); margin-bottom: 6px; }
+.draft .source-note p { margin-bottom: 4px; }
+.source-q { color: var(--text-muted); }
+.source-note blockquote { margin: 0 0 8px; font-style: italic; }
+.source-lost { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.source-answers { margin: 10px 0; }
+.source-answers summary { cursor: pointer; font-weight: 600; }
+.source-answers dt { margin-top: 8px; color: var(--text-muted); font-size: 14px; }
+.source-answers dd { margin: 0 0 0 12px; }
+#courtesyHeading { margin: 32px 0 8px; font-size: 22px; }
+.courtesy-card blockquote { margin: 4px 0 8px; padding-left: 12px; border-left: 3px solid var(--line); }
+.courtesy-units { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.courtesy-units th, .courtesy-units td { width: 50%; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; text-align: left; }

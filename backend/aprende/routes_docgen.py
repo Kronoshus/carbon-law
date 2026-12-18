@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 import app as backend_app
-from aprende import auth, docgen, journey, legacy
+from aprende import auth, docgen, journey, legacy, sources
 
 router = APIRouter()
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -111,6 +111,7 @@ def upload_corrected(doc_id: str, body: Upload, user: dict = Depends(auth.staff(
     rec = legacy.add_document_version(old["matter_id"], old["journey_id"], old["name"], {
         "status": "Attorney Review", "attorney_only": True, "content": docgen.plain_text(parts["word/document.xml"]),
         "docx_b64": base64.b64encode(raw).decode()})
+    sources.carry(doc_id, rec["id"], old["journey_id"])
     if old.get("status") != "Attorney Approved":
         with backend_app._request_lock:
             backend_app.documents[doc_id]["status"] = "Superseded"

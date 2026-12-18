@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 import app as backend_app
 import db
-from aprende import auth, clock, journey, legacy, timeline
+from aprende import auth, clock, courtesy, journey, legacy, sources, timeline
 from carbon_intake import docx as make_docx, unverified_cites
 
 router = APIRouter()
@@ -95,7 +95,8 @@ def get_draft(doc_id: str, authorization: str = Header(None)):
     if doc_id not in backend_app.documents:
         raise HTTPException(404, "document not found")
     d = backend_app.documents[doc_id]
-    return {"id": d["id"], "name": d["name"], "version": d["version"], "content": d.get("content"), "flags": d.get("flags") or []}
+    return {"id": d["id"], "name": d["name"], "version": d["version"], "content": d.get("content"), "flags": d.get("flags") or [],
+            "sources": sources.get(doc_id)}
 
 
 @router.get("/staff/drafts/{doc_id}/docx")
@@ -120,6 +121,7 @@ def new_version(doc_id: str, body: Version, user: dict = Depends(auth.staff("att
         "status": "Attorney Review", "attorney_only": True, "content": content,
         "docx_b64": base64.b64encode(make_docx(content, old["name"])).decode(),
     })
+    sources.carry(doc_id, rec["id"], old["journey_id"])
     if old.get("status") != "Attorney Approved":
         with backend_app._request_lock:
             backend_app.documents[doc_id]["status"] = "Superseded"
@@ -183,6 +185,7 @@ def _approve(jid, drafts):
         backend_app.save_data()
     journey.apply(jid, "attorney_approved", {}, actor="system")
     legacy.set_stage(journey.get_journey(jid), "6 Client Review")
+    courtesy.request(jid, [d["id"] for d in drafts])
 
 
 def approve_drafts(jid):
