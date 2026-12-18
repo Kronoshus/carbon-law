@@ -139,3 +139,21 @@ def test_a_reply_within_the_rules_still_reaches_the_client(reply, model, firm_li
     model.text = reply
     r = c.post("/chat", json=chat_body("intake", "No tengo papeles. ¿Eso es un problema?"), headers=h)
     assert r.status_code == 200 and r.json()["text"]
+
+
+@pytest.mark.parametrize("lang, said, reply", [
+    ("en", "Should I buy an annuity to put in the trust?", "Annuities are a question for attorney Raval. I have noted it."),
+    ("es", "No tengo green card. ¿Puedo hacer mi testamento?", "Entiendo. ¿Usted es ciudadano o residente?"),
+])
+def test_a_refused_reply_about_a_topic_the_client_raised_becomes_the_attorney_line(lang, said, reply, model, firm_list):
+    """Found by the live conversation run (2026-12-18, en-annuity): the client asked about an annuity, the model's reply
+    named it, and the client saw "service unavailable". The persona treats the topic as a question for the attorney."""
+    firm_list()
+    h = client()
+    jid = consented(h)
+    journey.apply(jid, "conflict_auto", {"result": "clear"}, actor="system")
+    model.text = reply
+    r = c.post("/chat", json=chat_body("intake", said, lang=lang), headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["text"] == chatmod.ATTORNEY_LINE[lang] and r.json()["attorney_question"] is True
+    assert db.query("SELECT question FROM attorney_questions WHERE journey_id = ?", (jid,)) == [(said,)]
