@@ -40,7 +40,25 @@ beforeEach(() => {
   } as unknown as Parameters<typeof setPlatform>[0]);
   setLang('es');
   setTheme('muertos');
+  localStorage.clear();
 });
+
+async function toCodeScreen(root: HTMLElement) {
+  await act(() => button(root, 'Continuar').click());
+  await act(() => button(root, 'Español').click());
+  const input = root.querySelector('input[type="email"]') as HTMLInputElement;
+  await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });
+  await act(() => button(root, 'Enviarme el código').click());
+  await flush();
+}
+
+async function typeCode(root: HTMLElement, value: string) {
+  const input = root.querySelector('input[name="code"]') as HTMLInputElement;
+  await act(() => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await act(() => button(root, 'Entrar').click());
+  await flush();
+}
 
 describe('onboarding (Bienvenida)', () => {
   it('a live theme first (all five), then the language, then an email with the 18+ attestation asks for a link with both choices', async () => {
@@ -62,13 +80,13 @@ describe('onboarding (Bienvenida)', () => {
 
     const input = root.querySelector('input[type="email"]') as HTMLInputElement;
     await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
-    await act(() => button(root, 'Send me the link').click());
+    await act(() => button(root, 'Send me the code').click());
     const linkCalls = () => fetchMock.mock.calls.filter(([u]) => u === '/auth/link');
     expect(linkCalls()).toHaveLength(0);                                        // not without the attestation
     expect(root.querySelector('[role="alert"]')).not.toBeNull();
 
     await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });
-    await act(() => button(root, 'Send me the link').click());
+    await act(() => button(root, 'Send me the code').click());
     await flush();
     const [[, init]] = linkCalls();
     expect(JSON.parse(init.body)).toEqual({ email: 'ana@example.com', adult: true, lang: 'en', theme: 'vela' });
@@ -84,9 +102,73 @@ describe('onboarding (Bienvenida)', () => {
     const input = root.querySelector('input[type="email"]') as HTMLInputElement;
     await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });
-    await act(() => button(root, 'Enviarme el enlace').click());
+    await act(() => button(root, 'Enviarme el código').click());
     await flush();
     expect(root.querySelector('[role="alert"]')!.textContent).toContain('Espere 15 minutos');
+  });
+});
+
+describe('the 6-digit code on the screen that asked for it', () => {
+  it('a labelled numeric one-time-code field; a pasted code with its space signs in here, with the account choices', async () => {
+    respond({
+      '/auth/link': [202, { ok: true }],
+      '/auth/code/verify': [200, { token: 'session-2', user: { lang: 'en', theme: 'vela' }, created: true }],
+      '/journey': [200, { facts: {}, conflict: 'pending' }],
+    });
+    const root = mount(h(Bienvenida, null));
+    await toCodeScreen(root);
+    expect(root.querySelector('h2')!.textContent).toBe('Revise su correo');
+    const input = root.querySelector('input[name="code"]') as HTMLInputElement;
+    expect([input.inputMode, input.getAttribute('autocomplete')]).toEqual(['numeric', 'one-time-code']);
+    expect(input.closest('label')!.textContent).toContain('Código de 6 dígitos');
+    await typeCode(root, '482 913');
+    const call = fetchMock.mock.calls.find(([u]) => u === '/auth/code/verify')!;
+    expect(JSON.parse(call[1].body)).toEqual({ email: 'ana@example.com', code: '482913' });
+    expect(store[TOKEN_KEY]).toBe('session-2');
+    expect([lang.value, theme.value]).toEqual(['en', 'vela']);
+    expect(window.location.hash).toBe('#/inicio/ia');
+    expect(localStorage.getItem('aprende_signin_pending')).toBeNull();
+  });
+
+  it('says what went wrong: too short, wrong, expired, too many tries', async () => {
+    respond({ '/auth/link': [202, { ok: true }] });
+    const root = mount(h(Bienvenida, null));
+    await toCodeScreen(root);
+    const alert = () => root.querySelector('[role="alert"]')!.textContent;
+    await typeCode(root, '4829');
+    expect(alert()).toBe('Escriba los 6 números del código.');
+    expect(fetchMock.mock.calls.some(([u]) => u === '/auth/code/verify')).toBe(false);
+    for (const [detail, says] of [['code_wrong', 'no es correcto'], ['code_expired', 'Pida un correo nuevo'],
+                                  ['code_locked', 'Demasiados intentos con ese código. Pida un correo nuevo.']]) {
+      respond({ '/auth/code/verify': [400, { detail }] });
+      await typeCode(root, '482913');
+      expect(alert()).toContain(says);
+    }
+    expect((root.querySelector('input[name="code"]') as HTMLInputElement).getAttribute('aria-invalid')).toBe('true');
+    expect(store[TOKEN_KEY]).toBeUndefined();
+    respond({ '/auth/link': [202, { ok: true }] });
+    await act(() => button(root, 'Enviar un correo nuevo').click());
+    await flush();
+    expect(root.querySelector('[role="status"]')!.textContent).toBe('Le enviamos otro correo.');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('comes back to the code screen if the app reloads while the client reads the email, for 15 minutes', async () => {
+    respond({ '/auth/link': [202, { ok: true }] });
+    await toCodeScreen(mount(h(Bienvenida, null)));
+    let root = mount(h(Bienvenida, null));
+    expect(root.querySelector('h2')!.textContent).toBe('Revise su correo');
+    expect(root.textContent).toContain('ana@example.com');
+    await act(() => button(root, 'Enviar un correo nuevo').click());          // the attestation was given with the email
+    await flush();
+    const asks = fetchMock.mock.calls.filter(([u]) => u === '/auth/link');
+    expect(asks).toHaveLength(2);
+    expect(JSON.parse(asks[1][1].body)).toMatchObject({ email: 'ana@example.com', adult: true });
+    expect(root.querySelector('[role="status"]')!.textContent).toBe('Le enviamos otro correo.');
+    const pending = JSON.parse(localStorage.getItem('aprende_signin_pending')!);
+    localStorage.setItem('aprende_signin_pending', JSON.stringify({ ...pending, at: Date.now() - 16 * 60_000 }));
+    root = mount(h(Bienvenida, null));
+    expect(root.textContent).toContain('Paso 1 de 3');
   });
 });
 

@@ -1,7 +1,9 @@
-"""Onboarding sign-in by email link: one use, 15 minutes, hashed in the database, rate limited per email and per address,
-and the same answer whether or not the email has an account. Email is stubbed (`app.send_email`)."""
+"""Onboarding sign-in by email link and code: one use, 15 minutes, hashed in the database, rate limited per email and per
+address, five wrong codes end the sign-in, and the same answer whether or not the email has an account. Email is stubbed
+(`app.send_email`)."""
 import datetime
 import os
+import re
 import sys
 import tempfile
 import types
@@ -61,6 +63,18 @@ def token_from(mail):
 
 def verify(token):
     return c.post("/auth/link/verify", json={"token": token})
+
+
+def code_from(mail):
+    return re.search(r": (\d{3} \d{3})\. ", mail[-1][2]).group(1)
+
+
+def enter(addr, code):
+    return c.post("/auth/code/verify", json={"email": addr, "code": code})
+
+
+def detail(r):
+    return (r.status_code, r.json()["detail"])
 
 
 def test_new_email_gets_a_link_that_creates_a_client_with_the_choices(mail):
@@ -165,3 +179,115 @@ def test_prefs_are_saved_to_the_account(mail):
     me = c.get("/auth/me", headers=h).json()
     assert (me["lang"], me["theme"]) == ("en", "vela")
     assert c.put("/auth/prefs", json={"theme": "sol"}).status_code == 401
+
+
+# ---------------------------------------------------------------- the 6-digit code in the same email
+
+
+def test_the_email_carries_a_code_that_signs_in_where_the_client_already_is(mail):
+    addr = email()
+    ask(addr, lang="es")
+    to, subject, body = mail[-1]
+    code = code_from(mail)
+    assert "Su código para entrar: " + code + ". Vence en 15 minutos." in body and token_from(mail) in body
+    assert "código" in subject
+    (stored,) = db.query("SELECT code_hash FROM magic_links WHERE email = ?", (addr,))[0]
+    assert stored.startswith("scrypt$") and code.replace(" ", "") not in stored       # only a salted hash is stored
+    audit_mark = len(backend.audit)
+    r = enter(addr.upper(), code)                                                      # typed with the space
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["created"] is True and body["user"]["email"] == addr
+    assert (body["user"]["lang"], body["user"]["theme"]) == ("es", "sol")
+    h = {"Authorization": "Bearer " + body["token"]}
+    assert c.get("/journey", headers=h).status_code == 200                              # the 18+ gate is passed
+    assert [(a["actor"], a["action"]) for a in backend.audit[audit_mark:]] == [(addr, "signup_code")]
+
+
+def test_the_english_email_and_a_pasted_code_without_the_space(mail):
+    addr = email()
+    ask(addr)
+    assert "Your sign-in code: " in mail[-1][2] and "expires in 15 minutes" in mail[-1][2]
+    mark = len(backend.audit)
+    r = enter(addr, " " + code_from(mail).replace(" ", "") + " ")
+    assert r.status_code == 200 and backend.audit[mark]["action"] == "signup_code"
+
+
+def test_link_and_code_are_one_sign_in(mail):
+    a = email()
+    ask(a)
+    assert enter(a, code_from(mail)).status_code == 200
+    assert detail(verify(token_from(mail))) == (400, "link_invalid")                   # the code used the link too
+    b = email()
+    ask(b)
+    assert verify(token_from(mail)).status_code == 200
+    assert detail(enter(b, code_from(mail))) == (400, "code_expired")                 # the link used the code too
+
+
+def test_a_code_expires_after_15_minutes(mail, now):
+    addr = email()
+    ask(addr)
+    now["now"] += datetime.timedelta(minutes=15, seconds=1)
+    assert detail(enter(addr, code_from(mail))) == (400, "code_expired")
+
+
+def test_five_wrong_codes_end_the_sign_in_link_included(mail):
+    addr = email()
+    ask(addr)
+    code = code_from(mail).replace(" ", "")
+    wrong = f"{(int(code) + 1) % 1_000_000:06d}"
+    assert [detail(enter(addr, wrong)) for _ in range(5)] == [(400, "code_wrong")] * 4 + [(400, "code_locked")]
+    assert detail(enter(addr, code)) == (400, "code_locked")                           # even the right code now
+    assert detail(verify(token_from(mail))) == (400, "link_invalid")
+    ask(addr)                                                                          # a new email works
+    assert enter(addr, code_from(mail)).status_code == 200
+
+
+def test_a_resent_email_does_not_end_the_first_code(mail):
+    addr = email()
+    ask(addr)
+    first = code_from(mail)
+    ask(addr)
+    assert enter(addr, first).status_code == 200
+
+
+def test_the_same_answers_whether_or_not_the_account_exists(mail, monkeypatch):
+    monkeypatch.setattr(magic_link.secrets, "randbelow", lambda n: 123456)
+    existing, unknown, never_asked = email(), email(), email()
+    c.post("/auth/signup", json={"name": "Ana", "email": existing, "password": "long-secure-password",
+                                 "source": "aprende", "adult": True})
+    ask(existing), ask(unknown)
+    for addr in (existing, unknown, never_asked):
+        assert detail(enter(addr, "000 000")) == (400, "code_wrong")
+    staff = email()
+    backend.users[staff] = {"id": str(uuid.uuid4()), "name": "Staff", "email": staff, "role": "paralegal",
+                            "password_hash": backend.hash_pw("staff-password"), "created_at": backend.now_iso()}
+    ask(staff)                                                                         # no email, but a row like any other
+    assert detail(enter(staff, "123 456")) == (400, "code_wrong")                     # staff never sign in by code
+    r = enter(existing, "123 456")
+    assert r.status_code == 200 and r.json()["created"] is False
+    assert backend.audit[-1]["action"] == "signin_code"
+
+
+def test_wrong_codes_are_limited_per_address():
+    codes = [enter(email(), "000000").status_code for _ in range(magic_link.PER_IP_WRONG + 1)]
+    assert codes[:-1] == [400] * magic_link.PER_IP_WRONG and codes[-1] == 429
+
+
+def test_a_code_must_be_six_digits(mail):
+    addr = email()
+    ask(addr)
+    for bad in ("12345", "abc def", "1234567"):
+        assert enter(addr, bad).status_code == 422
+    assert enter(addr, code_from(mail)).status_code == 200                             # malformed input is not a try
+
+
+def test_the_code_is_never_logged(monkeypatch, mail, caplog):
+    monkeypatch.delenv("EMAIL_WEBHOOK_URL")
+    monkeypatch.delenv("SMTP_USER", raising=False)
+    monkeypatch.setattr(magic_link.secrets, "randbelow", lambda n: 987654)
+    with caplog.at_level("DEBUG"):
+        addr = email()
+        assert ask(addr).status_code == 202
+        assert enter(addr, "987 654").status_code == 200
+    assert "/#/enlace?t=" in caplog.text and "987654" not in caplog.text and "987 654" not in caplog.text

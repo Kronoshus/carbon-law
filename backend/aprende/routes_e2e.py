@@ -20,11 +20,12 @@ def get_clock():
 
 @router.get("/e2e/magic-link")
 def last_magic_link(email: str):
-    """The last sign-in link made for this email, as the email would carry it."""
-    link = magic_link.last_links.get(email.strip().lower())
+    """The last sign-in link and code made for this email, as the email would carry them."""
+    email = email.strip().lower()
+    link = magic_link.last_links.get(email)
     if not link:
         raise HTTPException(404, "no link")
-    return {"link": link}
+    return {"link": link, "code": magic_link.last_codes[email]}
 
 
 @router.post("/e2e/clock")
