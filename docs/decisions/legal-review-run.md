@@ -23,5 +23,14 @@ This is the first time the drafter runs on the app's own intake answers. The dra
 firm's work product: we should see their quality, and the attorney should review a sample (part of T6-10), before any real
 client pays.
 
-- [ ] Approved (merge)
+- [x] Approved (merge)
 - [ ] Not now
+
+## Approval
+Kevin approved this run on 2026-12-18 ("run now"). Merging this PR records the approval.
+
+Since this decision was written, PR #140 added the firm's Word (.docx) templates with AI-filled blanks
+(`backend/aprende/docgen.py`). The run uses that drafting path, so the drafts are .docx files like the ones the app gives the
+attorney. The script change is its own PR. With the built-in starter templates (no firm template is uploaded yet), the run
+makes about 70 Beam calls of up to 3,000 tokens each, so the estimate above still holds. Beam's price on the firm's account
+is $0.25 per 1M input tokens and $1.00 per 1M output tokens.
