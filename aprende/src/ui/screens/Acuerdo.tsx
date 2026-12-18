@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { t, lang } from '../../core/i18n';
 import { apiFetch } from '../../core/api';
 import { navigate } from '../../core/router';
+import { demo, askDemo } from '../DemoBadge';
 import './datos.css';
 import './acuerdo.css';
 
@@ -27,6 +28,7 @@ function Markdown({ text }: { text: string }) {
 
 /** Day 5 (spec 6.1; Bus. & Prof. Code § 6148): read the letter, type a name, accept, sign; the copy comes once both signed. */
 export function Acuerdo() {
+  askDemo();
   const [letter, setLetter] = useState<Letter | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [name, setName] = useState('');
@@ -57,7 +59,7 @@ export function Acuerdo() {
   }
   const action = letter.attorney_signed_at
     ? h('div', { class: 'resumen-actions' },
-        h('p', { class: 'confirmed', role: 'status' }, t('acuerdo.both')),
+        h('p', { class: 'confirmed', role: 'status' }, t(demo.value ? 'acuerdo.both.demo' : 'acuerdo.both')),
         h('button', { class: 'btn secondary', type: 'button', onClick: () => void download() }, t('acuerdo.download')),
         h('button', { class: 'btn', type: 'button', onClick: () => navigate('/pago') }, t('acuerdo.pay')))
     : letter.client_signed_at

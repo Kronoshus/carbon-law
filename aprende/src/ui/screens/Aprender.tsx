@@ -113,7 +113,8 @@ export function Aprender() {
         h('span', { class: 'visually-hidden' }, t('map.petalsSr')))),
     host ? h('section', { class: 'host', 'aria-label': t(nameKey(hostId())) },
       h('img', { src: `${BASE}img/${hostId()}-face.png`, alt: '', width: 96, height: 96 }),
-      h('p', { class: 'bubble' }, current ? t('map.hostToday', { name: nameOf(current.character), title: title(current) }) : t('map.hostDone'))) : null,
+      h('p', { class: 'bubble' }, current ? t('map.hostToday', { name: nameOf(current.character), title: title(current) })
+        : t(core.every((ls) => ls.status === 'done') ? 'map.hostAllDone' : 'map.hostDone'))) : null,
     facts.paid ? null : h(PriceCard, { codes: ['will'] }),
     (tentative !== null && (tentative.length === 0) && core.some((ls) => ls.unit === 'trust' && ls.status === 'done'))
       ? h('a', { class: 'card docs-card', href: '#/documentos' }, h('strong', null, t('docs.title')), h('span', null, t('docs.body'))) : null,

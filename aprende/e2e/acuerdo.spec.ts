@@ -64,3 +64,17 @@ test('the client reads and signs the agreement; the copy comes after the attorne
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
   await expect(page.getByRole('button', { name: 'Ir a pagar' })).toBeVisible();
 });
+
+test('while the demo autopilot is on, the signed agreement says the demo signed it, not the attorney', async ({ page }) => {
+  await page.route(/\/settings\/public$/, (r) => r.fulfill({ json: { switches: { ai_chat: true, voice_recording: true, extension: true }, demo: true } }));
+  await signUp(page);
+  await firmSteps(page, ['ready']);
+  await page.goto('/#/acuerdo');
+  await expect(page.locator('.demo-badge')).toBeVisible();
+  await page.getByLabel('Escriba su nombre completo').fill('Ana Torres');
+  await page.getByLabel('Leí este acuerdo y lo acepto').check();
+  await page.getByRole('button', { name: 'Firmar' }).click();
+  await firmSteps(page, ['countersign']);
+  await page.reload();
+  await expect(page.getByText('Firmado por usted y, en esta demostración, por el piloto automático de la demo (no por el abogado).')).toBeVisible();
+});
