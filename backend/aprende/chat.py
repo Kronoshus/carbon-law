@@ -38,6 +38,10 @@ IMMIGRATION = re.compile(r"inmigra|migratori|ciudadan|indocumentad|green card|ta
                          r"undocumented|residencia permanente|permanent resident", re.I)
 ANNUITY = re.compile(r"anualidad|annuit", re.I)
 UNAVAILABLE = "El servicio no está disponible en este momento. Intente de nuevo en unos minutos."
+# The persona's exact attorney line (personas.yaml, shared), said by the server when it refuses a reply about a topic the
+# client raised: the persona treats such a topic as a question for the attorney.
+ATTORNEY_LINE = {"es": "Esa es una pregunta para el abogado Raval. Ya se la anoté y él le responde.",
+                 "en": "That is a question for attorney Raval. I have noted it and he will answer you."}
 
 
 def _breaks_rules(reply):
@@ -148,7 +152,10 @@ async def post_chat(body: ChatBody, authorization: str = Header(None), user: dic
 
     raw = completion.text or ""
     if _breaks_rules(DONE.sub(" ", TAG.sub(" ", raw))):
-        raise HTTPException(503, UNAVAILABLE)
+        said = next((str(m.get("content", "")) for m in reversed(body.messages) if m.get("role") != "assistant"), "")
+        if not (IMMIGRATION.search(said) or ANNUITY.search(said)):
+            raise HTTPException(503, UNAVAILABLE)
+        raw = f"{ATTORNEY_LINE[lang]} [ATTORNEY_QUESTION: {said.replace(']', ')')}]"
     # Tags come off before the spoken() guard, which stops at the first "?" and could cut a tag in half.
     asked = TAG.findall(raw)
     question = asked[-1].strip() if asked else None
