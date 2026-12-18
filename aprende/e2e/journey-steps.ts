@@ -471,6 +471,7 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     expect((await asStaff('paralegal', 'PUT', '/staff/availability', { hours: weekdays, slot_minutes: { signing: 60, consultation: 30 } })).status).toBe(200);
     await page.getByRole('button', { name: 'Reservar la firma' }).click();
     await expect(page.getByRole('heading', { name: 'Su cita' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Los Ángeles/ }), 'she lives in Los Angeles: that office is picked').toBeChecked();
     const signingDay = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: LA }).format(day(plan.signing.day));
     const slots = page.locator('.slot-day').filter({ has: page.getByRole('heading', { name: signingDay }) });
     await slots.getByRole('button', { name: /^10:00/ }).click();

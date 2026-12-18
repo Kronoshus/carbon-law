@@ -37,7 +37,7 @@ async function launch(): Promise<{ context: BrowserContext; extId: string }> {
   return { context, extId: new URL(sw.url()).host };
 }
 
-const THREAD = { messages: [], unread: 0, hours: null, details_ok: true };
+const THREAD = { messages: [], unread: 0, details_ok: true };
 
 /** The API the panel and the popup read, played back (relative or absolute API origin alike). */
 async function playBack(context: BrowserContext, journey: object = JOURNEY) {

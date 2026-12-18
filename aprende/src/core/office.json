@@ -1,6 +1,42 @@
 {
   "name": "Carbon Law Group",
-  "street": "13925 City Center Drive, Suite 200",
-  "city": "Chino Hills, CA 91709",
-  "phone": "845-587-4420"
+  "phone": "323-543-4453",
+  "hours": {
+    "mon": [["09:00", "17:00"]],
+    "tue": [["09:00", "17:00"]],
+    "wed": [["09:00", "17:00"]],
+    "thu": [["09:00", "17:00"]],
+    "fri": [["09:00", "17:00"]]
+  },
+  "default_office": "chino-hills",
+  "offices": [
+    {
+      "id": "los-angeles",
+      "label": {
+        "es": "Los Ángeles",
+        "en": "Los Angeles"
+      },
+      "street": "700 S. Flower Street, Suite 1000",
+      "city": "Los Angeles, CA 90017",
+      "near": {
+        "zips": ["90", "910", "911", "912", "913", "914", "915", "916", "918", "930", "931", "932", "933", "934", "935", "91754", "91755", "91756", "91770", "91775", "91776", "91780"],
+        "cities": ["los angeles", "hollywood", "santa monica", "glendale", "pasadena", "burbank", "long beach", "inglewood", "compton", "torrance", "downey", "boyle heights", "east los angeles", "huntington park", "south gate", "san fernando", "van nuys", "north hollywood", "lancaster", "palmdale", "santa clarita", "monterey park", "alhambra", "rosemead", "san gabriel", "temple city", "oxnard", "ventura", "thousand oaks"],
+        "counties": ["los angeles", "ventura", "santa barbara", "kern", "san luis obispo"]
+      }
+    },
+    {
+      "id": "chino-hills",
+      "label": {
+        "es": "Chino Hills",
+        "en": "Chino Hills"
+      },
+      "street": "13925 City Center Drive, Suite 200",
+      "city": "Chino Hills, CA 91709",
+      "near": {
+        "zips": ["917", "919", "92"],
+        "cities": ["chino hills", "chino", "pomona", "diamond bar", "walnut", "claremont", "la verne", "san dimas", "rowland heights", "hacienda heights", "west covina", "covina", "glendora", "ontario", "upland", "rancho cucamonga", "montclair", "fontana", "corona", "eastvale", "norco", "riverside", "san bernardino", "anaheim", "fullerton", "brea", "yorba linda", "placentia", "santa ana", "orange"],
+        "counties": ["san bernardino", "riverside", "orange", "san diego", "imperial"]
+      }
+    }
+  ]
 }

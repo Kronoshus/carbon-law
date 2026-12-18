@@ -4,7 +4,7 @@ import json
 
 import app as backend_app
 import db
-from aprende import clock
+from aprende import clock, offices
 
 SWITCHES = ("voice_recording", "ai_chat", "extension", "demo_autopilot")
 DEFAULTS = {
@@ -44,9 +44,11 @@ def _save_setting(key, value, actor=None):
 
 
 def _load_availability():
+    """The hours clients can book. Until staff save their own, the office hours (office.json) in one-hour signings and
+    half-hour consultations."""
     rows = db.query("SELECT value_json FROM settings WHERE key = ?", ("availability",))
     if not rows:
-        return None
+        return {"hours": offices.FIRM["hours"], "slot_minutes": {"signing": 60, "consultation": 30}}
     try:
         return json.loads(rows[0][0])
     except Exception:

@@ -237,6 +237,80 @@ def test_a_signing_confirmation_says_where_the_office_is_and_a_consultation_says
     assert "City Center" not in booking.confirmation("consultation", start)
 
 
+def test_a_signing_confirmation_names_the_office_the_client_chose():
+    start = datetime.datetime(2027, 3, 23, 17, tzinfo=datetime.timezone.utc)
+    signing = booking.confirmation("signing", start, "los-angeles")
+    assert signing.count("700 S. Flower Street, Suite 1000, Los Angeles, CA 90017") == 2
+    assert "https://maps.google.com/?q=700+S.+Flower+Street+Suite+1000+Los+Angeles+CA+90017" in signing
+    assert "City Center" not in signing
+
+
+def signing_ready(h, jid, lives_in=None):
+    for ev, p in (("ai_disclosed", {}), ("consent", {"answer": "yes"}), ("names_submitted", {"names": ["Ana Torres"]}),
+                  ("conflict_auto", {"result": "clear"}), ("conflict_firm", {"result": "cleared"}), ("scope_approved", {}),
+                  ("engagement_signed", {}), ("paid", {}), ("drafts_ready", {}),
+                  ("attorney_approved", {}), ("client_confirmed", {})):
+        journey.apply(jid, ev, p, actor="system")
+    if lives_in:
+        db.execute("INSERT INTO datos_answers (journey_id, question_id, status, answer, updated_at) VALUES (?, ?, ?, ?, ?)",
+                   (jid, "domicilio", "answered", lives_in, "2027-03-01T00:00:00Z"))
+
+
+def test_the_client_picks_the_signing_office_and_the_closer_one_is_suggested(sent):
+    setup()
+    h, jid = lessons_done()
+    signing_ready(h, jid, "Pomona, condado de Los Ángeles, California")
+    r = c.get("/booking/slots?kind=signing&from=2027-04-05&days=1", headers=h).json()
+    assert r["suggested_office"] == "chino-hills" and r["slots"]
+    assert c.get("/booking/slots?kind=consultation&from=2027-04-05&days=1", headers=h).json()["suggested_office"] is None
+    assert c.post("/booking", json={"kind": "signing", "start": utc(2027, 4, 5, 9), "office": "pasadena"}, headers=h).status_code == 422
+    b = c.post("/booking", json={"kind": "signing", "start": utc(2027, 4, 5, 9), "office": "los-angeles"}, headers=h)
+    assert b.status_code == 200 and b.json()["office"] == "los-angeles"
+    assert [x["office"] for x in c.get("/booking", headers=h).json()] == ["los-angeles"]
+    assert "700 S. Flower Street" in sent["client"][-1][2] and "City Center" not in sent["client"][-1][2]
+    assert any(x["office"] == "los-angeles" for x in c.get("/staff/bookings?from=2027-04-05&days=1", headers=staff()).json())
+    moved = c.patch(f"/booking/{b.json()['id']}", json={"start": utc(2027, 4, 5, 11), "office": "chino-hills"}, headers=h)
+    assert moved.status_code == 200 and moved.json()["office"] == "chino-hills"
+    moved = c.patch(f"/booking/{b.json()['id']}", json={"start": utc(2027, 4, 5, 13)}, headers=h)          # the office stays
+    assert moved.json()["office"] == "chino-hills"
+
+
+def test_without_a_known_city_no_office_is_suggested_and_an_old_signing_is_at_chino_hills(sent):
+    setup()
+    h, jid = lessons_done()
+    signing_ready(h, jid)
+    assert c.get("/booking/slots?kind=signing&from=2027-04-06&days=1", headers=h).json()["suggested_office"] is None
+    b = c.post("/booking", json={"kind": "signing", "start": utc(2027, 4, 6, 9)}, headers=h)             # an app from before
+    assert b.status_code == 200 and b.json()["office"] == "chino-hills"
+    assert db.query("SELECT office FROM bookings WHERE id = ?", (b.json()["id"],))[0][0] is None
+    assert "13925 City Center Drive" in sent["client"][-1][2]
+    c.post("/booking", json={"kind": "consultation", "start": utc(2027, 4, 6, 11), "office": "los-angeles"}, headers=h)
+    assert {x["kind"]: x["office"] for x in c.get("/booking", headers=h).json()} == {"signing": "chino-hills", "consultation": None}
+
+
+@pytest.mark.parametrize("lives_in, office", [
+    ("Los Ángeles, condado de Los Ángeles, California", "los-angeles"), ("Pomona, condado de Los Ángeles", "chino-hills"),
+    ("Santa Ana, Orange County, CA", "chino-hills"), ("Whittier, condado de Los Ángeles", "los-angeles"),
+    ("Monterey Park, CA 91754", "los-angeles"), ("Chino, CA 91710", "chino-hills"), ("Oxnard, Ventura", "los-angeles"),
+    ("Riverside", "chino-hills"), ("Fresno, California", None), ("", None), (None, None)])
+def test_the_closer_office_comes_from_the_zip_then_the_city_then_the_county(lives_in, office):
+    from aprende import offices
+    assert offices.suggest(lives_in) == office
+
+
+def test_booking_hours_default_to_the_office_hours_and_the_demo_opens_every_hour(monkeypatch):
+    from aprende import autopilot
+    db.execute("DELETE FROM settings WHERE key = 'availability'")
+    try:
+        hours = booking._availability()["hours"]
+        assert set(hours) == {"mon", "tue", "wed", "thu", "fri"} and all(v == [["09:00", "17:00"]] for v in hours.values())
+        monkeypatch.setattr(autopilot, "active", lambda: True)
+        demo = booking._availability()
+        assert len(demo["hours"]) == 7 and demo["slot_minutes"]["consultation"] and demo["slot_minutes"]["signing"]
+    finally:
+        setup()
+
+
 def test_staff_see_every_booking():
     setup()
     h, _ = lessons_done()

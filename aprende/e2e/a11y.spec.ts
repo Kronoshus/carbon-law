@@ -146,6 +146,11 @@ const STATES: State[] = [
     await page.getByRole('button', { name: /9:00/ }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
   } },
+  { name: 'appointment: signing office and times', path: '/cita?kind=signing', prep: async (page) => {
+    await cleared(page);
+    await page.route('**/booking/slots**', (r) => r.fulfill({ json: { slots: SLOTS, suggested_office: 'los-angeles' } }));
+    await page.route(/\/booking$/, (r) => r.fulfill({ json: [] }));
+  } },
   { name: 'appointment: signing locked', path: '/cita?kind=signing', prep: async (page) => {
     await cleared(page);
     await page.route('**/booking/slots**', (r) => r.fulfill({ status: 409, json: { error: 'gate', missing: ['may_book_signing'] } }));
@@ -271,7 +276,7 @@ for (const [theme, scheme] of [['sol', 'light'], ['huerto', 'light'], ['vela', '
 }
 
 const REFLOW = ['bienvenida', 'cuenta-nueva', 'gate: names', 'map', 'lesson: question with feedback', 'Mi plan', 'Perfil', 'summary',
-  'agreement: ready to sign', 'payment', 'appointment: times', 'signed documents'];
+  'agreement: ready to sign', 'payment', 'appointment: times', 'appointment: signing office and times', 'signed documents'];
 for (const name of REFLOW) {
   const s = STATES.find((x) => x.name === name)!;
   test(`reflow at 320 px: ${name}`, async ({ page }, info) => {

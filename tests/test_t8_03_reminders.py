@@ -235,9 +235,23 @@ def test_an_appointment_reminder_goes_out_24_hours_before_by_email_and_push(out)
     assert to == email and subject == "Recordatorio de su cita / Appointment reminder"
     assert "2:00 p. m." in body and "2:00 p.m." in body and "16 de marzo" in body and "March 16" in body
     assert "hora de California" in body and "California time" in body
-    assert body.count("llame a la oficina: 845-587-4420") == 1 and "call the office: 845-587-4420" in body
+    assert body.count("llame a la oficina: 323-543-4453") == 1 and "call the office: 323-543-4453" in body
     assert [e for e, _ in out["push"]] == [SUB["endpoint"]] and out["push"][0][1]["url"] == "#/cita"
     assert all("Ana" not in s and "Torres" not in s for s in out["staff"])
+
+
+def test_a_signing_reminder_names_the_office_the_client_chose(out):
+    h, jid = client()
+    start = utc(2027, 3, 18, 10)
+    for bid, office in ((str(uuid.uuid4()), "los-angeles"), (str(uuid.uuid4()), None)):     # None: booked before two offices
+        db.execute("INSERT INTO bookings (id, journey_id, kind, start_utc, end_utc, status, created_at, office) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (bid, jid, "signing", start, utc(2027, 3, 18, 11), "active", "2027-03-01T00:00:00Z", office))
+        reminders.schedule_appointment(bid, at(start))
+        assert run("appointment_reminder", f"%{bid}%") == 1
+    first, second = out["email"][-2][2], out["email"][-1][2]
+    assert "La firma es en la oficina: Carbon Law Group, 700 S. Flower Street, Suite 1000, Los Angeles, CA 90017" in first
+    assert "The signing is at the office: Carbon Law Group, 700 S. Flower Street" in first and "City Center" not in first
+    assert "13925 City Center Drive, Suite 200, Chino Hills, CA 91709" in second
 
 
 def test_without_reminders_on_the_appointment_reminder_is_email_only(out):

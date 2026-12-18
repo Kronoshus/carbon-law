@@ -24,7 +24,7 @@ describe('PersonChat', () => {
       { id: '1', from: 'client', author: null, body: '¿Puedo cambiar la cita?', created_at: '2026-12-17T18:00:00' },
       { id: '2', from: 'staff', author: 'Marta Ruiz', body: 'Sí, con gusto.', created_at: '2026-12-17T19:00:00' },
     ],
-    unread: 1, hours: { mon: [['09:00', '17:00']] }, details_ok: false,
+    unread: 1, details_ok: false,
   };
 
   beforeEach(async () => {
@@ -62,7 +62,11 @@ describe('PersonChat', () => {
     expect(panel.hasAttribute('open')).toBe(true);
     expect(panel.textContent).toContain('no un personaje de la app ni una inteligencia artificial');
     expect(panel.textContent).toContain('Marta Ruiz, Carbon Law Group');
-    expect(panel.textContent).toContain('lunes');
+    expect(panel.textContent).toContain('Horario de oficina (hora del Pacífico)');   // the office hours (office.json), not the booking hours
+    const hours = [...panel.querySelectorAll('.person-chat-about li')].map((li) => li.textContent ?? '');
+    expect(hours).toHaveLength(1);
+    expect(hours[0]).toMatch(/^lunes a viernes: 9:00\s?a\.?\s?m\.?–5:00\s?p\.?\s?m\.?$/);
+    expect(panel.querySelector('a[href="tel:+13235434453"]')?.textContent).toBe('323-543-4453');
     expect(panel.querySelector('.person-chat-caution')).not.toBeNull();   // before the conflict check: no personal details
 
     const input = panel.querySelector('textarea')!;

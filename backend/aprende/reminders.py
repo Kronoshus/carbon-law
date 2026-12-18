@@ -5,7 +5,7 @@ import json
 
 import app as backend_app
 import db
-from aprende import booking, clock, guide, jobs, journey, notify, push
+from aprende import booking, clock, guide, jobs, journey, notify, offices, push
 
 # Wording needs attorney approval (#50).
 TEXT = {
@@ -68,13 +68,13 @@ def schedule_appointment(booking_id, start_utc):
 
 def _appointment_handler(job):
     p = job.get("payload") or {}
-    rows = db.query("SELECT journey_id, kind, start_utc, status FROM bookings WHERE id = ?", (p.get("booking_id"),))
+    rows = db.query("SELECT journey_id, kind, start_utc, status, office FROM bookings WHERE id = ?", (p.get("booking_id"),))
     if not rows or rows[0][3] != "active" or rows[0][2] != p.get("start"):      # cancelled or moved: the new job reminds
         return
-    jid, kind, start, _ = rows[0]
+    jid, kind, start, _, office = rows[0]
     start = _aware(start)
-    body = {lang: TEXT["appointment"][lang]["body"].format(kind=booking.KIND[kind][i], when=booking.when(start, lang), phone=booking.OFFICE["phone"])
-            + (f" {booking.PLACE[lang]}." if kind == "signing" else "") for i, lang in enumerate(("es", "en"))}
+    body = {lang: TEXT["appointment"][lang]["body"].format(kind=booking.KIND[kind][i], when=booking.when(start, lang), phone=offices.PHONE)
+            + (f" {offices.place(office, lang)}." if kind == "signing" else "") for i, lang in enumerate(("es", "en"))}
     email = _user_email(jid)
     if email:
         send_email(email, "Recordatorio de su cita / Appointment reminder", body["es"] + "\n\n" + body["en"] + "\nCarbon Law Group")

@@ -34,7 +34,7 @@ test('the privacy policy in English', async ({ page }) => {
 test('a signed-in client can open it too, inside the app', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('aprende_token', 'tok'));
   // the shell's "talk to a person" chat asks for the thread; 'tok' is not a real session, so answer it here
-  await page.route('**/journey/messages', (r) => r.fulfill({ json: { messages: [], unread: 0, hours: null, details_ok: true } }));
+  await page.route('**/journey/messages', (r) => r.fulfill({ json: { messages: [], unread: 0, details_ok: true } }));
   await page.goto('/#/privacidad');
   await expect(page.getByRole('heading', { level: 1, name: 'Aviso de privacidad' })).toBeVisible();
   await expect(page).toHaveURL(/#\/privacidad$/);
