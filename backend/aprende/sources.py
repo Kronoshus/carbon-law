@@ -102,9 +102,13 @@ def link(client, paragraphs, qs, purpose):
 
 
 def markdown_paragraphs(md):
-    """The body paragraphs of a markdown draft (drafts.py): not headings, not the banner, notice or check lines."""
-    return [line.strip() for line in md.splitlines()
-            if line.strip() and not line.lstrip().startswith(("#", "**")) and len(line.strip()) > 20]
+    """The paragraphs of the instrument in a markdown draft (drafts.py): from the title on (not the banner, notice, check
+    line or review notes before it), without headings or lines that are bold only. A section paragraph starts in bold
+    ("**1.2 Executor.** I nominate ...") and is kept."""
+    title = re.search(r"^# ", md, re.M)
+    body = md[title.start():] if title else md
+    return [line.strip() for line in body.splitlines()
+            if len(line.strip()) > 20 and not line.lstrip().startswith("#") and not re.fullmatch(r"\*\*[^*]+\*\*", line.strip())]
 
 
 def save(document_id, journey_id, links):

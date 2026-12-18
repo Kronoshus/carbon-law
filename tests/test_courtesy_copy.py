@@ -186,17 +186,22 @@ def test_payment_drafts_link_their_paragraphs_too(monkeypatch):
     _, jid = journey_for(paid=True)
     arts = "\n\n".join(f"## ARTICLE {w}\n\n" + " ".join(f"Clause {w.lower()}-{i} of the article." for i in range(160))
                        for w in WORDS[:len(DOCS["will"]["articles"])])
-    text = f"### Attorney review notes\n- Check.\n\n# TITLE\n\nI nominate my sister Rosa Pérez of Fresno as executor.\n\n{arts}\n"
+    text = (f"### Attorney review notes\n- Check the executor named by the client.\n\n# TITLE\n\n**ARTICLE ONE**\n\n"
+            f"**1.2 Executor.** I nominate my sister Rosa Pérez of Fresno as executor.\n\n{arts}\n")
+    asked = []
 
     def reply(system, user, purpose):
         if purpose == "sources-draft-will":
-            n = next(int(m.group(1)) for m in re.finditer(r"^\[(\d+)\] I nominate my sister", user, re.M))
+            asked.append(user)
+            n = next(int(m.group(1)) for m in re.finditer(r"^\[(\d+)\] \*\*1\.2 Executor\.\*\* I nominate", user, re.M))
             return json.dumps({str(n): ["albacea"]})
         return text
     monkeypatch.setattr(drafts, "model_client", lambda: Fake(reply))
     jobs.HANDLERS["draft_documents"]({"payload": {"journey_id": jid}})
     doc = review._current_drafts(jid)[0]
-    assert sources.get(doc["id"])["links"] == [{"text": "I nominate my sister Rosa Pérez of Fresno as executor.", "answer_ids": ["albacea"]}]
+    assert sources.get(doc["id"])["links"] == [{"text": "1.2 Executor. I nominate my sister Rosa Pérez of Fresno as executor.",
+                                                "answer_ids": ["albacea"]}]
+    assert "review notes" not in asked[0] and "Check the executor" not in asked[0] and "[1] **ARTICLE ONE**" not in asked[0]
 
 
 # ---------------------------------------------------------------- (2) the Spanish courtesy copy
