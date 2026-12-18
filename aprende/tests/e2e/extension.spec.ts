@@ -44,7 +44,7 @@ test('popup reads journey and opens side panel', async () => {
     });
   });
 
-  await page.route('**/journey/messages', (route) => route.fulfill({ json: { messages: [], unread: 0, hours: null, details_ok: true } }));
+  await page.route('**/journey/messages', (route) => route.fulfill({ json: { messages: [], unread: 0, details_ok: true } }));
   await page.route(/\/journey\/guide(\?|$)/, (route) => route.fulfill({ status: 404, json: { detail: 'no guide in these tests' } }));
   await page.route('**/progress', (route) => route.fulfill({ json: { streak: { count: 0 } } }));
   await page.route('**/learn/map', (route) => route.fulfill({ json: { units: [] } }));
@@ -81,7 +81,7 @@ test('storage.local stays empty and token clears on restart', async () => {
   const extId = new URL(sw.url()).host;
   const page = await context.newPage();
 
-  await page.route('**/journey/messages', (route) => route.fulfill({ json: { messages: [], unread: 0, hours: null, details_ok: true } }));
+  await page.route('**/journey/messages', (route) => route.fulfill({ json: { messages: [], unread: 0, details_ok: true } }));
   await page.route(/\/journey\/guide(\?|$)/, (route) => route.fulfill({ status: 404, json: { detail: 'no guide in these tests' } }));
   await page.route('**/auth/login', async (route) => {
     await route.fulfill({

@@ -106,8 +106,8 @@
       hours[day] = from && to ? [[from, to]] : [];
     }
     const slots = (saved && saved.availability && saved.availability.slot_minutes) || { signing: 60, consultation: 30 };
-    try { await call("/staff/availability", "PUT", { hours, slot_minutes: slots }); say("Office hours saved."); }
-    catch (_) { say("Could not save the office hours."); }
+    try { await call("/staff/availability", "PUT", { hours, slot_minutes: slots }); say("Booking hours saved."); }
+    catch (_) { say("Could not save the booking hours."); }
   }
 
   document.addEventListener("DOMContentLoaded", () => {

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 import app as backend_app
 import db
-from aprende import auth, clock, firm, journey, notify, push
+from aprende import auth, clock, journey, notify, push
 
 router = APIRouter()
 
@@ -71,9 +71,7 @@ def waiting(jid):
 
 @router.get("/journey/messages")
 def client_thread(j: dict = Depends(auth.client_journey)):
-    return {"messages": thread(j["id"]), "unread": unread(j["id"], "staff"),
-            "hours": (firm.get()["availability"] or {}).get("hours") or None,
-            "details_ok": bool(j["gates"].get("may_collect_details"))}
+    return {"messages": thread(j["id"]), "unread": unread(j["id"], "staff"), "details_ok": bool(j["gates"].get("may_collect_details"))}
 
 
 @router.post("/journey/messages")

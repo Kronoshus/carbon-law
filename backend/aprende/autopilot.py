@@ -16,9 +16,10 @@ from aprende import firm
 logger = logging.getLogger("aprende.autopilot")
 ACTOR = "demo-autopilot"
 DEMO_TITLE = "DEMO — NOT A REAL ENGAGEMENT AGREEMENT"
-# Used instead of the firm's hours while the autopilot is on; never stored. Every day, all day: whoever runs the demo, whenever, finds a slot (30-minute blocks, LA time).
+# Used instead of the firm's booking hours while the autopilot is on; never stored. Every day, all day: whoever runs the demo,
+# whenever, finds a slot (30-minute blocks, LA time). The office hours the client sees (office.json) stay the real ones.
 AVAILABILITY = {"hours": {d: [["00:00", "23:30"]] for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")},
-                "slot_minutes": {"consult": 30, "signing": 30}}
+                "slot_minutes": {"consultation": 30, "signing": 30}}
 # Used instead of a missing firm profile while the autopilot is on; never stored.
 PROFILE = {"bar_number": "DEMO-000000",
            "costs_line": {"es": "DEMO: sin costos reales.", "en": "DEMO: no real costs."},
