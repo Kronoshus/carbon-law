@@ -103,7 +103,7 @@ def _play(jid, event_type):
 def courtesy_ready(jid, document_id):
     """A Spanish courtesy copy is ready (courtesy.handle): in the demo it is approved for the client at once.
     Returns True when the autopilot approved it."""
-    if not active():
+    if not active() or (backend_app.documents.get(document_id) or {}).get("status") != "Attorney Approved":
         return False
     from aprende import courtesy
     if not courtesy.approve(document_id, ACTOR):

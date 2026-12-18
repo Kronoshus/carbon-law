@@ -107,12 +107,8 @@ def journey_for(lang="es", codes=("will",), paid=True):
 
 
 def draft_via_docgen(monkeypatch, jid, passage="my sister Rosa Pérez of Fresno, or else my cousin Luis Gómez"):
-    """A generation from a firm template with one AI blank; the linker says the passage used `albacea`."""
-    def reply(system, user, purpose):
-        if purpose.startswith("sources-"):
-            return '{"1": ["albacea", "not-an-id"]}'
-        return passage
-    fake = Fake(reply)
+    """A generation from a firm template with one AI blank; the model says the passage used `albacea`."""
+    fake = Fake(lambda *a: passage + "\n[[USED: albacea, [not-an-id], hijos]]")
     monkeypatch.setattr(docgen, "model_client", lambda: fake)
     tpl = make_docx([[("I, {{nombre}}, declare this my will.", "")], [("1.2 Executor. I nominate {{ai: the executor I named}}.", "")]])
     c.post("/staff/doc-templates/will", headers=login("paralegal"), json={"filename": "w.docx", "content_b64": base64.b64encode(tpl).decode()})
@@ -137,6 +133,12 @@ def quiet(monkeypatch):
 
 # ---------------------------------------------------------------- (1) the client's own words, for the attorney only
 
+def test_a_blanks_used_line_is_read_and_removed():
+    assert sources.used_line("my sister Rosa\n[[USED: albacea, [nombre]]]") == ("my sister Rosa", ["albacea", "nombre"])
+    assert sources.used_line("my sister Rosa\n[[used: none]]") == ("my sister Rosa", [])
+    assert sources.used_line("no line") == ("no line", [])
+
+
 def test_link_keeps_known_answer_ids_and_a_failed_call_keeps_the_answers_without_links():
     qs = [{"id": "nombre", "text": "Full name?", "status": "answered", "answer": "Ana"},
           {"id": "hijos", "text": "Children?", "status": "skipped", "answer": None}]
@@ -152,8 +154,9 @@ def test_link_keeps_known_answer_ids_and_a_failed_call_keeps_the_answers_without
 def test_the_attorney_sees_the_clients_original_answer_beside_the_paragraph_and_the_client_never_does(monkeypatch):
     h, jid = journey_for()
     did, fake = draft_via_docgen(monkeypatch, jid)
-    link_call = next(x for x in fake.calls if x["purpose"] == "sources-docgen-will")
-    assert "[albacea]" in link_call["user"] and ALBACEA in link_call["user"] and "my cousin Luis Gómez" in link_call["user"]
+    assert len(fake.calls) == 1 and "[[USED: nombre, albacea]]" in fake.calls[0]["system"]
+    assert "[albacea]" in fake.calls[0]["user"] and ALBACEA in fake.calls[0]["user"]
+    assert "USED" not in backend.documents[did]["content"]
     got = c.get(f"/staff/drafts/{did}", headers=login("attorney")).json()
     assert got["sources"]["linked"] is True
     assert got["sources"]["links"] == [{"text": "my sister Rosa Pérez of Fresno, or else my cousin Luis Gómez", "answer_ids": ["albacea"]}]
@@ -214,6 +217,24 @@ def test_the_translation_keeps_the_documents_structure_and_flags_changed_names_a
     assert "Rosa Pérez" not in content and "ARTICLE ONE" not in xml
     assert [(f["kind"], f["text"]) for f in flags] == [("name not kept", "Pérez"), ("number added", "5")]
     assert record["workflow"] == "aprende/courtesy-es" and "Rosa" not in json.dumps(record)
+
+
+def test_fields_text_boxes_and_links_keep_their_place():
+    xml = (f'<w:document xmlns:w="{W}"><w:body>'
+           '<w:p><w:r><w:t>Page </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r>'
+           '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>'
+           '<w:r><w:t xml:space="preserve"> of </w:t></w:r><w:fldSimple w:instr="NUMPAGES"><w:r><w:t>3</w:t></w:r></w:fldSimple></w:p>'
+           '<w:p><w:r><w:t>Before</w:t></w:r><w:r><w:drawing><w:txbxContent><w:p><w:r><w:t>In the box</w:t></w:r></w:p></w:txbxContent>'
+           '</w:drawing></w:r><w:r><w:t xml:space="preserve"> after</w:t></w:r><w:r><w:tab/><w:t>tabbed</w:t></w:r></w:p>'
+           '<w:p><w:hyperlink r:id="x"><w:r><w:t>the link</w:t></w:r></w:hyperlink><w:r><w:t xml:space="preserve"> and text</w:t></w:r></w:p>'
+           '</w:body></w:document>')
+    units = courtesy._units(xml)
+    assert ["".join(t for _, _, t in u) for u in units] == ["Page ", " of ", "Before", "In the box", " after", "tabbed", "the link", " and text"]
+    out = courtesy._rewrite(xml, units, [f"<{i}>" for i in range(len(units))])
+    assert "<w:t>1</w:t>" in out and "<w:t>3</w:t>" in out                     # field results untouched
+    assert out.index("&lt;3&gt;") < out.index("</w:txbxContent>") < out.index("&lt;4&gt;")
+    assert out.index("<w:tab/>") < out.index("&lt;5&gt;")
+    assert out.index("&lt;6&gt;") < out.index("</w:hyperlink>") < out.index("&lt;7&gt;")
 
 
 def test_a_reply_of_the_wrong_length_is_retried_once_then_fails():

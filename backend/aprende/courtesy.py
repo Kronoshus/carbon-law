@@ -36,7 +36,10 @@ log = logging.getLogger("aprende.courtesy")
 NOTICE_ES = "Traducción de cortesía, solo para su comprensión. La versión en inglés es la que vale y la que usted firma."
 NOTICE_EN = "Courtesy translation for your understanding only. The English version controls and is the one you sign."
 BATCH_ITEMS, BATCH_CHARS = 40, 6000
-TOKEN = re.compile(r"<w:t(?:\s[^>]*?)?(?:/>|>(.*?)</w:t>)|<w:br\b[^>]*/>|<w:cr\s*/>", re.S)
+TOKEN = re.compile(r"<w:t(?:\s[^>]*?)?(?:/>|>(.*?)</w:t>)|<w:p(?:\s[^>]*)?>|</w:p>|<w:(?:br|cr|tab)\b[^>]*/>"
+                   r"|<w:fldChar\b[^>]*w:fldCharType=\"(?P<fld>\w+)\"[^>]*/?>|<w:fldSimple\b[^>]*>|</w:fldSimple>"
+                   r"|<w:hyperlink\b[^>]*>|</w:hyperlink>", re.S)
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 COLS = ("document_id, journey_id, lang, status, units_json, content, docx_b64, flags_json, error, reviewer_id, approved_by, "
         "approved_at, ai_record_json, requested_at, finished_at")
 
@@ -72,18 +75,29 @@ def model_client():
 # ---------------------------------------------------------------- translating the .docx
 
 def _units(xml):
-    """The text items of one XML part: each paragraph, split at its line breaks, as a list of its <w:t> matches
-    [(start, end, text)]. Items with no visible text are left out."""
-    out = []
-    for para in re.finditer(r"<w:p[\s>].*?</w:p>", xml, re.S):
-        cur = []
-        for m in TOKEN.finditer(para.group()):
-            if not m.group().startswith("<w:t"):
-                out.append(cur)
-                cur = []
-                continue
-            cur.append((para.start() + m.start(), para.start() + m.end(), html.unescape(m.group(1) or "")))
+    """The text items of one XML part, each a list of its <w:t> matches [(start, end, text)]. An item ends at a paragraph
+    (nested ones in text boxes too), a line break, a tab, a hyperlink's edge and a field's edge; a field's result
+    (page numbers, references) is left as it is. Items with no visible text are left out."""
+    out, cur, fields, simple = [], [], [], 0
+    for m in TOKEN.finditer(xml):
+        tag = m.group()
+        if tag.startswith("<w:t") and not tag.startswith("<w:tab"):
+            if "result" not in fields and not simple:
+                cur.append((m.start(), m.end(), html.unescape(m.group(1) or "")))
+            continue
         out.append(cur)
+        cur = []
+        if m.group("fld") == "begin":
+            fields.append("code")
+        elif m.group("fld") == "separate" and fields:
+            fields[-1] = "result"
+        elif m.group("fld") == "end" and fields:
+            fields.pop()
+        elif tag.startswith("<w:fldSimple") and not tag.endswith("/>"):
+            simple += 1
+        elif tag == "</w:fldSimple>":
+            simple = max(0, simple - 1)
+    out.append(cur)
     return [u for u in out if "".join(t for _, _, t in u).strip()]
 
 
@@ -167,7 +181,7 @@ def translate(raw, answers, client):
     spanish, requests, responses = [None] * len(texts), [], []
     for idx, (got, user, reply) in results:
         for i, t in zip(idx, got):
-            spanish[i] = t.strip()
+            spanish[i] = CONTROL.sub("", t).strip()
         requests.append(user)
         responses.append(reply)
     names = names_in(answers)
@@ -231,37 +245,41 @@ def queue(document_id, jid):
     jobs.enqueue("translate_document", f"translate_document:{document_id}:{uuid.uuid4().hex}", {"document_id": document_id})
 
 
-def _fail(document_id, error):
-    db.execute("UPDATE courtesy_copies SET status = 'failed', error = ?, finished_at = ? WHERE document_id = ?",
-               (error, journey._now_iso(), document_id))
+def _fail(document_id, requested_at, error):
+    db.execute("UPDATE courtesy_copies SET status = 'failed', error = ?, finished_at = ? "
+               "WHERE document_id = ? AND status = 'running' AND requested_at = ?", (error, journey._now_iso(), document_id, requested_at))
 
 
 def handle(job):
+    """One translation run. A run owns the row only while it is the latest request: a newer "Translate again" makes
+    this run's result go nowhere (the conditions on status and requested_at)."""
     did = job["payload"]["document_id"]
     c = get(did)
-    if not c or c["status"] != "queued":
+    if not c or db.execute("UPDATE courtesy_copies SET status = 'running' WHERE document_id = ? AND status = 'queued' "
+                           "AND requested_at = ?", (did, c["requested_at"])) != 1:
         return
-    db.execute("UPDATE courtesy_copies SET status = 'running' WHERE document_id = ?", (did,))
+    asked = c["requested_at"]
     d = backend_app.documents.get(did) or {}
     if d.get("status") != "Attorney Approved":
-        _fail(did, "The English document is no longer the approved version.")
+        _fail(did, asked, "The English document is no longer the approved version.")
         return
     j = journey.get_journey(c["journey_id"])
     answers = [q["answer"] for q in datos.get_datos(j, "en")["questions"] if q["status"] == "answered" and q["answer"]]
     try:
         raw, content, units, flags, record = translate(base64.b64decode(d["docx_b64"]), answers, model_client())
     except (AiNotConfigured, docgen.TemplateError) as e:
-        _fail(did, str(e))
+        _fail(did, asked, str(e))
         return
     except Exception:
         log.exception("courtesy copy of %s failed", did)
-        _fail(did, "The translation failed on the server. Use “Translate again”; if it fails again, tell the developer.")
+        _fail(did, asked, "The translation failed on the server. Use “Translate again”; if it fails again, tell the developer.")
         notify_staff("Traducción fallida", f"Expediente {c['journey_id']}: no se pudo traducir un documento.")
         return
-    db.execute("UPDATE courtesy_copies SET status = 'ready', units_json = ?, content = ?, docx_b64 = ?, flags_json = ?, "
-               "ai_record_json = ?, finished_at = ? WHERE document_id = ?",
-               (json.dumps(units, ensure_ascii=False), content, base64.b64encode(raw).decode(), json.dumps(flags, ensure_ascii=False),
-                json.dumps(record), journey._now_iso(), did))
+    if db.execute("UPDATE courtesy_copies SET status = 'ready', units_json = ?, content = ?, docx_b64 = ?, flags_json = ?, "
+                  "ai_record_json = ?, finished_at = ? WHERE document_id = ? AND status = 'running' AND requested_at = ?",
+                  (json.dumps(units, ensure_ascii=False), content, base64.b64encode(raw).decode(), json.dumps(flags, ensure_ascii=False),
+                   json.dumps(record), journey._now_iso(), did, asked)) != 1:
+        return
     from aprende import autopilot
     if not autopilot.courtesy_ready(c["journey_id"], did):
         notify_staff("Traducción para revisar", f"Expediente {c['journey_id']}: una traducción de cortesía espera su revisión.")

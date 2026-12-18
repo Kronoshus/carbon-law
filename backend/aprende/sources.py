@@ -1,8 +1,10 @@
 """Where each AI-written paragraph of a draft came from: the client's Tus datos answers it used, so the attorney can read
 the client's own words (often Spanish) next to the English draft and check the translation before approving.
 
-After a draft is written, one model call reads the draft's paragraphs and the client's answers (each with its question
-id) and says which answers each paragraph uses. The links and a copy of the answers as the AI saw them are stored on the
+A template blank (docgen.py) is written by one model call, which ends its reply with the ids of the answers it used
+([[USED: ...]], `used_line`; the line is removed from the draft). A payment draft (drafts.py) is written whole, so after
+it is written one more model call reads its paragraphs and the client's answers (each with its question id) and says
+which answers each paragraph uses (`link`). The links and a copy of the answers as the AI saw them are stored on the
 draft version in the `draft_sources` table, for staff only (`GET /staff/drafts/{id}`, attorney or admin); they never go
 into the document record, the .docx, the client's screens or the courtesy translation. Linking is advice for the attorney: when the call fails the draft is still stored, with every answer and
 no links, and the review screen says so."""
@@ -37,6 +39,26 @@ def _anchor(text):
     """The paragraph's first line without markdown marks: what the review screen finds the paragraph by."""
     first = next((line for line in text.splitlines() if line.strip()), "")
     return re.sub(r"^#+\s*|\*\*", "", first).strip()
+
+
+USED = re.compile(r"\n?\s*\[\[\s*USED\s*:\s*([^\n]*?)\]\]\s*$", re.I)
+
+
+def used_line(reply):
+    """A blank's reply without its last [[USED: ...]] line, and the ids it names ([] when there is none)."""
+    m = USED.search(reply)
+    if not m:
+        return reply, []
+    ids = [i.strip().strip("[]") for i in m.group(1).split(",")]
+    return reply[:m.start()].rstrip(), [i for i in ids if i and i.lower() != "none"]
+
+
+def named(qs, passages):
+    """The links for template passages [(text, ids the model named)]: ids of answered questions only."""
+    snap = answers(qs)
+    known = {a["id"] for a in snap}
+    links = [{"text": _anchor(t), "answer_ids": list(dict.fromkeys(i for i in ids if i in known))} for t, ids in passages]
+    return {"answers": snap, "links": [x for x in links if x["text"] and x["answer_ids"]], "linked": True, "record": None}
 
 
 def _parse(reply, n, ids):
