@@ -44,6 +44,9 @@ test('after a no, the card points to a person at the office and opens the chat',
   await page.getByRole('button', { name: /Entendido/ }).click();
   await page.getByRole('button', { name: 'No acepto', exact: true }).click();
   await expect(page).toHaveURL(/#\/inicio\/no-acepto/);
+  // the lessons come first; once none is left to take, the card shows the refused step (the server's answer is played back)
+  await page.route('**/journey/guide?*', (r) => r.fulfill({ json: { step: 'refused', route: '/inicio/no-acepto', plan_date: null,
+    lesson: null, behind: false, day: 1, say: null, reminders: false } }));
   await page.goto('/#/plan');
   const card = page.locator('section.guide');
   await expect(card).toContainText('sin inteligencia artificial');

@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 import app as backend
 import db
 import migrate
-from aprende import chat, courtesy, docgen, drafts, jobs, journey, nudge_ai, payments, review
+from aprende import chat, courtesy, docgen, drafts, guide as guide_mod, jobs, journey, nudge_ai, payments, review
 from carbon_intake import docx as make_docx
 
 migrate.run()
@@ -119,11 +119,14 @@ def signed_and_paid(h, jid):
 
 # ---------------------------------------------------------------- declining does not dead-end
 
-def test_a_client_who_says_no_is_pointed_to_a_person_at_the_office():
+def test_a_client_who_says_no_is_pointed_to_a_person_at_the_office(monkeypatch):
     h, jid = declined()
+    monkeypatch.setattr(guide_mod, "_lessons", lambda j: (None, set()))   # the lessons come first; with none to take now
     assert guide(h) == ("refused", "/inicio/no-acepto")
     detail = c.get(f"/staff/journeys/{jid}", headers=login("paralegal")).json()
     assert detail["consent"] == "no" and detail["office_intake"] is False
+    journey.apply(jid, "office_intake", {}, actor=EMAIL["paralegal"])      # the no-AI path: staff do the intake
+    assert guide(h) == ("wait", "/plan")
 
 
 def test_only_a_client_who_said_no_does_the_intake_with_the_office():

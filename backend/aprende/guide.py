@@ -78,8 +78,8 @@ def next_step(j, now):
     office = journey.office(facts)
     if office and not g["may_sign_engagement"]:
         return out("wait", "/plan")                                # the no-AI path: staff take the names, answers and documents
-    if not office and facts.get("consent_answer") != "yes":       # nothing collected (D-007): the way on is a person at the office
-        return out("refused", "/inicio/no-acepto")
+    if not office and facts.get("consent_answer") != "yes":       # learning only (D-007): lessons, then a person at the office
+        return take or out("refused", "/inicio/no-acepto")
     if "names_submitted" not in facts:
         return out("names", "/inicio/nombres", start)
     if g["may_collect_details"] and "paid" not in facts:
