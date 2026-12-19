@@ -67,6 +67,11 @@ POST /staff/engagement-templates: {roles: [attorney, admin]}
 POST /staff/engagement-templates/{tid}/approve: {roles: [attorney]}
 PUT /staff/firm-profile: {roles: [attorney, admin]}
 POST /staff/journeys/{jid}/scope-approval: {roles: [attorney]}
+POST /staff/journeys/{jid}/office-intake: {roles: staff}
+POST /staff/journeys/{jid}/names: {roles: staff}
+PUT /staff/journeys/{jid}/datos/{question_id}: {roles: staff}
+POST /staff/journeys/{jid}/documents: {roles: staff}
+POST /staff/journeys/{jid}/drafts: {roles: [attorney, admin]}
 POST /staff/journeys/{jid}/engagement/countersign: {roles: [attorney]}
 GET /staff/journeys/{jid}/engagement/pdf: {roles: staff}
 GET /engagement: {roles: client}

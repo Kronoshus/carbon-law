@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 import app as backend_app
-from aprende import auth, docgen, journey, legacy, sources
+from aprende import auth, docgen, journey, legacy, review, sources
 
 router = APIRouter()
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -19,6 +19,10 @@ class Upload(BaseModel):
 
 
 class Generate(BaseModel):
+    code: str
+
+
+class DraftUpload(Upload):
     code: str
 
 
@@ -93,6 +97,8 @@ def generate(jid: str, body: Generate, user: dict = Depends(auth.staff("attorney
         g = docgen.request(jid, body.code, user["email"])
     except docgen.AiNotConfigured as e:
         raise HTTPException(503, str(e))
+    except docgen.AiDeclined as e:
+        raise HTTPException(409, str(e))
     backend_app.log_audit(user["email"], "generate", "journey", jid, g["kind"])
     return g
 
@@ -118,3 +124,32 @@ def upload_corrected(doc_id: str, body: Upload, user: dict = Depends(auth.staff(
             backend_app.save_data()
     backend_app.log_audit(user["email"], "create", "document", rec["id"], "corrected docx")
     return {"id": rec["id"], "name": rec["name"], "version": rec["version"]}
+
+
+@router.post("/staff/journeys/{jid}/drafts")
+def upload_draft(jid: str, body: DraftUpload, user: dict = Depends(auth.staff("attorney", "admin"))):
+    """The no-AI path: the attorney drafts by hand and uploads the Word file of one paid document. It is stored like any
+    draft (attorney-only, in the review queue); with a draft of every paid document the drafts are ready for review."""
+    j = journey.get_journey(jid)
+    if not j:
+        raise HTTPException(404, "journey not found")
+    if not journey.office(j["facts"]):
+        raise HTTPException(409, "The client is not doing the intake with the office.")
+    if "paid" not in j["facts"]:
+        raise HTTPException(409, "The client has not paid yet; drafts are added after payment.")
+    codes = j["documents"]["confirmed"]
+    if body.code not in codes:
+        raise HTTPException(422, "The client has not chosen this document.")
+    raw = _decode(body)
+    try:
+        _, parts = docgen._parts(raw)
+    except docgen.TemplateError as e:
+        raise HTTPException(422, str(e))
+    kind = docgen.kind_for(body.code, codes)
+    doc = docgen.store(jid, kind, raw, docgen.plain_text(parts["word/document.xml"]), [], None, [])
+    backend_app.log_audit(user["email"], "create", "document", doc["id"], f"{kind} drafted by hand")
+    waiting = {d["name"] for d in review._current_drafts(jid)}
+    if all(docgen.KINDS[docgen.kind_for(c, codes)] in waiting for c in codes):
+        journey.apply(jid, "drafts_ready", {}, actor="system")
+        legacy.set_stage(journey.get_journey(jid), "5 Review Queue")
+    return {"id": doc["id"], "name": doc["name"], "version": doc["version"]}

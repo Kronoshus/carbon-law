@@ -397,6 +397,18 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
         jobs.HANDLERS["generate_document"]({"payload": {"generation_id": gid}})
         call("POST /staff/drafts/{doc_id}/docx", "POST", f"/staff/drafts/{docgen.generation(gid)['document_id']}/docx", att,
              json={"filename": "will.docx", "content_b64": starter})
+        # the no-AI path (Kevin, 2026-12-18): staff do the intake of a client who said no, and the attorney uploads the draft
+        h3, jid3 = signup("Rosa Torres")
+        send(h3, "ai_disclosed"); send(h3, "consent", answer="no")
+        call("POST /staff/journeys/{jid}/office-intake", "POST", f"/staff/journeys/{jid3}/office-intake", para)
+        call("POST /staff/journeys/{jid}/names", "POST", f"/staff/journeys/{jid3}/names", para, json={"names": ["Rosa Torres"]})
+        c.post(f"/conflicts/{jid3}/decision", headers=para, json={"result": "cleared"})
+        call("PUT /staff/journeys/{jid}/datos/{question_id}", "PUT", f"/staff/journeys/{jid3}/datos/nombre", para, json={"answer": "Rosa Torres"})
+        call("POST /staff/journeys/{jid}/documents", "POST", f"/staff/journeys/{jid3}/documents", para, json={"codes": ["will"], "confirmed": True})
+        for ev in ("scope_approved", "engagement_signed", "engagement_countersigned", "paid"):
+            journey.apply(jid3, ev, {}, actor="system")
+        call("POST /staff/journeys/{jid}/drafts", "POST", f"/staff/journeys/{jid3}/drafts", att,
+             json={"code": "will", "filename": "will.docx", "content_b64": starter})
         call("DELETE /conflicts/list", "DELETE", "/conflicts/list", para)
     finally:
         if names:

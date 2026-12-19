@@ -71,7 +71,8 @@ def waiting(jid):
 
 @router.get("/journey/messages")
 def client_thread(j: dict = Depends(auth.client_journey)):
-    return {"messages": thread(j["id"]), "unread": unread(j["id"], "staff"), "details_ok": bool(j["gates"].get("may_collect_details"))}
+    return {"messages": thread(j["id"]), "unread": unread(j["id"], "staff"), "details_ok": bool(j["gates"].get("may_collect_details"))
+            or (journey.office(j["facts"]) and j["conflict"] == "clear")}
 
 
 @router.post("/journey/messages")

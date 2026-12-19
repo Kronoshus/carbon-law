@@ -78,7 +78,8 @@ export function InicioNoAcepto() {
   return h(Gate, { say: t('gate.refused.title') },
     h('h1', null, t('gate.refused.title')),
     h('p', null, t('gate.refused.body')),
-    h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('gate.refused.learn')),
+    h('button', { class: 'btn', type: 'button', onClick: () => navigate('/inicio/no-acepto?chat=1') }, t('gate.refused.person')),
+    h('button', { class: 'btn secondary', type: 'button', onClick: () => navigate('/aprender') }, t('gate.refused.learn')),
     h('button', { class: 'btn secondary', type: 'button', onClick: () => navigate('/inicio/consentimiento') }, t('gate.refused.change')));
 }
 

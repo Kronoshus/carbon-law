@@ -9,6 +9,8 @@ const SECTION_LABELS = {
   fiduciarios: "Executor, trustee and agents", salud: "Health care wishes", contacto: "Contact and questions",
 };
 const KIND_LABELS = { consultation: "Consultation", signing: "Signing" };
+const DOC_LABELS = { will: "Will", trust: "Living trust", poa: "Financial power of attorney", ahcd: "Advance health care directive" };
+const CONSENT_LABELS = { yes: "Yes", no: "No (declined AI and recording)" };
 const LA_TIME = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" });
 
 function el(tag, props, ...children) {
@@ -133,6 +135,96 @@ function messagesSection(jid, list) {
     log, el("label", { htmlFor: box.id, textContent: "Reply" }), box, send);
 }
 
+/** The no-AI path (Kevin, 2026-12-18): a client who said no to AI does the interview with a person at the office, and
+ *  staff enter the family names, the answers and the documents here. The attorney drafts by hand and uploads the draft. */
+function officeSection(jid, detail, me) {
+  if (detail.consent !== "no") return [];
+  const reopen = () => openClient(jid, me);
+  async function post(path, body, method) {
+    const r = await staffFetch("/staff/journeys/" + jid + path, { method: method || "POST", body: JSON.stringify(body || {}) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Could not save. Try again.");
+    return data;
+  }
+  if (!detail.office_intake) {
+    const start = el("button", { type: "button", className: "btn sm", textContent: "Do the intake at the office (no AI)" });
+    start.addEventListener("click", () => post("/office-intake").then(() => { say("Intake at the office started."); reopen(); }, (e) => say(e.message)));
+    return [el("section", { className: "client-office" },
+      el("p", { className: "hint", textContent: "The client said no to AI and recording. A person at the office can do the interview by phone or in person and enter it here; nothing about this client goes to the AI." }),
+      start)];
+  }
+  const box = el("section", { className: "client-office" }, el("h4", { textContent: "Intake at the office (no AI)" }));
+
+  // 1. family names: the same conflict check as the client's names step
+  if (detail.names_submitted) {
+    box.append(el("p", { textContent: "Family names sent. Conflict check: " + (CONFLICT_LABELS[detail.conflict] || detail.conflict) }));
+  } else {
+    const names = el("textarea", { id: "officeNames", rows: 4 });
+    const check = el("button", { type: "button", className: "btn sm", textContent: "Check the names for conflicts" });
+    check.addEventListener("click", () => {
+      const list = names.value.split("\n").map((n) => n.trim()).filter(Boolean);
+      if (!list.length) return;
+      post("/names", { names: list }).then((d) => { say("Names sent. Conflict check: " + (CONFLICT_LABELS[d.conflict] || d.conflict)); reopen(); }, (e) => say(e.message));
+    });
+    box.append(el("label", { htmlFor: names.id, textContent: "Family names (one full name per line)" }), names, check);
+  }
+
+  // 2. the intake answers and 3. the documents, once the conflict check is clear and until the payment
+  const open = detail.conflict === "clear" && !detail.payment.paid;
+  if (detail.names_submitted && !open && !detail.payment.paid) box.append(el("p", { textContent: "The answers and documents open once the conflict check is cleared." }));
+  if (open) {
+    const qs = el("div", { className: "office-answers" }, el("h5", { textContent: "Intake questions" }));
+    for (const q of detail.intake || []) {
+      const box2 = el("textarea", { id: "office-" + q.id, rows: 2, value: q.status === "answered" ? q.answer : "" });
+      const save = el("button", { type: "button", className: "btn sm", textContent: "Save answer" });
+      const skip = el("button", { type: "button", className: "btn secondary sm", textContent: "Skip (for the attorney)" });
+      const put = (body) => post("/datos/" + q.id, body, "PUT").then(() => say("Saved: " + q.text), (e) => say(e.message));
+      save.addEventListener("click", () => { if (box2.value.trim()) put({ answer: box2.value }); });
+      skip.addEventListener("click", () => put({ skipped: true }));
+      qs.append(el("div", { className: "office-question" },
+        el("label", { htmlFor: box2.id, textContent: q.text + (q.required ? " (required)" : "") + (q.status === "skipped" ? " (skipped)" : "") }),
+        box2, save, skip));
+    }
+    const chosen = detail.documents.confirmed.length ? detail.documents.confirmed : detail.documents.tentative;
+    const checks = Object.keys(DOC_LABELS).map((code) => el("input", { type: "checkbox", id: "officeDoc-" + code, value: code, checked: chosen.includes(code) }));
+    const docs = el("fieldset", { className: "office-documents" }, el("legend", { textContent: "Documents" }),
+      ...checks.map((c) => el("label", { htmlFor: c.id }, c, " " + DOC_LABELS[c.value])));
+    const choose = (confirmed) => {
+      const codes = checks.filter((c) => c.checked).map((c) => c.value);
+      if (!codes.length) { say("Choose at least one document."); return; }
+      post("/documents", { codes, confirmed }).then(() => { say(confirmed ? "Documents confirmed. The attorney approves the scope next." : "Tentative choice saved."); reopen(); },
+        (e) => say(e.message));
+    };
+    const tentative = el("button", { type: "button", className: "btn secondary sm", textContent: "Save as tentative" });
+    const confirm = el("button", { type: "button", className: "btn sm", textContent: "Confirm documents" });
+    tentative.addEventListener("click", () => choose(false));
+    confirm.addEventListener("click", () => choose(true));
+    docs.append(el("p", { textContent: detail.documents.confirmed.length ? "Confirmed." : (detail.documents.tentative.length ? "Tentative." : "Not chosen yet.") }), tentative, confirm);
+    box.append(qs, docs);
+  }
+
+  // 4. after the payment the attorney drafts by hand: no AI drafting runs for this client
+  if (detail.payment.paid && me && (me.role === "attorney" || me.role === "admin")) {
+    const which = el("select", { id: "officeDraftCode" }, ...detail.documents.confirmed.map((code) => el("option", { value: code, textContent: DOC_LABELS[code] || code })));
+    const file = el("input", { type: "file", id: "officeDraftFile", accept: ".docx" });
+    const send = el("button", { type: "button", className: "btn sm", textContent: "Upload the draft (.docx)" });
+    send.addEventListener("click", async () => {
+      const f = file.files && file.files[0];
+      if (!f) { say("Choose the .docx file first."); return; }
+      send.disabled = true;
+      try {
+        const d = await post("/drafts", { code: which.value, filename: f.name, content_b64: await readBase64(f) });
+        say(d.name + " v" + d.version + " uploaded. It waits in Review drafts.");
+      } catch (e) { say(e.message); }
+      send.disabled = false;
+    });
+    box.append(el("h5", { textContent: "Draft by hand (no AI)" }),
+      el("p", { className: "hint", textContent: "Upload the attorney's Word draft of each document. It goes to Review drafts like any draft; the client sees it only after approval. No Spanish courtesy copy is made for this client (it is the AI's)." }),
+      el("label", { htmlFor: which.id, textContent: "Document" }), which, el("label", { htmlFor: file.id, textContent: "Word file" }), file, send);
+  }
+  return [box];
+}
+
 async function openClient(jid, me) {
   const container = document.getElementById("clienteDetail");
   if (!container) return;
@@ -146,6 +238,8 @@ async function openClient(jid, me) {
   const sections = [...new Set(intake.map((q) => q.section))];
   container.replaceChildren(
     el("h3", { textContent: detail.client_name }),
+    el("p", null, el("strong", { textContent: "AI and recording consent: " }), CONSENT_LABELS[detail.consent] || "Not answered yet"),
+    ...officeSection(jid, detail, me),
     el("h4", { textContent: "Intake (" + detail.datos.done + " of " + detail.datos.total + ")" }),
     ...sections.map((s) => intakeSection(s, intake.filter((q) => q.section === s))),
     el("h4", { textContent: "Questions for the attorney" }),

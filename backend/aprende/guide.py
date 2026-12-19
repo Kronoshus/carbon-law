@@ -75,7 +75,10 @@ def next_step(j, now):
     lesson, done = _lessons(j)
     take = lesson and out("lesson", f"/leccion/{lesson['id']}",
                           dates.get("final_lesson" if lesson["unit"] == "final" else f"lesson_{lesson['unit']}"), lesson["title"])
-    if facts.get("consent_answer") != "yes":                       # learning only (D-007): lessons, nothing collected
+    office = journey.office(facts)
+    if office and not g["may_sign_engagement"]:
+        return out("wait", "/plan")                                # the no-AI path: staff take the names, answers and documents
+    if not office and facts.get("consent_answer") != "yes":       # learning only (D-007): lessons, then a person at the office
         return take or out("refused", "/inicio/no-acepto")
     if "names_submitted" not in facts:
         return out("names", "/inicio/nombres", start)
@@ -86,7 +89,7 @@ def next_step(j, now):
             return out("datos", f"/datos/{group}", dates[f"lesson_{group}"])
         if not j["documents"]["tentative"] and "trust" in done:
             return out("documents", "/documentos", start + datetime.timedelta(days=1))
-    if take and "paid" not in facts:
+    if take and "paid" not in facts and not office:
         return take
     if g["may_collect_details"] and set(CORE) <= done and "documents_confirmed" not in facts:
         return out("confirm", "/resumen", start + datetime.timedelta(days=3))
@@ -122,7 +125,8 @@ def for_client(j, now, lang="es", theme=None):
     s = next_step(j, now)
     today = now.astimezone(LA).date()
     behind = bool(s["plan_date"]) and s["step"] in PUSHED and datetime.date.fromisoformat(s["plan_date"]) < today
-    say = nudge_ai.line(j["id"], s, j["day"], theme or nudge_ai.theme_of(j["user_id"]), "en" if lang == "en" else "es")
+    say = None if journey.office(j["facts"]) else nudge_ai.line(      # no model's words for a client who said no to AI
+        j["id"], s, j["day"], theme or nudge_ai.theme_of(j["user_id"]), "en" if lang == "en" else "es")
     return {**s, "behind": behind, "day": j["day"], "say": say, "reminders": motivation.get_reminder(j["id"])["enabled"]}
 
 
@@ -175,7 +179,7 @@ def nudge(journey_id, now):
         bool(s["plan_date"]) and datetime.date.fromisoformat(s["plan_date"]) < today)
     _save(j["id"], route=s["route"], sent=sent + 1, last_at=now.astimezone(datetime.timezone.utc).replace(tzinfo=None).isoformat())
     theme = nudge_ai.theme_of(j["user_id"])
-    said = {lang: nudge_ai.line(j["id"], s, j["day"], theme, lang) for lang in ("es", "en")}
+    said = {} if journey.office(j["facts"]) else {lang: nudge_ai.line(j["id"], s, j["day"], theme, lang) for lang in ("es", "en")}
     return push.send(j["id"], push_text(s, behind, said), "#" + s["route"])
 
 

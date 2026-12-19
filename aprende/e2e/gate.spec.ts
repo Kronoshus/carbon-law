@@ -64,6 +64,26 @@ test('"No, no acepto" is a refusal: learning only, and it can be changed', async
   await expect(page.getByRole('heading', { name: '¿Quiénes son las personas de su familia?' })).toBeVisible();
 });
 
+test('declining is not a dead end: a person at the office does the interview, through the chat', async ({ page }) => {
+  await toConsent(page);
+  await answer(page, 'No, no acepto');
+  await expect(page.getByRole('heading', { name: 'Está bien. No guardamos nada.' })).toBeVisible();
+  await expect(page.getByText('una persona de la oficina puede hacer la entrevista con usted', { exact: false })).toBeVisible();
+  const person = page.getByRole('button', { name: 'Escribir a una persona de la oficina' });
+  await person.click();
+  const chat = page.getByRole('dialog', { name: 'Hablar con una persona' });
+  await expect(chat).toBeVisible();
+  await axeClean(page);
+  await chat.getByLabel('Su mensaje').fill('Prefiero hacer la entrevista por teléfono.');
+  await chat.getByRole('button', { name: 'Enviar' }).click();
+  await expect(chat.getByText('Prefiero hacer la entrevista por teléfono.')).toBeVisible();
+  await chat.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(chat).toBeHidden();
+  await expect(page).toHaveURL(/#\/inicio\/no-acepto$/);
+  await person.click();                                                  // it opens again
+  await expect(chat).toBeVisible();
+});
+
 test('an unclear answer is asked once more, and unclear twice counts as no', async ({ page }) => {
   await toConsent(page);
   await answer(page, 'mmm');
