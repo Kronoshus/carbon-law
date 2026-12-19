@@ -42,11 +42,13 @@ def quote(settings, facts, codes, earned=None):
         floor = cfg.get("floor")
 
         discount_list = []
+        steps = []                    # every discount step, earned or not, with what it takes off (the price card's text)
         subtotal_discount = 0
         for ev in events:
+            locked = earned.get((code, ev))
+            amt = amount if locked is None else int(locked)
+            steps.append({"event": ev, "amount": amt})
             if ev in facts:
-                locked = earned.get((code, ev))
-                amt = amount if locked is None else int(locked)
                 discount_list.append({"event": ev, "amount": amt})
                 subtotal_discount += amt
 
@@ -59,6 +61,7 @@ def quote(settings, facts, codes, earned=None):
             "code": code,
             "base": base_price,
             "discounts": discount_list,
+            "steps": steps,
             "price": price,
             "placeholder": bool(code in placeholders),
         })

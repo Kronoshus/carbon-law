@@ -29,6 +29,8 @@ Plain list, most important first. Each item says what it is, what I recommend, a
 
 ## D. Your taste calls (from the copy review)
 
+**Decided by Kevin, 2026-12-18 (see `aprende-decisions.md` WD-1 to WD-8):** 14 keep, 15 applied, 16 applied (wording waits for the attorney, Q-P2), 17 «Mateo, ya adulto» and 18 «Ya domina estas palabras» applied (both wait for the attorney's re-approval).
+
 14. One name for the financial power of attorney («poder para finanzas»). 15. "Tengo 18 años o más" instead of "Soy mayor de 18 años" (the strict reading leaves out people who are exactly 18). 16. The price card says "$100" in its text; it should read the firm's discount setting (small code change). 17. Mateo is a child in one lesson and an adult in another. 18. One praise line assumes a man.
 
 ## E. Features not built yet (say yes and I build them)

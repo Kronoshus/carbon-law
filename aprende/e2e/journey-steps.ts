@@ -267,7 +267,7 @@ export async function signUp(c: ClientApp, name: string) {
   const user = name.split(' ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();    // Sofía → sofia
   await page.getByLabel(/Correo/i).fill(`${user}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
-  await page.getByLabel(/mayor de 18/i).check();
+  await page.getByLabel(/18 años o más/i).check();
   await page.getByRole('button', { name: /Crear cuenta/i }).click();
   await expect(page).toHaveURL(/#\/inicio\/ia/);
 }
@@ -411,13 +411,14 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     const matter = (await journey(c)).matter_id;
     const attorneyId = (await call('GET', '/auth/me', await staff('attorney'))).body.id;
     expect((await asStaff('paralegal', 'PATCH', `/matters/${matter}`, { attorney_reviewer: attorneyId })).status).toBe(200);
-    await expect.poll(async () => ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as { journey_id: string }[])
-      .some((r) => r.journey_id === jid), { timeout: 60_000 }).toBe(true);
-    const row = ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as { journey_id: string; due: string; late: boolean;
-      documents: { name: string }[] }[]).find((r) => r.journey_id === jid)!;
-    expect(row.documents.map((d) => d.name).sort()).toEqual(['Pour-over will', 'Revocable living trust']);
-    expect(row.due).toBe(plan.attorney_review.due);
-    expect(row.late).toBe(false);
+    type QueueRow = { journey_id: string; due: string; late: boolean; documents: { name: string }[] };
+    const row = async () => ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as QueueRow[]).find((r) => r.journey_id === jid);
+    // the drafting job writes one document at a time and the queue lists her as soon as the first is written
+    await expect.poll(async () => (await row())?.documents.map((d) => d.name).sort(), { timeout: 60_000 })
+      .toEqual(['Pour-over will', 'Revocable living trust']);
+    const { due, late } = (await row())!;
+    expect(due).toBe(plan.attorney_review.due);
+    expect(late).toBe(false);
     for (let d = plan.pay.day + 1; d < plan.attorney_review.day; d++) {        // the days between payment and the review
       await moveTo(c, day(d));
       await c.go('/revisar');

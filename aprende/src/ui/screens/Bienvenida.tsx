@@ -29,6 +29,10 @@ function pendingEmail(): string {
     return p && Date.now() - p.at < CODE_LIFE_MS ? p.email : '';
   } catch { return ''; }
 }
+// «Iniciar sesión» → «Reciba un código o un enlace por correo» (#/bienvenida?entrar=1): a returning client goes straight to
+// the email. The look and language stay as this device has them, and the account's saved ones win at sign-in.
+const signingIn = () => typeof window !== 'undefined' && /[?&]entrar=1\b/.test(window.location.hash);
+
 function setPending(email: string | null) {
   try {
     if (email) localStorage.setItem(PENDING, JSON.stringify({ email, at: Date.now() }));
@@ -37,12 +41,13 @@ function setPending(email: string | null) {
 }
 
 /** The front door: the theme's host on its stage, the promise, and three short steps: the look first (all five themes, the
- *  whole page changes as the client picks), then the language, then an email. The email carries a 6-digit code, typed on
+ *  whole page changes as the client picks), then the language, then an email (only the email for a returning client). The email carries a 6-digit code, typed on
  *  this screen, and a one-time link; either signs in (the account is made then). The code signs in here even when the
  *  phone opens the link in another browser. Password sign-in stays one link away. */
 export function Bienvenida() {
   const [waiting] = useState(pendingEmail);
-  const [step, setStep] = useState<Step>(waiting ? 'sent' : 'theme');
+  const [signin] = useState(signingIn);
+  const [step, setStep] = useState<Step>(waiting ? 'sent' : signin ? 'email' : 'theme');
   const [email, setEmail] = useState(waiting);
   const [adult, setAdult] = useState(!!waiting);        // a waiting email was asked for with the attestation
   const [error, setError] = useState<I18nKey | null>(null);
@@ -63,7 +68,7 @@ export function Bienvenida() {
     setError(null);
     setResent(false);
     try {
-      const res = await apiFetch('/auth/link', { method: 'POST', json: { email, adult, lang: lang.value, theme: theme.value } });
+      const res = await apiFetch('/auth/link', { method: 'POST', json: { email, adult, lang: lang.value, theme: theme.value, signin } });
       if (!res.ok) { setError(ERROR[res.status] ?? (res.status >= 500 ? 'error.server' : 'error.invalid')); return; }
       setPending(email);
       setCode('');
@@ -145,7 +150,7 @@ export function Bienvenida() {
         </label>
         {error ? <p id="onb-error" class="error" role="alert">{t(error)}</p> : null}
         <div class="onb-nav">
-          <button type="button" class="btn quiet" onClick={() => { setError(null); setStep('lang'); }}>{t('onb.back')}</button>
+          <button type="button" class="btn quiet" onClick={() => { setError(null); if (signin) navigate('/entrar'); else setStep('lang'); }}>{t('onb.back')}</button>
           <button type="submit" class="btn" disabled={sending}>{t('onb.email.submit')}</button>
         </div>
       </form>
@@ -190,10 +195,12 @@ export function Bienvenida() {
           </section>
         ) : null}
         <section class="welcome-steps" aria-label={t('onb.label')}>
-          <p class="onb-count">
-            <span>{t('onb.step', { n: NUMBER[step], total: 3 })}</span>
-            <span class="onb-bar" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} class={n <= NUMBER[step] ? 'on' : ''} />)}</span>
-          </p>
+          {signin ? null : (
+            <p class="onb-count">
+              <span>{t('onb.step', { n: NUMBER[step], total: 3 })}</span>
+              <span class="onb-bar" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} class={n <= NUMBER[step] ? 'on' : ''} />)}</span>
+            </p>
+          )}
           {body}
         </section>
         <footer class="welcome-foot">

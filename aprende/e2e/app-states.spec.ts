@@ -9,7 +9,7 @@ async function signUp(page: Page) {
   await page.getByLabel(/Nombre/i).fill('Ana Torres');
   await page.getByLabel(/Correo/i).fill(`ana-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
-  await page.getByLabel(/mayor de 18/i).check();
+  await page.getByLabel(/18 años o más/i).check();
   await page.getByRole('button', { name: /Crear cuenta/i }).click();
   await expect(page).toHaveURL(/#\/inicio\/ia/);
 }

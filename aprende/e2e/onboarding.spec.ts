@@ -65,7 +65,7 @@ test('a returning client signs in by link to the same account and lands where sh
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Español' }).click();
   await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByLabel(/mayor de 18/).check();
+  await page.getByLabel(/18 años o más/).check();
   await page.getByRole('button', { name: 'Enviarme el código' }).click();
   await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible();
   await page.goto(await lastLink(email));
@@ -76,6 +76,39 @@ test('a returning client signs in by link to the same account and lands where sh
   expect(me.id).toBe(user.id);
 });
 
+test('a returning client who taps Iniciar sesión and asks for a code goes straight to the email, and keeps her saved look and language', async ({ page }) => {
+  const email = `onb-again-${Date.now()}@example.com`;
+  const signup = await fetch(`${API}/auth/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Ana', email, password: 'long-secure-password', source: 'aprende', adult: true }) });
+  const { token, user } = await signup.json();
+  await fetch(`${API}/auth/prefs`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ lang: 'en', theme: 'vela' }) });
+
+  await page.goto('/#/bienvenida');                                                   // a new device: Spanish, the default look
+  await page.getByRole('link', { name: 'Iniciar sesión' }).click();
+  await page.getByRole('link', { name: 'Reciba un código o un enlace por correo' }).click();
+  await expect(page.getByRole('heading', { name: '¿A qué correo le enviamos su código para entrar?' })).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(0);                               // no look step, no language step
+  await expect(page.getByText(/Paso \d de 3/)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).exclude('canvas').analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Atrás' }).click();                          // back is the sign-in page
+  await expect(page).toHaveURL(/#\/entrar$/);
+  await page.getByRole('link', { name: 'Reciba un código o un enlace por correo' }).click();
+  await expect(page.getByRole('heading', { name: '¿A qué correo le enviamos su código para entrar?' })).toBeVisible();
+
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel(/18 años o más/).check();
+  await page.getByRole('button', { name: 'Enviarme el código' }).click();
+  await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible();
+  await page.getByLabel('Código de 6 dígitos').fill((await lastEmail(email)).code);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL(/#\/inicio\/ia/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'vela');
+  const me = await (await fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem('aprende_token'))}` } })).json();
+  expect([me.id, me.lang, me.theme]).toEqual([user.id, 'en', 'vela']);
+});
+
 test('the code from the email signs in on the screen that asked for it; wrong codes say so, and the link is then used too', async ({ page, browser }) => {
   const email = `onb-code-${Date.now()}@example.com`;
   await page.setViewportSize({ width: 390, height: 844 });
@@ -84,7 +117,7 @@ test('the code from the email signs in on the screen that asked for it; wrong co
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Español' }).click();
   await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByLabel(/mayor de 18/).check();
+  await page.getByLabel(/18 años o más/).check();
   await page.getByRole('button', { name: 'Enviarme el código' }).click();
   await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible();
   const field = page.getByLabel('Código de 6 dígitos');
@@ -119,7 +152,7 @@ test('five wrong codes end the sign-in: the screen asks for a new email, and the
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Español' }).click();
   await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByLabel(/mayor de 18/).check();
+  await page.getByLabel(/18 años o más/).check();
   await page.getByRole('button', { name: 'Enviarme el código' }).click();
   await expect(page.getByRole('heading', { name: 'Revise su correo' })).toBeVisible();
   const { code } = await lastEmail(email);
