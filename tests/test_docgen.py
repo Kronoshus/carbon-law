@@ -101,6 +101,12 @@ def test_a_sentence_start_word_used_elsewhere_in_lower_case_is_not_a_name():
     assert ungrounded("Upon my death the trustee acts. The trustee may act upon request.", []) == []
 
 
+def test_list_letters_are_not_names():
+    text = "(A) one-third to Jorge;\n(B) one-third to Lucía; and\n(C) one-third to Ramón.\n(iv) the rest to (Z) Carlos."
+    got = [(f["text"], text[f["start"]:f["end"]]) for f in ungrounded(text, ["Jorge, Lucía y Ramón"])]
+    assert got == [("Carlos", "Carlos")]
+
+
 # ---------------------------------------------------------------- filling a template
 
 def test_fields_are_copied_exactly_without_the_model_and_keep_the_firms_formatting():
