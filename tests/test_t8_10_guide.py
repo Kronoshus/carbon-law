@@ -111,7 +111,7 @@ def test_the_next_step_follows_the_journey_from_sign_up_to_the_end():
     complete(jid, "lw", "will")
     assert step(jid) == ("datos", "/datos/will")                       # the questions about the lesson just taken
     answer_datos(jid, "will")
-    assert step(jid) == ("rest", "/aprender")                          # one lesson a day: the next opens tomorrow
+    assert step(jid) == ("lesson", "/leccion/lt")                      # no daily limit: the next lesson is open at once
     complete(jid, "lt", "trust")
     answer_datos(jid, "trust")
     assert step(jid) == ("documents", "/documentos")
@@ -138,7 +138,8 @@ def test_a_client_who_said_no_is_guided_through_the_lessons_only():
     event(h, "ai_disclosed")
     event(h, "consent", {"answer": "no"})
     assert step(jid) == ("lesson", "/leccion/lw")
-    complete(jid, "lw", "will")
+    for lid, unit in (("lw", "will"), ("lt", "trust"), ("la", "ahcd"), ("lp", "poa")):
+        complete(jid, lid, unit)
     assert step(jid) == ("refused", "/inicio/no-acepto")               # nothing collected (D-007); she may change her mind
 
 

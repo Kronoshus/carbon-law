@@ -102,8 +102,6 @@ def next_step(j, now):
         return take
     if "final_lesson_completed" in facts:
         return out("done", "/firmados")
-    if not set(CORE) <= done:
-        return out("rest", "/aprender")                            # today's lesson is done; the next one opens tomorrow
     return out("wait", "/plan")                                    # the office has the next move
 
 

@@ -37,9 +37,8 @@ test('AI chat off: Tus datos says so kindly, and the lessons still open', async 
 const SETTINGS = {
   availability: { hours: { mon: [['09:00', '17:00']] }, slot_minutes: { signing: 60, consultation: 30 } },
   holidays: ['2026-12-25'],
-  retention: { unpaid_personal_data_days: 365 },
+  retention: { unpaid_personal_data_days: 2557 },
   switches: { voice_recording: true, ai_chat: true, extension: true, demo_autopilot: false },
-  lessons_per_day: 1,
   demo_autopilot: { allowed: false, active: false },
 };
 
@@ -64,8 +63,7 @@ test('the admin turns AI chat off and adds a holiday through its own route', asy
   const { puts, holidays } = await admin(page, 'attorney');
   const ai = page.getByLabel('AI chat');
   await expect(ai).toBeChecked();
-  await expect(page.getByLabel('Lessons per day')).toHaveValue('1');
-  await expect(page.getByLabel("Delete unpaid clients' data after (days)")).toHaveValue('365');
+  await expect(page.getByLabel("Delete unpaid clients' data after (days)")).toHaveValue('2557');
   await ai.uncheck();
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect.poll(() => puts.length).toBe(1);
@@ -85,7 +83,7 @@ test('a paralegal sees the firm settings but cannot change them', async ({ page 
   await admin(page, 'paralegal');
   await expect(page.getByLabel('AI chat')).toBeDisabled();
   await expect(page.getByLabel('Chrome extension')).toBeDisabled();
-  await expect(page.getByLabel('Lessons per day')).toBeDisabled();
+  await expect(page.getByLabel("Delete unpaid clients' data after (days)")).toBeDisabled();
   await expect(page.getByText('Only the attorney or an admin can change these settings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save settings' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add holiday' })).toBeEnabled();     // holidays stay editable, as today

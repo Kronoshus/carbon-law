@@ -7,10 +7,10 @@ import db
 from aprende import clock, offices
 
 SWITCHES = ("voice_recording", "ai_chat", "extension", "demo_autopilot")
+RETENTION_DAYS = 2557           # seven years, leap days included: the firm keeps data 7 years (Kevin, 2026-12-18)
 DEFAULTS = {
     "switches": {"voice_recording": True, "ai_chat": True, "extension": True, "demo_autopilot": False},
-    "retention": {"unpaid_personal_data_days": 365},
-    "lessons_per_day": 1,
+    "retention": {"unpaid_personal_data_days": RETENTION_DAYS},
 }
 
 
@@ -69,13 +69,11 @@ def get():
     from aprende import autopilot
     switches = {**DEFAULTS["switches"], **_load("switches", {})}
     retention = _load("retention", DEFAULTS["retention"])
-    lpd = _load("lessons_per_day", DEFAULTS["lessons_per_day"])
     return {
         "availability": _load_availability(),
         "holidays": _load_holidays(),
         "retention": retention,
         "switches": switches,
-        "lessons_per_day": int(lpd),
         "demo_autopilot": {"allowed": autopilot.allowed(), "active": autopilot.allowed() and switches["demo_autopilot"]},
     }
 
@@ -88,7 +86,7 @@ def switch(name):
 def update(changes, actor):
     if not isinstance(changes, dict):
         raise FirmSettingsError("changes must be object")
-    allowed = {"switches", "retention", "lessons_per_day"}
+    allowed = {"switches", "retention"}
     for k in changes:
         if k not in allowed:
             raise FirmSettingsError("unknown key %s" % k)
@@ -123,19 +121,10 @@ def update(changes, actor):
                 raise FirmSettingsError("unknown retention key %s" % k)
             if type(v) is not int or isinstance(v, bool):
                 raise FirmSettingsError("retention value must be int")
-            if v < 30:
-                raise FirmSettingsError("retention days must be >= 30")
+            if v < RETENTION_DAYS:
+                raise FirmSettingsError("retention days must be >= %d (seven years)" % RETENTION_DAYS)
             cur[k] = v
         new_retention = cur
-
-    new_lpd = None
-    if "lessons_per_day" in changes:
-        v = changes["lessons_per_day"]
-        if type(v) is not int or isinstance(v, bool):
-            raise FirmSettingsError("lessons_per_day must be int")
-        if v < 1 or v > 4:
-            raise FirmSettingsError("lessons_per_day must be 1-4")
-        new_lpd = v
 
     # write all in one transaction
     with db.transaction():
@@ -143,13 +132,9 @@ def update(changes, actor):
             _save_setting("switches", new_switches, actor)
         if new_retention is not None:
             _save_setting("retention", new_retention, actor)
-        if new_lpd is not None:
-            _save_setting("lessons_per_day", new_lpd, actor)
 
     if new_switches is not None:
         backend_app.log_audit(actor, "firm_settings", "settings", "switches", json.dumps(new_switches))
     if new_retention is not None:
         backend_app.log_audit(actor, "firm_settings", "settings", "retention", json.dumps(new_retention))
-    if new_lpd is not None:
-        backend_app.log_audit(actor, "firm_settings", "settings", "lessons_per_day", json.dumps(new_lpd))
     return get()
