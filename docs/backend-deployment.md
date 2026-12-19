@@ -71,8 +71,10 @@ and staff get an ntfy alert (`APRENDE_STAFF_NTFY_TOPIC`). Nothing is charged unt
    not the client trust (IOLTA) account. This is a Dashboard setting on the live account; the app does not choose it.
    The attorney review note on trust vs operating below still applies to advance fees: the attorney confirms before live.
 2. Live keys on Render: `STRIPE_SECRET_KEY=sk_live_...`, a live-mode webhook for
-   `POST https://carbon-law.onrender.com/payments/webhook` (`checkout.session.completed`) with its `STRIPE_WEBHOOK_SECRET`,
-   and `STRIPE_MODE=live`.
+   `POST https://carbon-law.onrender.com/payments/webhook` (`checkout.session.completed`, `invoice.paid`,
+   `invoice.payment_failed`: the last two carry the payment plan's 2nd to 4th payments) with its `STRIPE_WEBHOOK_SECRET`,
+   and `STRIPE_MODE=live`. In Billing → Revenue recovery, set the retries for a failed plan payment and choose what Stripe
+   does after the last retry; the app alerts staff on the first failure and stops nothing (docs/aprende-decisions.md, PP-6).
 3. An admin approves live mode in the app (admin → Firma). Until then every charge stays in test mode.
 4. Prices: the firm sets the prices of the trust, the powers of attorney, the health care directive and any packages
    (the app shows "ejemplo" until then). Lesson and «Sus datos» discounts lower the will's price only (Kevin, 2026-12-18).

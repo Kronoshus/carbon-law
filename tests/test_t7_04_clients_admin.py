@@ -121,14 +121,14 @@ def test_the_clients_list_shows_each_column():
         assert row["client_name"] == "Luis Torres" and isinstance(row["day"], int)
         assert row["conflict"] == "clear"
         assert row["datos"] == {"done": 1, "total": total, "complete": False}
-        assert row["payment"] == {"paid": True, "paid_cents": 260000, "refunded_cents": 10000}
+        assert row["payment"] == {"paid": True, "paid_cents": 260000, "refunded_cents": 10000, "plan": None}
         assert row["drafts_waiting"] == 1
         assert row["appointments"] == [{"kind": "signing", "start_utc": start}]
         assert row["questions"] == {"open": 1, "answered": 1}
     finally:
         del backend.documents[doc]
     fresh = _row(cleared(client()))
-    assert fresh["payment"] == {"paid": False, "paid_cents": 0, "refunded_cents": 0}
+    assert fresh["payment"] == {"paid": False, "paid_cents": 0, "refunded_cents": 0, "plan": None}
     assert fresh["drafts_waiting"] == 0 and fresh["appointments"] == [] and fresh["questions"] == {"open": 0, "answered": 0}
 
 

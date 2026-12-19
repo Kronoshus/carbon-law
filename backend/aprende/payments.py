@@ -3,7 +3,13 @@
 Stripe: the client pays on Stripe's Checkout page; the signed webhook, or the client's return (the server asks Stripe),
 records the payment. LawPay: the client types the card into LawPay's hosted fields on the Pago screen, the browser gets a
 one-time token, and /payments/confirm charges it here. Either way the card never reaches this server, the amount is the
-server's own quote, and `_accept` is the one place a payment is recorded."""
+server's own quote, and `_accept` is the one place a payment is recorded.
+
+The payment plan (Stripe only): 4 payments, one every 3 months. Checkout runs in subscription mode for the first payment;
+once it is paid, a subscription schedule ends the subscription after the 4th charge (docs.stripe.com/billing/subscriptions/
+subscription-schedules/use-cases, "Installment plans"). The journey counts as paid after the first payment; the others
+arrive as invoice.paid / invoice.payment_failed webhooks. A failed payment alerts staff and the client and stops nothing."""
+import datetime
 import hashlib
 import hmac
 import json
@@ -11,7 +17,9 @@ import logging
 import os
 import time
 import uuid
+from typing import Literal
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
@@ -20,7 +28,7 @@ from pydantic import BaseModel
 
 import app as backend_app
 import db
-from aprende import analytics, auth, journey, jobs, lawpay, legacy, pricing
+from aprende import analytics, auth, clock, journey, jobs, lawpay, legacy, offices, pricing, push
 from aprende.notify import notify_staff
 
 router = APIRouter()
@@ -67,6 +75,10 @@ def _refuse(status, error, **extra):
     return JSONResponse(status_code=status, content={"error": error, **extra})
 
 
+PLAN_STRIPE_NOTE = ("Plan de 4 pagos, uno cada 3 meses: Stripe cobra solo esos 4 pagos y el plan termina solo. / "
+                    "4-payment plan, one payment every 3 months: Stripe charges only those 4 payments, then the plan ends by itself.")
+
+
 class StripeClient:
     def __init__(self, secret_key=None):
         self.secret_key = secret_key if secret_key is not None else os.environ.get("STRIPE_SECRET_KEY", "")
@@ -95,10 +107,63 @@ class StripeClient:
         j = self._call("POST", "/v1/checkout/sessions", data, idempotency_key)
         return {"id": j["id"], "url": j["url"]}
 
+    def create_plan_checkout_session(self, *, first_cents, currency, description, metadata, success_url, cancel_url, idempotency_key):
+        """The payment plan's Checkout: a subscription whose price repeats every PLAN_MONTHS months until
+        schedule_installments ends it."""
+        data = {
+            "mode": "subscription",
+            "success_url": success_url,
+            "cancel_url": cancel_url,
+            "line_items[0][price_data][currency]": currency,
+            "line_items[0][price_data][product_data][name]": description or "Memento Mori",
+            "line_items[0][price_data][unit_amount]": int(first_cents),
+            "line_items[0][price_data][recurring][interval]": "month",
+            "line_items[0][price_data][recurring][interval_count]": pricing.PLAN_MONTHS,
+            "line_items[0][quantity]": 1,
+            # Stripe's page says "until you cancel": this says the plan ends by itself (wording: attorney review, PP-6)
+            "custom_text[submit][message]": PLAN_STRIPE_NOTE,
+        }
+        for k, v in (metadata or {}).items():
+            data[f"metadata[{k}]"] = v
+            data[f"subscription_data[metadata][{k}]"] = v
+        j = self._call("POST", "/v1/checkout/sessions", data, idempotency_key)
+        return {"id": j["id"], "url": j["url"]}
+
+    def schedule_installments(self, subscription_id, amounts, idempotency_key):
+        """Attach a schedule to the plan's subscription: each run of equal amounts is one phase, and the subscription
+        cancels when the last phase ends, so Stripe charges exactly `amounts`. Safe to call again."""
+        sub = self._call("GET", f"/v1/subscriptions/{subscription_id}")
+        sched_id = sub.get("schedule")
+        sched = (self._call("GET", f"/v1/subscription_schedules/{sched_id}") if sched_id else
+                 self._call("POST", "/v1/subscription_schedules", {"from_subscription": subscription_id}, idempotency_key))
+        current = sched["phases"][0]
+        product = sub["items"]["data"][0]["price"]["product"]
+        runs = []
+        for a in amounts:
+            if runs and runs[-1][0] == a:
+                runs[-1][1] += 1
+            else:
+                runs.append([a, 1])
+        data = {"end_behavior": "cancel", "proration_behavior": "none", "phases[0][start_date]": current["start_date"]}
+        for i, (amount, count) in enumerate(runs):
+            p = f"phases[{i}]"
+            if i == 0:                                    # the price the client already paid at Checkout
+                data[f"{p}[items][0][price]"] = current["items"][0]["price"]
+            else:
+                data.update({f"{p}[items][0][price_data][currency]": "usd", f"{p}[items][0][price_data][product]": product,
+                             f"{p}[items][0][price_data][unit_amount]": int(amount),
+                             f"{p}[items][0][price_data][recurring][interval]": "month",
+                             f"{p}[items][0][price_data][recurring][interval_count]": pricing.PLAN_MONTHS})
+            data.update({f"{p}[items][0][quantity]": 1, f"{p}[duration][interval]": "month",
+                         f"{p}[duration][interval_count]": count * pricing.PLAN_MONTHS})
+        return self._call("POST", f"/v1/subscription_schedules/{sched['id']}", data)["id"]
+
     def retrieve_checkout_session(self, session_id):
         return self._call("GET", f"/v1/checkout/sessions/{session_id}")
 
     def refund(self, payment_intent, amount_cents, idempotency_key):
+        if payment_intent.startswith("in_"):              # a plan payment is recorded by its invoice
+            payment_intent = self._call("GET", f"/v1/invoice_payments?invoice={payment_intent}")["data"][0]["payment"]["payment_intent"]
         return self._call("POST", "/v1/refunds", {"payment_intent": payment_intent, "amount": int(amount_cents)}, idempotency_key)
 
 
@@ -154,8 +219,9 @@ def _app_url(return_to):
     return fallback
 
 
-def _accept(j, session_id, amount, *, by, charge_id=None):
-    """Record a payment the provider confirmed: once per session, only after both signatures, only for our amount."""
+def _accept(j, session_id, amount, *, by, charge_id=None, plan_id=None):
+    """Record a payment the provider confirmed: once per session, only after both signatures, only for our amount.
+    For the payment plan this is the first payment, and the journey counts as paid from it."""
     jid = j["id"]
     if not j["gates"]["may_pay"]:            # no payment before clearance, scope and both signatures (Bus. & Prof. Code 6148)
         notify_staff("Pago antes de la contrafirma", f"Expediente {jid}: {by} cobró sin carta firmada por ambos; revise y reembolse.")
@@ -166,9 +232,12 @@ def _accept(j, session_id, amount, *, by, charge_id=None):
         notify_staff("Pago con monto distinto", f"Expediente {jid}: {by} cobró {amount} centavos; revise antes de continuar.")
         return False
     # Providers retry, sometimes concurrently: the unique session id makes recording happen once.
-    new = db.execute("INSERT INTO payments (id, journey_id, session_id, amount_cents, paid_at, provider, charge_id) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING",
-                     (str(uuid.uuid4()), jid, session_id, int(amount), journey._now_iso(), by, charge_id))
+    new = db.execute("INSERT INTO payments (id, journey_id, session_id, amount_cents, paid_at, provider, charge_id, plan_id) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING",
+                     (str(uuid.uuid4()), jid, session_id, int(amount), journey._now_iso(), by, charge_id, plan_id))
+    # two checkouts paid (e.g. the plan in one tab, the full price in another): a person refunds one
+    if new and db.query("SELECT 1 FROM payments WHERE journey_id = ? AND COALESCE(plan_id, session_id) <> ?", (jid, session_id)):
+        notify_staff("Pago doble", f"Expediente {jid}: el cliente pagó dos veces ({by}); revise, reembolse uno y cancele el plan si hace falta.")
     if new:
         journey.apply(jid, "paid", {}, actor=by)
         jobs.enqueue("draft_documents", f"draft_documents:{jid}", {"journey_id": jid})
@@ -186,7 +255,10 @@ def get_quote(codes: str = Query(...), user: dict = Depends(auth.client_user)):
     if not code_list:
         raise HTTPException(422, "codes required")
     earned = _earned(j["id"])
-    return pricing.quote(pricing.load_settings("pricing") or {}, j["facts"], code_list, earned=earned)
+    q = pricing.quote(pricing.load_settings("pricing") or {}, j["facts"], code_list, earned=earned)
+    if provider() == "stripe" and q["total"] > 0 and "paid" not in j["facts"]:   # the plan: discounts first, then 4 payments
+        q["plan"] = pricing.plan(pricing.installments(q["total"]), _today())
+    return q
 
 
 @router.get("/payments/config")
@@ -196,6 +268,7 @@ def get_config(user: dict = Depends(auth.signed_in)):
 
 class CheckoutBody(BaseModel):
     return_to: str | None = None
+    plan: Literal["full", "quarterly"] = "full"
 
 
 @router.post("/payments/checkout")
@@ -214,6 +287,9 @@ def checkout(body: CheckoutBody | None = None, user: dict = Depends(auth.client_
     amount = _total(j)
     if amount <= 0:
         return _refuse(409, "nothing_to_pay")
+    plan = body is not None and body.plan == "quarterly"
+    if plan and provider() != "stripe":
+        return _refuse(409, "plan_unavailable")
     if provider() == "lawpay":
         sid = "lp_" + uuid.uuid4().hex
         db.execute("INSERT INTO checkout_sessions (id, journey_id, amount_cents, created_at, provider) VALUES (?, ?, ?, ?, ?)",
@@ -224,18 +300,27 @@ def checkout(body: CheckoutBody | None = None, user: dict = Depends(auth.client_
     base = _app_url(body.return_to if body else None)
     success_url = f"{base}#/pago/listo?session_id={{CHECKOUT_SESSION_ID}}"
     # Stripe rejects a reused key with other parameters, so the key covers everything we send.
-    idempotency_key = hashlib.sha256(f"{jid}|{amount}|{success_url}".encode()).hexdigest()
+    idempotency_key = hashlib.sha256(f"{jid}|{amount}|{success_url}{'|quarterly' if plan else ''}".encode()).hexdigest()
+    amounts = pricing.installments(amount) if plan else [amount]
     try:
-        session = stripe_client().create_checkout_session(
-            amount_cents=amount, currency="usd", description="Memento Mori", metadata={"journey_id": jid},
-            success_url=success_url, cancel_url=f"{base}#/pago", idempotency_key=idempotency_key)
+        if plan:
+            session = stripe_client().create_plan_checkout_session(
+                first_cents=amounts[0], currency="usd", description="Memento Mori", metadata={"journey_id": jid},
+                success_url=success_url, cancel_url=f"{base}#/pago", idempotency_key=idempotency_key)
+        else:
+            session = stripe_client().create_checkout_session(
+                amount_cents=amount, currency="usd", description="Memento Mori", metadata={"journey_id": jid},
+                success_url=success_url, cancel_url=f"{base}#/pago", idempotency_key=idempotency_key)
     except httpx.HTTPError as e:
         status = getattr(getattr(e, "response", None), "status_code", "sin respuesta")
         log.exception("stripe checkout failed (%s)", status)
         notify_staff("Stripe no abrió el pago", f"Expediente {jid}: Stripe respondió {status} al abrir el pago.")
         return _refuse(502, "provider")
     db.execute("INSERT INTO checkout_sessions (id, journey_id, amount_cents, created_at, provider) VALUES (?, ?, ?, ?, ?) "
-               "ON CONFLICT (id) DO NOTHING", (session["id"], jid, amount, journey._now_iso(), "stripe"))
+               "ON CONFLICT (id) DO NOTHING", (session["id"], jid, amounts[0], journey._now_iso(), "stripe"))
+    if plan:
+        db.execute("INSERT INTO payment_plans (session_id, journey_id, amounts_json, created_at) VALUES (?, ?, ?, ?) "
+                   "ON CONFLICT (session_id) DO NOTHING", (session["id"], jid, json.dumps(amounts), journey._now_iso()))
     analytics.record(jid, "checkout_started")
     return {"provider": "stripe", "url": session["url"], "session_id": session["id"], "mode": mode()}
 
@@ -293,14 +378,123 @@ async def webhook(request: Request):
         event = json.loads(raw.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
         return Response(status_code=400)
-    if event.get("type") != "checkout.session.completed":
-        return Response(status_code=200)
     obj = (event.get("data") or {}).get("object") or {}
-    jid = (obj.get("metadata") or {}).get("journey_id")
-    j = journey.get_journey(jid) if jid else None
-    if obj.get("payment_status") == "paid" and j is not None:
-        _accept(j, obj.get("id"), obj.get("amount_total"), by="stripe", charge_id=obj.get("payment_intent"))
+    if event.get("type") == "checkout.session.completed":
+        jid = (obj.get("metadata") or {}).get("journey_id")
+        j = journey.get_journey(jid) if jid else None
+        if obj.get("payment_status") == "paid" and j is not None:
+            _settle(j, obj)
+    elif event.get("type") in ("invoice.paid", "invoice.payment_failed"):
+        _installment(event["type"], obj)
     return Response(status_code=200)
+
+
+def _settle(j, s):
+    """A Checkout session Stripe says is paid. For the plan, that is the first payment, and the plan's end is set now."""
+    plan_id = s.get("id") if s.get("mode") == "subscription" and db.query(
+        "SELECT 1 FROM payment_plans WHERE session_id = ? AND journey_id = ?", (s.get("id"), j["id"])) else None
+    _accept(j, s.get("id"), s.get("amount_total"), by="stripe", charge_id=s.get("invoice") if plan_id else s.get("payment_intent"),
+            plan_id=plan_id)
+    if plan_id and s.get("subscription"):
+        db.execute("UPDATE payment_plans SET subscription_id = ?, started_on = ? WHERE session_id = ? AND subscription_id IS NULL",
+                   (s["subscription"], _today().isoformat(), plan_id))
+        _schedule(plan_id)
+
+
+def _today():
+    return clock.now().astimezone(ZoneInfo("America/Los_Angeles")).date()
+
+
+def _schedule(plan_id):
+    """Tell Stripe to stop after the 4th payment. One caller at a time; a failure is retried on Stripe's next event for
+    this plan, and staff are told, because until then the subscription would keep charging."""
+    stale = (clock.now() - datetime.timedelta(minutes=5)).replace(tzinfo=None).isoformat()
+    if not db.execute("UPDATE payment_plans SET scheduling_at = ? WHERE session_id = ? AND subscription_id IS NOT NULL "
+                      "AND schedule_id IS NULL AND (scheduling_at IS NULL OR scheduling_at < ?)", (clock.now_iso(), plan_id, stale)):
+        return
+    sub, amounts, jid = db.query("SELECT subscription_id, amounts_json, journey_id FROM payment_plans WHERE session_id = ?", (plan_id,))[0]
+    try:
+        sched = stripe_client().schedule_installments(sub, json.loads(amounts), idempotency_key=f"schedule:{sub}")
+    except httpx.HTTPError as e:
+        status = getattr(getattr(e, "response", None), "status_code", "sin respuesta")
+        log.exception("stripe schedule for %s failed (%s)", sub, status)
+        db.execute("UPDATE payment_plans SET scheduling_at = NULL WHERE session_id = ?", (plan_id,))
+        notify_staff("Plan de pagos sin fecha de fin", f"Expediente {jid}: Stripe ({status}) no fijó el fin del plan de 4 pagos "
+                     f"(suscripción {sub}). Se intenta otra vez con el próximo aviso de Stripe; si no, cancele la suscripción en Stripe "
+                     "después del 4.º pago.")
+        return
+    db.execute("UPDATE payment_plans SET schedule_id = ?, scheduling_at = NULL WHERE session_id = ?", (sched, plan_id))
+
+
+def _dollars(cents):
+    return f"${cents // 100:,}" if cents % 100 == 0 else f"${cents / 100:,.2f}"
+
+
+# Wording needs attorney approval (docs/aprende-decisions.md, PP-6).
+LATE = {
+    "es": "No pudimos cobrar su pago {n} de {count} ({amount}). Llame a la oficina para resolverlo: {phone}.",
+    "en": "We could not collect your payment {n} of {count} ({amount}). Please call the office to sort it out: {phone}.",
+}
+
+
+def _tell_client_late(jid, n, count, amount):
+    body = {lang: text.format(n=n, count=count, amount=_dollars(amount), phone=offices.PHONE) for lang, text in LATE.items()}
+    j = journey.get_journey(jid)
+    email = next((u.get("email") for u in backend_app.users.values() if j and u.get("id") == j["user_id"]), None)
+    if email:
+        backend_app.send_email(email, "Su plan de pagos / Your payment plan", body["es"] + "\n\n" + body["en"] + "\nCarbon Law Group")
+    push.send(jid, {lang: {"title": "Carbon Law Group", "body": body[lang]} for lang in body}, "#/pago")
+
+
+def _installment(kind, inv):
+    """The plan's 2nd to 4th payments (the first is the Checkout session's). Paid: recorded. Failed: staff and the client
+    are told once per invoice; the work goes on, and a person decides what to do. Stripe retries the charge."""
+    if inv.get("billing_reason") == "subscription_create":
+        return
+    sub = ((inv.get("parent") or {}).get("subscription_details") or {}).get("subscription") or inv.get("subscription")
+    row = db.query("SELECT session_id, journey_id, amounts_json, failed_invoice FROM payment_plans WHERE subscription_id = ?", (sub,)) if sub else []
+    if not row:
+        jid = (((inv.get("parent") or {}).get("subscription_details") or {}).get("metadata") or {}).get("journey_id")
+        if jid:
+            notify_staff("Plan de pagos desconocido", f"Expediente {jid}: Stripe avisó {kind} de la suscripción {sub}, que la aplicación no tiene; revise en Stripe.")
+        return
+    plan_id, jid, amounts, failed = row[0]
+    amounts = json.loads(amounts)
+    n = db.query("SELECT COUNT(*) FROM payments WHERE plan_id = ?", (plan_id,))[0][0] + 1
+    if kind == "invoice.paid":
+        amount = int(inv.get("amount_paid") or 0)
+        if db.execute("INSERT INTO payments (id, journey_id, session_id, amount_cents, paid_at, provider, charge_id, plan_id) "
+                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (session_id) DO NOTHING",
+                      (str(uuid.uuid4()), jid, inv["id"], amount, journey._now_iso(), "stripe", inv["id"], plan_id)):
+            if n > len(amounts) or amount != amounts[n - 1]:
+                notify_staff("Pago del plan con monto distinto", f"Expediente {jid}: Stripe cobró el pago {n} del plan por {amount} centavos; revise.")
+            if failed:
+                notify_staff("Pago del plan cobrado", f"Expediente {jid}: el pago {n} de {len(amounts)} se cobró después de un fallo.")
+            db.execute("UPDATE payment_plans SET status = ?, failed_invoice = NULL WHERE session_id = ?",
+                       ("completed" if n >= len(amounts) else "active", plan_id))
+    elif db.execute("UPDATE payment_plans SET status = 'late', failed_invoice = ? WHERE session_id = ? "
+                    "AND (failed_invoice IS NULL OR failed_invoice <> ?)", (inv["id"], plan_id, inv["id"])):
+        amount = int(inv.get("amount_due") or 0)
+        notify_staff("Pago del plan no cobrado", f"Expediente {jid}: Stripe no cobró el pago {n} de {len(amounts)} ({_dollars(amount)}). "
+                     "El trabajo no se detiene solo: una persona decide qué hacer. Stripe reintentará el cobro.")
+        _tell_client_late(jid, n, len(amounts), amount)
+    _schedule(plan_id)
+
+
+def plan_view(jid):
+    """The journey's plan, for the client's Pago screen and the staff list: each payment with its date, how many are paid."""
+    row = db.query("SELECT session_id, amounts_json, started_on, status FROM payment_plans WHERE journey_id = ? "
+                   "AND subscription_id IS NOT NULL ORDER BY created_at DESC LIMIT 1", (jid,))
+    if not row:
+        return None
+    plan_id, amounts, started, status = row[0]
+    paid = db.query("SELECT COUNT(*) FROM payments WHERE plan_id = ?", (plan_id,))[0][0]
+    return {"payments": pricing.plan(json.loads(amounts), datetime.date.fromisoformat(started)), "paid": paid, "status": status}
+
+
+@router.get("/payments/plan")
+def get_plan(user: dict = Depends(auth.client_user)):
+    return {"plan": plan_view(journey.get_or_create_for_user(user["id"])["id"])}
 
 
 @router.post("/payments/webhook/lawpay")
@@ -338,7 +532,7 @@ def return_payment(session_id: str = Query(...), user: dict = Depends(auth.clien
             log.exception("stripe session %s could not be read", session_id)
             s = {}
         if s.get("payment_status") == "paid" and (s.get("metadata") or {}).get("journey_id") == j["id"]:
-            _accept(j, session_id, s.get("amount_total"), by="stripe", charge_id=s.get("payment_intent"))
+            _settle(j, s)
         j = journey.get_journey(j["id"])
     return {"paid": "paid" in (j.get("facts") or {})}
 

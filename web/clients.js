@@ -48,6 +48,14 @@ function say(text) {
   if (msg) msg.textContent = text;
 }
 
+/** Paid in full, or the payment plan (4 payments, one every 3 months): how many are paid, and a payment Stripe could not collect. */
+function paymentLabel(p) {
+  if (!p.paid) return "Not paid";
+  if (!p.plan) return "Paid";
+  const n = p.plan.payments.length;
+  return "Plan: " + p.plan.paid + " of " + n + " paid" + (p.plan.status === "late" ? " (payment " + (p.plan.paid + 1) + " failed: call the client)" : "");
+}
+
 async function loadClients() {
   const rows = document.getElementById("clientesRows");
   if (!rows) return;
@@ -76,7 +84,7 @@ async function loadClients() {
       el("td", { textContent: late, className: late ? "late" : "" }),
       el("td", { textContent: CONFLICT_LABELS[r.conflict] || r.conflict }),
       el("td", { textContent: r.datos.done + " of " + r.datos.total }),
-      el("td", { textContent: r.payment.paid ? "Paid" : "Not paid" }),
+      el("td", { textContent: paymentLabel(r.payment), className: r.payment.plan && r.payment.plan.status === "late" ? "late" : "" }),
       el("td", { textContent: String(r.drafts_waiting) }),
       el("td", null, ...(r.appointments || []).map((a) => el("div", { textContent: (KIND_LABELS[a.kind] || a.kind) + ": " + LA_TIME.format(new Date(a.start_utc)) }))),
       el("td", { textContent: r.questions.open + " open, " + r.questions.answered + " answered" }),

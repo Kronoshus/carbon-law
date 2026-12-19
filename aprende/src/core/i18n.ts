@@ -36,14 +36,21 @@ export function getLocale(l: Lang = lang.value): string {
   return l === 'es' ? 'es-US' : 'en-US';
 }
 
+/** Whole dollars, or with the cents when there are any (a plan's last payment can have cents). */
 export function formatMoney(cents: number): string {
   const n = Number(cents) / 100;
+  const digits = Number(cents) % 100 ? 2 : 0;
   return new Intl.NumberFormat(getLocale(), {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0,
+    maximumFractionDigits: digits,
+    minimumFractionDigits: digits,
   }).format(n);
+}
+
+/** A calendar day sent by the server as YYYY-MM-DD, e.g. «19 de marzo de 2027» / "March 19, 2027". */
+export function formatDay(day: string): string {
+  return formatDate(new Date(`${day}T12:00:00Z`), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 export function formatDate(date: Date | string | number, opts?: Intl.DateTimeFormatOptions): string {

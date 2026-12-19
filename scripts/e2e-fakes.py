@@ -12,6 +12,9 @@
                              checkout.session.completed webhook to the backend, then goes to the session's success_url.
 - GET  /v1/checkout/sessions/<id>  the session, paid once its test page was submitted (the app's return asks Stripe).
 - POST /webhook              sends that signed webhook for {journey_id, amount_total, session_id} (a test calling it early).
+- The payment plan: a session with mode=subscription gets a subscription (sub_e2e_<n>); GET /v1/subscriptions/<id>,
+  POST /v1/subscription_schedules and POST /v1/subscription_schedules/<id> answer like Stripe; GET /schedules lists what
+  the backend asked for. POST /invoice {session_id, type, n, amount} sends a signed invoice.paid / invoice.payment_failed.
 - POST /v1/charges           LawPay (8am) charge of a one-time token: AUTHORIZED, or card_declined for the token "tok_declined".
 - GET  /v1/transactions/<id> the LawPay charge; POST /v1/charges/<id>/refund a LawPay refund.
 Nothing here reaches the network."""
@@ -34,7 +37,7 @@ from carbon_intake import DOCS, WORDS  # noqa: E402
 PORT = int(os.environ.get("E2E_FAKE_PORT", "8291"))
 BACKEND = f"http://127.0.0.1:{os.environ.get('E2E_API_PORT', '8011')}"
 SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "whsec_e2e")
-CALLS, SESSIONS, CHARGES = [], {}, {}
+CALLS, SESSIONS, CHARGES, SCHEDULES = [], {}, {}, []
 
 
 def draft(system):
@@ -77,8 +80,8 @@ def intake(system, messages):
     return question
 
 
-def signed_webhook(obj):
-    raw = json.dumps({"type": "checkout.session.completed", "data": {"object": obj}}).encode()
+def signed_webhook(obj, type_="checkout.session.completed"):
+    raw = json.dumps({"type": type_, "data": {"object": obj}}).encode()
     t = str(int(time.time()))                       # Stripe signs with the real time: the backend's tolerance is real time too
     sig = hmac.new(SECRET.encode(), (t + ".").encode() + raw, hashlib.sha256).hexdigest()
     req = urllib.request.Request(f"{BACKEND}/payments/webhook", data=raw, method="POST",
@@ -88,6 +91,13 @@ def signed_webhook(obj):
             return r.status
     except urllib.error.HTTPError as e:              # like Stripe: a refused webhook never stops the client's redirect
         return e.code
+
+
+def session_object(s, payment_status):
+    plan = s.get("mode") == "subscription"
+    return {"id": s["id"], "mode": s.get("mode", "payment"), "payment_status": payment_status, "amount_total": s["amount_total"],
+            "payment_intent": None if plan else "pi_" + s["id"], "subscription": s.get("subscription"),
+            "invoice": "in_" + s["id"] if plan else None, "metadata": {"journey_id": s["journey_id"]}}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -116,8 +126,13 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/v1/checkout/sessions/([\w-]+)", self.path)
         if m and m.group(1) in SESSIONS:
             s = SESSIONS[m.group(1)]
-            return self._send(200, {"id": s["id"], "payment_status": "paid" if s.get("paid") else "unpaid", "amount_total": s["amount_total"],
-                                    "payment_intent": "pi_" + s["id"], "metadata": {"journey_id": s["journey_id"]}})
+            return self._send(200, session_object(s, "paid" if s.get("paid") else "unpaid"))
+        m = re.fullmatch(r"/v1/subscriptions/([\w-]+)", self.path)
+        if m:
+            return self._send(200, {"id": m.group(1), "schedule": next((x["id"] for x in SCHEDULES if x["subscription"] == m.group(1)), None),
+                                    "items": {"data": [{"price": {"id": "price_" + m.group(1), "product": "prod_e2e"}}]}})
+        if self.path == "/schedules":
+            return self._send(200, SCHEDULES)
         m = re.fullmatch(r"/v1/transactions/([\w-]+)", self.path)
         if m and m.group(1) in CHARGES:
             return self._send(200, CHARGES[m.group(1)])
@@ -153,14 +168,15 @@ class Handler(BaseHTTPRequestHandler):
             form = dict(urllib.parse.parse_qsl(raw.decode()))
             sid = f"cs_test_e2e_{len(SESSIONS) + 1}"
             SESSIONS[sid] = {"id": sid, "amount_total": int(form["line_items[0][price_data][unit_amount]"]),
-                             "journey_id": form["metadata[journey_id]"], "success_url": form["success_url"]}
+                             "journey_id": form["metadata[journey_id]"], "success_url": form["success_url"], "mode": form.get("mode", "payment")}
+            if SESSIONS[sid]["mode"] == "subscription":
+                SESSIONS[sid]["subscription"] = f"sub_e2e_{len(SESSIONS)}"
             return self._send(200, {"id": sid, "url": f"http://127.0.0.1:{PORT}/pay/{sid}"})
         m = re.fullmatch(r"/pay/([\w-]+)", self.path)
         if m and m.group(1) in SESSIONS:
             s = SESSIONS[m.group(1)]
             s["paid"] = True
-            signed_webhook({"id": s["id"], "payment_status": "paid", "amount_total": s["amount_total"],
-                            "metadata": {"journey_id": s["journey_id"]}})
+            signed_webhook(session_object(s, "paid"))
             return self._send(303, headers=[("Location", s["success_url"].replace("{CHECKOUT_SESSION_ID}", s["id"]))])
         if self.path == "/v1/charges":
             b = json.loads(raw)
@@ -173,6 +189,23 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/v1/charges/([\w-]+)/refund", self.path)
         if m and m.group(1) in CHARGES:
             return self._send(200, {"id": f"rf_e2e_{m.group(1)}", "type": "REFUND", "status": "AUTHORIZED", "amount": int(json.loads(raw)["amount"])})
+        if self.path == "/v1/subscription_schedules":
+            form = dict(urllib.parse.parse_qsl(raw.decode()))
+            sub = form["from_subscription"]
+            SCHEDULES.append({"id": f"sub_sched_{sub}", "subscription": sub, "update": None})
+            return self._send(200, {"id": f"sub_sched_{sub}", "phases": [{"start_date": int(time.time()), "items": [{"price": "price_" + sub}]}]})
+        m = re.fullmatch(r"/v1/subscription_schedules/([\w-]+)", self.path)
+        if m:
+            sched = next(x for x in SCHEDULES if x["id"] == m.group(1))
+            sched["update"] = dict(urllib.parse.parse_qsl(raw.decode()))
+            return self._send(200, {"id": sched["id"]})
+        if self.path == "/invoice":
+            b = json.loads(raw)
+            sub = SESSIONS[b["session_id"]]["subscription"]
+            status = signed_webhook({"id": f"in_{sub}_{b['n']}", "billing_reason": "subscription_cycle", "amount_paid": b["amount"],
+                                     "amount_due": b["amount"], "parent": {"type": "subscription_details",
+                                     "subscription_details": {"subscription": sub, "metadata": {}}}}, b["type"])
+            return self._send(200, {"status": status})
         if self.path == "/webhook":
             b = json.loads(raw)
             status = signed_webhook({"id": b["session_id"], "payment_status": "paid", "amount_total": b["amount_total"],

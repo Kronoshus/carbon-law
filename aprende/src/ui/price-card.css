@@ -14,3 +14,6 @@
 /* a placeholder price is marked in words, sentence case: "ejemplo" */
 .example { justify-self: start; font: var(--w-semibold) var(--step--1)/1.2 var(--font-body); color: var(--wrong-deep);
            border: 1.5px dashed var(--wrong-deep); border-radius: var(--pill); padding: var(--s1) var(--s2); }
+/* the payment plan under the price: 4 payments with their dates */
+.price-plan { display: grid; gap: var(--s1); }
+.plan-payments { margin: 0; padding-inline-start: 1.4em; display: grid; gap: var(--s1); }
