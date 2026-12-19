@@ -51,9 +51,14 @@ def put_datos(question_id: str, body: Answer, j: dict = Depends(auth.client_jour
     closed = _closed(j, writing=True)
     if closed:
         return closed
+    return save_answer(j, question_id, body, "client")
+
+
+def save_answer(j, question_id, body, actor):
+    """One answer or skip, by the client here or by staff on the no-AI path (routes_staff.py)."""
     if question_id not in datos.BY_ID:
         raise HTTPException(404, "unknown question")
     if not body.skipped and not (body.answer or "").strip():
         raise HTTPException(422, "answer or skipped required")
-    datos.save(j, question_id, answer=None if body.skipped else body.answer.strip())
+    datos.save(j, question_id, answer=None if body.skipped else body.answer.strip(), actor=actor)
     return {"ok": True}

@@ -133,13 +133,15 @@ def test_the_next_step_follows_the_journey_from_sign_up_to_the_end():
     assert step(jid) == ("done", "/firmados")
 
 
-def test_a_client_who_said_no_is_guided_through_the_lessons_only():
+def test_a_client_who_said_no_is_pointed_to_a_person_and_then_waits_for_the_office():
     h, jid = client(reminder=None)
     event(h, "ai_disclosed")
     event(h, "consent", {"answer": "no"})
-    assert step(jid) == ("lesson", "/leccion/lw")
+    assert step(jid) == ("refused", "/inicio/no-acepto")               # nothing collected (D-007); a person at the office can help
     complete(jid, "lw", "will")
-    assert step(jid) == ("refused", "/inicio/no-acepto")               # nothing collected (D-007); she may change her mind
+    assert step(jid) == ("refused", "/inicio/no-acepto")
+    journey.apply(jid, "office_intake", {}, actor="staff@example.com")  # the no-AI path: staff do the intake
+    assert step(jid) == ("wait", "/plan")
 
 
 def test_the_card_says_where_she_is_and_flags_a_step_past_its_day():

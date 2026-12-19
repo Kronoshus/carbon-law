@@ -56,6 +56,10 @@ class AiNotConfigured(RuntimeError):
     pass
 
 
+class AiDeclined(RuntimeError):
+    """The client said no to AI (the no-AI path): a template with {{ai: ...}} passages cannot be used for them."""
+
+
 def kind_for(code, codes):
     """The template a journey document code uses: a will is a pour-over will when the client also has a trust."""
     return "pourover" if code == "will" and "trust" in codes else code
@@ -396,6 +400,9 @@ def request(jid, code, actor):
     tpl = current(kind)
     raw = template_bytes(tpl["id"]) if tpl else starter(kind)
     if any(k == "ai" for k, _, _ in placeholders(raw)):
+        if journey.office(j["facts"]):
+            raise AiDeclined("This client said no to AI: this template has AI passages. Fill it by hand and upload the "
+                             "draft, or use a template without {{ai: ...}} passages.")
         model_client()                                                       # AiNotConfigured, before anything queues
     gid = str(uuid.uuid4())
     db.execute("INSERT INTO doc_generations (id, journey_id, kind, template_id, template_version, status, requested_by, created_at) "

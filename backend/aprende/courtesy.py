@@ -229,8 +229,13 @@ def client_lang(j):
 
 
 def request(jid, document_ids):
-    """After the attorney approves English documents: a courtesy copy of each for a Spanish-speaking client."""
-    if client_lang(journey.get_journey(jid)) != "es":
+    """After the attorney approves English documents: a courtesy copy of each for a Spanish-speaking client. A client who
+    said no to AI (the no-AI path) gets none: the translation is the AI's, so it is skipped and the skip is audited."""
+    j = journey.get_journey(jid)
+    if client_lang(j) != "es":
+        return
+    if journey.office(j["facts"]):
+        backend_app.log_audit("system", "skip", "courtesy_copy", jid, "the client said no to AI: no courtesy translation")
         return
     for did in document_ids:
         queue(did, jid)
@@ -264,6 +269,9 @@ def handle(job):
         _fail(did, asked, "The English document is no longer the approved version.")
         return
     j = journey.get_journey(c["journey_id"])
+    if journey.office(j["facts"]):
+        _fail(did, asked, "The client said no to AI: no courtesy translation.")
+        return
     answers = [q["answer"] for q in datos.get_datos(j, "en")["questions"] if q["status"] == "answered" and q["answer"]]
     try:
         raw, content, units, flags, record = translate(base64.b64decode(d["docx_b64"]), answers, model_client())

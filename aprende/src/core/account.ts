@@ -22,7 +22,7 @@ export async function landingRoute(): Promise<string> {
     const j = await res.json();
     const facts = j.facts || {};
     if (!facts.ai_disclosed) return '/inicio/ia';
-    if (facts.consent_answer === 'no') return '/inicio/no-acepto';
+    if (facts.consent_answer === 'no') return facts.office_intake ? '/aprender' : '/inicio/no-acepto';   // the no-AI path: staff do the intake
     if (!facts.consent) return '/inicio/consentimiento';
     if (!facts.names_submitted) return '/inicio/nombres';
     if (j.conflict !== 'clear') return '/inicio/espera';
