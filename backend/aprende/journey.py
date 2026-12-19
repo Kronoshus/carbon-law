@@ -13,6 +13,7 @@ SERVER_EVENTS = {
     "client_confirmed", "changes_requested", "signing_booked", "final_lesson_completed",
     "funding_done",
     "scope_reopened",
+    "office_intake",
     "lesson_completed:will", "lesson_completed:trust", "lesson_completed:ahcd", "lesson_completed:poa",
 }
 ALL_EVENTS = CLIENT_EVENTS | SERVER_EVENTS
@@ -51,6 +52,35 @@ def _scope_currently_approved(facts):
     """The attorney's latest scope decision stands: approved, unless the client changed documents since (spec 6.2)."""
     return facts.get("scope_current", "scope_approved" in facts)
 
+
+def office(facts):
+    """The no-AI path (Kevin, 2026-12-18): the client said no to AI and recording, and staff do the intake with them by
+    phone or in person. Staff enter the names, the answers and the documents; nothing goes to a model."""
+    return (facts or {}).get("consent_answer") == "no" and "office_intake" in (facts or {})
+
+
+def check_payload(etype, payload):
+    """The client event's payload, validated and cleaned (the client's and the staff's routes share it); ValueError says why."""
+    if etype == "consent":
+        if not isinstance(payload, dict) or payload.get("answer") not in ("yes", "no"):
+            raise ValueError("answer must be yes or no")
+        return {"answer": payload["answer"]}
+    if etype == "names_submitted":
+        names = payload.get("names") if isinstance(payload, dict) else None
+        if not isinstance(names, list) or len(names) == 0 or len(names) > 20:
+            raise ValueError("invalid names")
+        for n in names:
+            if not isinstance(n, str) or len(n) == 0 or len(n) > 120:
+                raise ValueError("invalid name")
+    if etype in ("documents_tentative", "documents_confirmed"):
+        codes = payload.get("codes") if isinstance(payload, dict) else None
+        if not isinstance(codes, list) or len(codes) == 0 or any(c not in DOC_CODES for c in codes):
+            raise ValueError("invalid codes")
+        if len(set(codes)) != len(codes):
+            raise ValueError("duplicate codes")
+    return payload
+
+
 def gates(facts):
     facts = facts or {}
     conflict = conflict_status(facts)
@@ -71,9 +101,9 @@ def gates(facts):
     may_consent = ai
     may_name = consent_yes
     base_open = consent_yes and names and conflict_clear
-    may_collect_details = base_open
+    may_collect_details = base_open                               # the client's own data entry and the AI: consent yes only
     may_chat = base_open
-    may_sign_engagement = base_open and firm_cleared and scope
+    may_sign_engagement = (consent_yes or office(facts)) and names and conflict_clear and firm_cleared and scope
     may_pay = may_sign_engagement and engagement and countersigned
     may_see_documents = paid and drafts and attorney
     may_book_signing = may_see_documents and client_confirmed

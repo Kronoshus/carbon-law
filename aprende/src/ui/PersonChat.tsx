@@ -58,8 +58,13 @@ export function PersonChat({ aboveTabs }: { aboveTabs: boolean }) {
     } catch { /* offline: the next poll tries again */ }
   }
 
-  // a staff reply's push opens the app at #/…?chat=1
-  useEffect(() => { if (chatAsked()) setOpen(true); }, [route.value]);
+  // a staff reply's push, the declined-consent screen and the guide card open the chat with #/…?chat=1
+  useEffect(() => {
+    const asked = () => { if (chatAsked()) setOpen(true); };
+    asked();
+    window.addEventListener('hashchange', asked);
+    return () => window.removeEventListener('hashchange', asked);
+  }, []);
 
   useEffect(() => {
     if (open) dialog.current?.showModal(); else if (dialog.current?.open) dialog.current.close();
@@ -117,7 +122,7 @@ export function PersonChat({ aboveTabs }: { aboveTabs: boolean }) {
         h('div', { class: 'note' }, h('strong', null, t('persona.hours')), h('ul', null, hours.map((l) => h('li', { key: l }, l)))),
         h('p', { class: 'note' }, t('persona.call'), ' ', h('a', { href: officeTel }, OFFICE.phone)),
         thread && !thread.details_ok ? h('p', { class: 'person-chat-caution' }, t('persona.noDetails')) : null),
-      h('ol', { ref: log, class: 'person-chat-log', role: 'log', 'aria-live': 'polite', 'aria-label': t('persona.title') },
+      h('ol', { ref: log, class: 'person-chat-log', 'aria-live': 'polite', 'aria-label': t('persona.title') },
         thread && thread.messages.length === 0 ? h('li', { class: 'note' }, t('persona.empty')) : null,
         (thread?.messages ?? []).map((m) => h('li', { key: m.id, class: 'person-chat-msg ' + m.from },
           h('p', { class: 'person-chat-who' },

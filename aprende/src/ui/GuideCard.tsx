@@ -80,6 +80,8 @@ export function GuideCard() {
   const name = t(nameKey(host()));
   const title = guide.lesson ? guide.lesson[lang.value] ?? guide.lesson.es : '';
   const here = guide.route.split('?')[0] === r;
+  // declined AI: the way on is a person at the office, in the chat on this same screen
+  const href = guide.step === 'refused' ? `#${r}?chat=1` : '#' + guide.route;
   return (
     <section class="card guide" aria-label={t('guide.label', { name })}>
       <div class="guide-head">
@@ -90,7 +92,8 @@ export function GuideCard() {
         </button>
       </div>
       <p>{guide.say ?? t(text.body, { title })}</p>
-      {here ? null : <a class="btn" href={'#' + guide.route}>{t(text.cta)}</a>}
+      {here ? null : <a class="btn" href={href}>{t(text.cta)}</a>}
+      {guide.step === 'refused' ? <a class="guide-link" href="#/inicio/consentimiento">{t('guide.refused.change')}</a> : null}
       {guide.reminders || r === '/perfil' ? null : <a class="guide-link" href="#/perfil">{t('guide.reminders')}</a>}
     </section>
   );

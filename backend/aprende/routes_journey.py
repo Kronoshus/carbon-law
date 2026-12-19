@@ -30,24 +30,10 @@ def post_event(body: JourneyEventBody, user: dict = Depends(auth.client_user), j
         raise HTTPException(422, "unknown event type")
     if etype not in journey.CLIENT_EVENTS:
         raise HTTPException(403, "server-only event")
-    # validation
-    if etype == "consent":
-        if not isinstance(payload, dict) or payload.get("answer") not in ("yes", "no"):
-            raise HTTPException(422, "answer must be yes or no")
-        payload = {"answer": payload["answer"]}
-    if etype == "names_submitted":
-        names = payload.get("names") if isinstance(payload, dict) else None
-        if not isinstance(names, list) or len(names) == 0 or len(names) > 20:
-            raise HTTPException(422, "invalid names")
-        for n in names:
-            if not isinstance(n, str) or len(n) == 0 or len(n) > 120:
-                raise HTTPException(422, "invalid name")
-    if etype in ("documents_tentative", "documents_confirmed"):
-        codes = payload.get("codes") if isinstance(payload, dict) else None
-        if not isinstance(codes, list) or len(codes) == 0 or any(c not in journey.DOC_CODES for c in codes):
-            raise HTTPException(422, "invalid codes")
-        if len(set(codes)) != len(codes):
-            raise HTTPException(422, "duplicate codes")
+    try:
+        payload = journey.check_payload(etype, payload)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
     # gate check
     g = j["gates"]   # computed from the full internal facts, including the confidential conflict results
     required = journey.REQUIRED_GATE.get(etype, "may_disclose")

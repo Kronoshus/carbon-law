@@ -38,3 +38,17 @@ test('the guide card says the one next thing, goes there, follows her progress a
   await expect(page.getByRole('heading', { name: 'Mi plan' })).toBeVisible();
   await expect(card).toHaveCount(0);                                   // hidden for the day
 });
+
+test('after a no, the card points to a person at the office and opens the chat', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('button', { name: /Entendido/ }).click();
+  await page.getByRole('button', { name: 'No acepto', exact: true }).click();
+  await expect(page).toHaveURL(/#\/inicio\/no-acepto/);
+  await page.goto('/#/plan');
+  const card = page.locator('section.guide');
+  await expect(card).toContainText('sin inteligencia artificial');
+  await expect(card.getByRole('link', { name: 'Cambiar mi respuesta' })).toHaveAttribute('href', '#/inicio/consentimiento');
+  await card.getByRole('link', { name: 'Escribir a una persona de la oficina' }).click();
+  await expect(page.getByRole('dialog', { name: 'Hablar con una persona' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/plan\?chat=1/);
+});

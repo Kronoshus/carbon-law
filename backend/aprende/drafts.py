@@ -69,6 +69,10 @@ def draft(kind, codes, talk, strict):
 def handle(job):
     jid = job["payload"]["journey_id"]
     j = journey.get_journey(jid)
+    if journey.office(j["facts"]):                                # the client said no to AI: nothing goes to a model
+        notify_staff("Redactar a mano", f"Expediente {jid}: el cliente no aceptó la IA. El abogado redacta los documentos "
+                                        "a mano y sube cada borrador (.docx) en la ficha del cliente.")
+        return
     codes, talk, failed = j["documents"]["confirmed"], transcript(j), []
     for kind in codes:
         title = name(kind, codes)
