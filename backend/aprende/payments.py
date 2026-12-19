@@ -237,7 +237,7 @@ def checkout(body: CheckoutBody | None = None, user: dict = Depends(auth.client_
     db.execute("INSERT INTO checkout_sessions (id, journey_id, amount_cents, created_at, provider) VALUES (?, ?, ?, ?, ?) "
                "ON CONFLICT (id) DO NOTHING", (session["id"], jid, amount, journey._now_iso(), "stripe"))
     analytics.record(jid, "checkout_started")
-    return {"provider": "stripe", "url": session["url"], "mode": mode()}
+    return {"provider": "stripe", "url": session["url"], "session_id": session["id"], "mode": mode()}
 
 
 class ConfirmBody(BaseModel):

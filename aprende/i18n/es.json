@@ -298,6 +298,7 @@
   "pago.card.paying": "Procesando su pago…",
   "pago.slow": "Su pago todavía se está confirmando. Si ya pagó, no pague otra vez: le avisaremos cuando esté listo.",
   "pago.checkAgain": "Revisar otra vez",
+  "pago.tab.waiting": "Abrimos la página segura de Stripe en una pestaña nueva. Pague allí y regrese aquí: esta pantalla se actualiza sola.",
   "firmados.title": "Sus documentos firmados",
   "firmados.body": "Guarde los originales en un lugar seguro y diga a sus personas de confianza dónde están. Aquí tiene una copia de cada uno.",
   "firmados.download": "Descargar {name}",

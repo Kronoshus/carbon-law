@@ -298,6 +298,7 @@
   "pago.card.paying": "Processing your payment…",
   "pago.slow": "Your payment is still being confirmed. If you already paid, do not pay again: we will let you know when it is ready.",
   "pago.checkAgain": "Check again",
+  "pago.tab.waiting": "We opened Stripe's secure page in a new tab. Pay there and come back here: this screen updates by itself.",
   "firmados.title": "Your signed documents",
   "firmados.body": "Keep the originals somewhere safe and tell the people you trust where they are. Here is a copy of each one.",
   "firmados.download": "Download {name}",
