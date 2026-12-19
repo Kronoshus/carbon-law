@@ -24,9 +24,8 @@ export interface ClientApp {
   context: BrowserContext;
   go(hash: string): Promise<void>;
   token(): Promise<string>;
-  /** After Stripe: the web app lands back in the app. The side panel cannot (F3: Stripe returns to the web address), so
-   *  there the client reopens the panel herself. */
-  backFromStripe?(sessionUrl: string): Promise<void>;
+  /** The side panel opens Stripe in a new tab (decision EXT-PAY: Stripe returns to the web address, not to the panel). */
+  stripeInNewTab?: boolean;
 }
 
 // --- the API, from the test (not the browser) ---
@@ -389,14 +388,20 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
   await test.step(`Day ${plan.pay?.day ?? 5}: Ana pays in Stripe test mode; the signed webhook, not the browser, records the payment`, async () => {
     await page.getByRole('button', { name: 'Ir a pagar' }).click();
     await expect(page.getByText('Modo de prueba: no se cobra nada.')).toBeVisible();
+    const stripeTab = c.stripeInNewTab ? c.context.waitForEvent('page') : Promise.resolve(page);
     await page.getByRole('button', { name: 'Pagar con Stripe' }).click();
-    await expect(page.getByRole('heading', { name: 'Stripe: pago de prueba' })).toBeVisible();
-    // the address Stripe returns to, read as it loads: in the side panel's case the web app then sends a signed-out
-    // visitor on to #/bienvenida (F3), so page.url() a moment later is no longer the return address
-    const returned = page.waitForEvent('framenavigated', (f) => f === page.mainFrame() && /#\/pago\/listo\?session_id=/.test(f.url()));
-    await page.getByRole('button', { name: 'Pagar (prueba)' }).click();
+    const stripe = await stripeTab;
+    await expect(stripe.getByRole('heading', { name: 'Stripe: pago de prueba' })).toBeVisible();
+    if (stripe !== page) await expect(page.getByText('Abrimos la página segura de Stripe en una pestaña nueva.', { exact: false })).toBeVisible();
+    // the address Stripe returns to, read as it loads: in the new tab the web app then sends a signed-out visitor on to
+    // #/bienvenida, so its url() a moment later is no longer the return address
+    const returned = stripe.waitForEvent('framenavigated', (f) => f === stripe.mainFrame() && /#\/pago\/listo\?session_id=/.test(f.url()));
+    await stripe.getByRole('button', { name: 'Pagar (prueba)' }).click();
     const back = (await returned).url();
-    if (c.backFromStripe) await c.backFromStripe(back);
+    if (stripe !== page) {                                               // the panel stayed where it was and saw the payment itself
+      expect(back.startsWith(`http://127.0.0.1:${process.env.E2E_WEB_PORT || '5173'}/`)).toBe(true);
+      expect(new URL(page.url()).hash).toBe('#/pago');
+    }
     await expect(page.getByText('¡Pago recibido!', { exact: false })).toBeVisible();
     expect(dbCounts(jid).payments).toBe(1);
     await landsOnItsDay(c, 'pay', plan);
@@ -406,13 +411,14 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     const matter = (await journey(c)).matter_id;
     const attorneyId = (await call('GET', '/auth/me', await staff('attorney'))).body.id;
     expect((await asStaff('paralegal', 'PATCH', `/matters/${matter}`, { attorney_reviewer: attorneyId })).status).toBe(200);
-    await expect.poll(async () => ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as { journey_id: string }[])
-      .some((r) => r.journey_id === jid), { timeout: 60_000 }).toBe(true);
-    const row = ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as { journey_id: string; due: string; late: boolean;
-      documents: { name: string }[] }[]).find((r) => r.journey_id === jid)!;
-    expect(row.documents.map((d) => d.name).sort()).toEqual(['Pour-over will', 'Revocable living trust']);
-    expect(row.due).toBe(plan.attorney_review.due);
-    expect(row.late).toBe(false);
+    type QueueRow = { journey_id: string; due: string; late: boolean; documents: { name: string }[] };
+    const row = async () => ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as QueueRow[]).find((r) => r.journey_id === jid);
+    // the drafting job writes one document at a time and the queue lists her as soon as the first is written
+    await expect.poll(async () => (await row())?.documents.map((d) => d.name).sort(), { timeout: 60_000 })
+      .toEqual(['Pour-over will', 'Revocable living trust']);
+    const { due, late } = (await row())!;
+    expect(due).toBe(plan.attorney_review.due);
+    expect(late).toBe(false);
     for (let d = plan.pay.day + 1; d < plan.attorney_review.day; d++) {        // the days between payment and the review
       await moveTo(c, day(d));
       await c.go('/revisar');
