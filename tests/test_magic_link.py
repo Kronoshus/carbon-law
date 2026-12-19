@@ -181,6 +181,20 @@ def test_prefs_are_saved_to_the_account(mail):
     assert c.put("/auth/prefs", json={"theme": "sol"}).status_code == 401
 
 
+def test_a_returning_client_who_skips_the_look_and_language_keeps_her_saved_ones(mail):
+    addr = email()
+    ask(addr, lang="en", theme="vela")
+    verify(token_from(mail))
+    ask(addr, lang="es", theme="muertos", signin=True)                 # this device's defaults, not her choice
+    assert "Your sign-in code: " in mail[-1][2]                        # the email in her language too
+    me = enter(addr, code_from(mail)).json()["user"]
+    assert (me["lang"], me["theme"]) == ("en", "vela")
+    new = email()                                                      # no account yet: this device's choices
+    ask(new, lang="es", theme="huerto", signin=True)
+    me = enter(new, code_from(mail)).json()["user"]
+    assert (me["lang"], me["theme"]) == ("es", "huerto")
+
+
 # ---------------------------------------------------------------- the 6-digit code in the same email
 
 

@@ -46,7 +46,7 @@ export function Entrar() {
         {error ? <p id="signin-error" class="error" role="alert">{error}</p> : null}
         <button class="btn" type="submit" disabled={submitting}>{t('entrar.submit')}</button>
       </form>
-      <p class="note">{t('entrar.link')} <a href="#/bienvenida">{t('entrar.linkAction')}</a></p>
+      <p class="note">{t('entrar.link')} <a href="#/bienvenida?entrar=1">{t('entrar.linkAction')}</a></p>
     </main>
   );
 }

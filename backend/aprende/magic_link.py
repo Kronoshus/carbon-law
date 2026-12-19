@@ -58,6 +58,7 @@ class LinkRequest(BaseModel):
     adult: bool = False
     lang: str = "es"
     theme: str = "muertos"
+    signin: bool = False          # a returning client who skipped the look and language steps: the account's own win
 
 
 class LinkVerify(BaseModel):
@@ -141,17 +142,20 @@ def request_link(body: LinkRequest, request: Request, background: BackgroundTask
     by_ip = db.query("SELECT COUNT(*) FROM magic_links WHERE ip_hash = ? AND created_at >= ?", (ip_hash, since))[0][0]
     if by_email >= PER_EMAIL or by_ip >= PER_IP:
         raise HTTPException(429, "too_many_requests")
+    user = _find_user(email)
+    lang, theme = body.lang, body.theme
+    if body.signin and user is not None and user.get("role") == "client":
+        lang, theme = user.get("lang") or lang, user.get("theme") or theme
     token = secrets.token_urlsafe(32)
     code = f"{secrets.randbelow(1_000_000):06d}"
     db.execute("INSERT INTO magic_links (token_hash, email, ip_hash, lang, theme, created_at, expires_at, code_hash) "
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-               (_sha(token), email, ip_hash, body.lang, body.theme, _iso(now), _iso(now + TTL), backend_app.hash_pw(code)))
-    user = _find_user(email)
+               (_sha(token), email, ip_hash, lang, theme, _iso(now), _iso(now + TTL), backend_app.hash_pw(code)))
     if user is None or user.get("role") == "client":       # staff sign in with their password only; same answer
         link = f"{origin.rstrip('/')}/#/enlace?t={token}"
         if clock.ENABLED:
             last_links[email], last_codes[email] = link, code
-        background.add_task(_send, email, link, code, body.lang)  # after the answer: its timing says nothing about the email
+        background.add_task(_send, email, link, code, lang)  # after the answer: its timing says nothing about the email
     return {"ok": True}
 
 

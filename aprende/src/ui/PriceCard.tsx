@@ -7,7 +7,7 @@ import { Icon } from './Icons';
 import './price-card.css';
 
 type Discount = { event: string; amount: number };
-type Item = { code: 'will' | 'trust' | 'poa' | 'ahcd'; base: number; discounts: Discount[]; price: number; placeholder: boolean };
+type Item = { code: 'will' | 'trust' | 'poa' | 'ahcd'; base: number; discounts: Discount[]; steps: Discount[]; price: number; placeholder: boolean };
 
 const DOC_TITLE: Record<'will' | 'trust' | 'poa' | 'ahcd', I18nKey> = {
   will: 'doc.will',
@@ -15,6 +15,14 @@ const DOC_TITLE: Record<'will' | 'trust' | 'poa' | 'ahcd', I18nKey> = {
   poa: 'doc.poa',
   ahcd: 'doc.ahcd',
 };
+
+/** How to lower the price, with the amounts from the firm's pricing settings (each lesson, then «Sus datos»). */
+function howTo(steps: Discount[]): string {
+  const lesson = steps.find((s) => s.event.startsWith('lesson_completed:'));
+  const datos = steps.find((s) => s.event === 'intake_completed');
+  return [lesson ? t('price.howTo.lesson', { amount: formatMoney(lesson.amount) }) : '',
+          datos ? t('price.howTo.datos', { amount: formatMoney(datos.amount) }) : ''].filter(Boolean).join(' ');
+}
 
 export function PriceCard(props: { codes: string[] }) {
   const [items, setItems] = useState<Item[]>([]);
@@ -42,7 +50,8 @@ export function PriceCard(props: { codes: string[] }) {
     items.map((it) => {
       const totalDiscount = (it.discounts || []).reduce((a, d) => a + d.amount, 0);
       const earned = (it.discounts || []).length;
-      const seals = Array.from({ length: 5 }, (_, i) =>
+      const total = (it.steps || []).length;
+      const seals = Array.from({ length: total }, (_, i) =>
         h('span', { class: i < earned ? 'seal' : 'seal empty', key: i }, h(Icon, { name: i < earned ? 'sello' : 'sello-vacio' })));
       return h('div', { class: 'price-item', key: it.code },
         h('div', { class: 'row' },
@@ -51,8 +60,8 @@ export function PriceCard(props: { codes: string[] }) {
           earned ? h('s', null, formatMoney(it.base)) : null,
         ),
         h('div', { class: 'row between' },
-          h('div', { class: 'seals', role: 'img', 'aria-label': t('price.seals', { count: earned }) }, seals),
-          h('p', { class: 'small' }, earned ? t('price.sum', { base: formatMoney(it.base), discount: formatMoney(totalDiscount), count: earned }) : t('price.howTo')),
+          total ? h('div', { class: 'seals', role: 'img', 'aria-label': t('price.seals', { count: earned, total }) }, seals) : null,
+          h('p', { class: 'small' }, earned ? t('price.sum', { base: formatMoney(it.base), discount: formatMoney(totalDiscount), count: earned }) : howTo(it.steps || [])),
         ),
         it.placeholder ? h('span', { class: 'example' }, t('price.placeholder')) : null,
       );

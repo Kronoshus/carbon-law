@@ -165,6 +165,14 @@ def test_unit_quote_basic():
     assert q["items"][0]["discounts"][0]["event"] == "a"
 
 
+def test_unit_quote_lists_every_discount_step_with_its_amount():
+    # the price card's "each lesson takes {amount} off" reads these, so a new amount in the firm's settings shows there
+    settings = {"base": {"will": 300000}, "discounts": {"will": {"amount": 15000, "events": ["lesson_completed:will", "intake_completed"]}}}
+    item = pricing.quote(settings, {"intake_completed": "t"}, ["will"], earned={("will", "intake_completed"): 10000})["items"][0]
+    assert item["steps"] == [{"event": "lesson_completed:will", "amount": 15000}, {"event": "intake_completed", "amount": 10000}]
+    assert item["discounts"] == [{"event": "intake_completed", "amount": 10000}]
+
+
 def test_unit_earned_locked():
     settings = {"base": {"will": 300000}, "packages": {}, "discounts": {"will": {"amount": 20000, "events": ["a"], "floor": 250000}}, "placeholder_codes": []}
     facts = {"a": "t"}
