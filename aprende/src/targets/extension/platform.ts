@@ -11,6 +11,16 @@ export const extensionPlatform: Platform = {
   },
   async notify() { return; },
   openUrl(url) { chrome.tabs.create({ url }); },
+  openTab(url, changed) {
+    // without the "tabs" permission the events carry no address, only the tab id and its loading status
+    let tabId: number | undefined;
+    const updated = (id: number, info: chrome.tabs.TabChangeInfo) => { if (id === tabId && info.status === 'complete') changed(false); };
+    const removed = (id: number) => { if (id === tabId) changed(true); };
+    chrome.tabs.onUpdated.addListener(updated);
+    chrome.tabs.onRemoved.addListener(removed);
+    void chrome.tabs.create({ url }).then((tab) => { tabId = tab.id; });
+    return () => { chrome.tabs.onUpdated.removeListener(updated); chrome.tabs.onRemoved.removeListener(removed); };
+  },
   async scheduleReminder() {
     return;
   },

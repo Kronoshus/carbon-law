@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../core/i18n';
 import type { I18nKey } from '../../core/i18n-keys';
 import { apiFetch } from '../../core/api';
+import { platform } from '../../platform';
 import { OFFICE, officeTel } from '../../core/office';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
 import './datos.css';
@@ -50,6 +51,7 @@ export function Pago() {
   const [busy, setBusy] = useState(false);
   const [card, setCard] = useState<LawPaySession | null>(null);
   const [paid, setPaid] = useState(false);
+  const [tab, setTab] = useState<{ url: string; sid: string } | null>(null);
   const load = async () => {
     setProblem(null); setFailed(null);
     const get = async (path: string) => {
@@ -75,11 +77,14 @@ export function Pago() {
     if (p || !r) { setFailed(p ?? 'offline'); setBusy(false); return; }
     const body = await r.json();
     if (body.provider === 'lawpay') { setCard(body); setBusy(false); return; }
+    // the side panel cannot go to Stripe and back (Stripe returns to the web app's address): Stripe opens in a new tab
+    if (platform.openTab) { setTab({ url: body.url, sid: body.session_id }); setBusy(false); return; }
     location.assign(body.url);
   };
+  if (paid) return h(Paid, null);                       // a confirmed payment, even if reading the journey again fails
   if (problem) return h(LoadFailed, { title: 'pago.title', problem, retry: () => void load() });
   if (!state) return h('section', { class: 'screen datos-page' }, h('h1', null, t('pago.title')));
-  if (state.paid || paid) return h(Paid, null);
+  if (state.paid) return h(Paid, null);
   const lawpay = state.provider === 'lawpay';
   const body = !state.may
     ? [h('p', { key: 'l' }, t('pago.locked')), h('a', { key: 'a', class: 'btn', href: '#/acuerdo' }, t('pago.toAgreement'))]
@@ -88,7 +93,8 @@ export function Pago() {
       : [
           h('p', { key: 't', class: 'pay-total' }, t('pago.total', { total: money(state.total) })),
           h('p', { key: 'n' }, t(lawpay ? 'pago.note.lawpay' : 'pago.note')),
-          card ? h(CardForm, { key: 'c', session: card, onPaid: () => setPaid(true) }) : [
+          card ? h(CardForm, { key: 'c', session: card, onPaid: () => setPaid(true) })
+          : tab ? h(StripeTab, { key: 's', ...tab, onPaid: () => { setPaid(true); void load(); }, onClosed: () => setTab(null) }) : [
             failed ? h(PayFailed, { key: 'e', problem: failed, retry: () => void pay() }) : null,
             failed && NO_RETRY.has(failed) ? null
               : h('button', { key: 'b', class: 'btn', type: 'button', disabled: busy, onClick: () => void pay() }, t(lawpay ? 'pago.button.lawpay' : 'pago.button'))]];
@@ -171,6 +177,25 @@ function CardForm({ session, onPaid }: { session: LawPaySession; onPaid: () => v
     input('postal_code', 'pago.card.postal', { autocomplete: 'postal-code', inputmode: 'numeric', maxlength: '10' }),
     failed ? h(PayFailed, { problem: failed, retry: failed === 'fields' ? start : undefined }) : null,   // otherwise the pay button is the retry
     stop ? null : h('button', { class: 'btn', type: 'submit', disabled: busy }, t(busy ? 'pago.card.paying' : 'pago.card.submit', { total: money(session.amount_cents) })));
+}
+
+/** Stripe in its own tab (extension): the server is asked whether she paid every few seconds, as soon as the tab loads a
+ *  page (Stripe's return) and when it closes. Closed without a payment, the pay button comes back. */
+function StripeTab({ url, sid, onPaid, onClosed }: { url: string; sid: string; onPaid: () => void; onClosed: () => void }) {
+  useEffect(() => {
+    let done = false;
+    const check = async (closed: boolean) => {
+      const r = await apiFetch(`/payments/return?session_id=${encodeURIComponent(sid)}`).catch(() => null);
+      const isPaid = !!r?.ok && !!(await r.json().catch(() => ({}))).paid;
+      if (done || !(isPaid || closed)) return;
+      done = true;
+      if (isPaid) onPaid(); else onClosed();
+    };
+    const stop = platform.openTab!(url, (closed) => void check(closed));
+    const timer = window.setInterval(() => void check(false), 3000);
+    return () => { done = true; stop(); clearInterval(timer); };
+  }, []);
+  return h('p', { role: 'status' }, t('pago.tab.waiting'));
 }
 
 /** Back from Stripe: the server asks Stripe (and the webhook may already have recorded it). After a minute, a way out. */
