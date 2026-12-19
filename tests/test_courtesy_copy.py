@@ -133,6 +133,13 @@ def quiet(monkeypatch):
 
 # ---------------------------------------------------------------- (1) the client's own words, for the attorney only
 
+def test_linking_and_translating_wait_as_long_as_drafting():
+    """Both are long replies: on the live model they took about a minute and up to three (2026-12-18)."""
+    from ai.beam import BeamClient
+    assert {BeamClient()._timeout(p) for p in ("draft-will", "sources-draft-will", "courtesy-es")} == {900.0}
+    assert BeamClient()._timeout("learn") == 120.0
+
+
 def test_a_blanks_used_line_is_read_and_removed():
     assert sources.used_line("my sister Rosa\n[[USED: albacea, [nombre]]]") == ("my sister Rosa", ["albacea", "nombre"])
     assert sources.used_line("my sister Rosa\n[[used: none]]") == ("my sister Rosa", [])
