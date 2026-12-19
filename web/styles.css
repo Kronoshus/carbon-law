@@ -246,6 +246,8 @@ td button[data-history], #clientesRows .btn, #reviewQueueRows .btn { white-space
 .report-stages td { padding: 6px 14px 6px 0; font-size: 15px; }
 .report-stages td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .late-label { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--danger-tint); color: var(--danger); font-size: 13px; font-weight: 600; }
+.drafting-label { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--warning-tint); color: var(--warning); font-size: 13px; font-weight: 600; }
+.review-actions p.drafting-label { margin: 0; }
 
 /* Dialogs */
 dialog { margin: auto; border: 0; border-radius: var(--radius); box-shadow: var(--shadow-lg); color: var(--text); }

@@ -102,3 +102,26 @@ test('the named reviewer reads the Spanish beside the English and approves the c
   await expect(page.locator('#courtesyRows')).toContainText('Approved by p@example.com');
   expect(approvals).toEqual(['POST']);
 });
+
+test('while a draft is still being written the attorney cannot approve; with every draft ready she can', async ({ page }) => {
+  const user = { id: 'att', role: 'attorney', name: 'Pankaj Raval', email: 'a@example.com' };
+  await page.addInitScript((u) => { localStorage.setItem('carbon_token', 'tok'); localStorage.setItem('carbon_user', JSON.stringify(u)); }, user);
+  const will = { id: 'd1', name: 'Pour-over will', version: 1 };
+  const trust = { id: 'd2', name: 'Revocable living trust', version: 1 };
+  let row = { journey_id: 'j1', client_name: 'Ana Torres', due: '2026-12-09', late: false, note: null, drafts_expected: 2, drafts_ready: 1, documents: [will] };
+  await page.route('https://carbon-law.onrender.com/**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/auth/me', (r) => r.fulfill({ json: user }));
+  await page.route('**/staff/review-queue', (r) => r.fulfill({ json: [row] }));
+  await page.route('**/staff/drafts/d*', (r) => r.fulfill({ json: { ...(r.request().url().endsWith('d1') ? will : trust), content: '# DRAFT\n\nDone.' } }));
+  await page.goto(`${ADMIN}/admin.html#review`);
+  await expect(page.locator('#reviewQueueRows')).toContainText('Still drafting: 1 of 2 ready');
+  await page.getByRole('button', { name: 'Ana Torres' }).click();
+  const approve = page.getByRole('button', { name: 'Approve', exact: true });
+  await expect(page.locator('.review-actions')).toContainText('Still drafting: 1 of 2 ready');
+  await expect(approve).toBeDisabled();
+  row = { ...row, drafts_ready: 2, documents: [will, trust] };                 // the trust is written
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.locator('#reviewDetail h3')).toHaveText(['Pour-over will v1', 'Revocable living trust v1']);
+  await expect(page.getByText('Still drafting')).toHaveCount(0);
+  await expect(approve).toBeEnabled();
+});

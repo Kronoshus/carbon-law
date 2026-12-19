@@ -411,12 +411,13 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     const matter = (await journey(c)).matter_id;
     const attorneyId = (await call('GET', '/auth/me', await staff('attorney'))).body.id;
     expect((await asStaff('paralegal', 'PATCH', `/matters/${matter}`, { attorney_reviewer: attorneyId })).status).toBe(200);
-    type QueueRow = { journey_id: string; due: string; late: boolean; documents: { name: string }[] };
+    type QueueRow = { journey_id: string; due: string; late: boolean; drafts_expected: number; drafts_ready: number; documents: { name: string }[] };
     const row = async () => ((await asStaff('attorney', 'GET', '/staff/review-queue')).body as QueueRow[]).find((r) => r.journey_id === jid);
     // the drafting job writes one document at a time and the queue lists her as soon as the first is written
     await expect.poll(async () => (await row())?.documents.map((d) => d.name).sort(), { timeout: 60_000 })
       .toEqual(['Pour-over will', 'Revocable living trust']);
-    const { due, late } = (await row())!;
+    const { due, late, drafts_expected, drafts_ready } = (await row())!;
+    expect([drafts_ready, drafts_expected]).toEqual([2, 2]);                   // the attorney may approve only now
     expect(due).toBe(plan.attorney_review.due);
     expect(late).toBe(false);
     for (let d = plan.pay.day + 1; d < plan.attorney_review.day; d++) {        // the days between payment and the review
