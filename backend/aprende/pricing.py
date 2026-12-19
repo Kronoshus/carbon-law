@@ -12,11 +12,14 @@ def load_settings(key="pricing"):
 
 
 DOC_CODES = {"will", "trust", "poa", "ahcd"}
+DISCOUNTED = "will"     # the firm (Kevin, 2026-12-18): lesson and «Sus datos» discounts lower the will's price only
 
 
 def quote(settings, facts, codes, earned=None):
     """settings: the `pricing` setting; facts: the journey's facts; codes: document codes;
-    earned: {(document, event): cents} recorded when each discount was earned (it keeps that amount)."""
+    earned: {(document, event): cents} recorded when each discount was earned (it keeps that amount).
+    Only the will is discounted: a discount set for another document is ignored, and a package has its own price with
+    no discount (its items show their base prices)."""
     settings = settings or {}
     base = settings.get("base") or {}
     packages = settings.get("packages") or {}
@@ -36,7 +39,7 @@ def quote(settings, facts, codes, earned=None):
     for code in codes:
         base_price = int(base.get(code, 0) or 0)
 
-        cfg = discounts_cfg.get(code) or {}
+        cfg = (discounts_cfg.get(code) if code == DISCOUNTED and package is None else None) or {}
         amount = int(cfg.get("amount", 0) or 0)
         events = list(cfg.get("events") or [])
         floor = cfg.get("floor")

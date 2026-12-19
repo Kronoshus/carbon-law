@@ -16,7 +16,7 @@ const DOC_TITLE: Record<'will' | 'trust' | 'poa' | 'ahcd', I18nKey> = {
   ahcd: 'doc.ahcd',
 };
 
-/** How to lower the price, with the amounts from the firm's pricing settings (each lesson, then «Sus datos»). */
+/** How to lower the will's price (the only discounted document), with the amounts from the firm's pricing settings. */
 function howTo(steps: Discount[]): string {
   const lesson = steps.find((s) => s.event.startsWith('lesson_completed:'));
   const datos = steps.find((s) => s.event === 'intake_completed');
@@ -61,7 +61,8 @@ export function PriceCard(props: { codes: string[] }) {
         ),
         h('div', { class: 'row between' },
           total ? h('div', { class: 'seals', role: 'img', 'aria-label': t('price.seals', { count: earned, total }) }, seals) : null,
-          h('p', { class: 'small' }, earned ? t('price.sum', { base: formatMoney(it.base), discount: formatMoney(totalDiscount), count: earned }) : howTo(it.steps || [])),
+          h('p', { class: 'small' }, earned ? t('price.sum', { base: formatMoney(it.base), discount: formatMoney(totalDiscount), count: earned })
+            : it.code === 'will' ? howTo(it.steps || []) : t('price.noDiscount')),
         ),
         it.placeholder ? h('span', { class: 'example' }, t('price.placeholder')) : null,
       );

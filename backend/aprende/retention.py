@@ -1,4 +1,5 @@
-"""Retention sweep for unpaid journeys' personal data (T7-05)."""
+"""Retention sweep for unpaid journeys' personal data (T7-05). The firm keeps data seven years (Kevin, 2026-12-18): a
+client who never paid loses her answers, questions and messages seven years after her last activity."""
 import datetime
 import json
 from zoneinfo import ZoneInfo
@@ -15,7 +16,7 @@ def _threshold_days():
     try:
         return int(firm.get()["retention"]["unpaid_personal_data_days"])
     except Exception:
-        return 365
+        return firm.RETENTION_DAYS
 
 
 def _is_paid(jid):
