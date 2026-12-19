@@ -6,7 +6,7 @@ async function signUp(page: Page) {
   await page.getByLabel(/Nombre/i).fill('Ana Torres');
   await page.getByLabel(/Correo/i).fill(`ana-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
-  await page.getByLabel(/mayor de 18/i).check();
+  await page.getByLabel(/18 años o más/i).check();
   await page.getByRole('button', { name: /Crear cuenta/i }).click();
   await expect(page).toHaveURL(/#\/inicio\/ia/);
 }
@@ -29,7 +29,8 @@ test('the course map: today\'s lesson, the price, locked days and their reason',
   await expect(page.getByRole('heading', { name: /^Día 1 de 1\d$/ })).toBeVisible();   // usually 14; the attorney's business days make it longer on some start days
   await expect(page.locator('.bubble')).toContainText('El testamento');
   await expect(page.locator('.card.price')).toContainText('$3,000');
-  await expect(page.locator('.card.price')).toContainText('Cada lección completada baja el precio $100.');
+  await expect(page.locator('.card.price')).toContainText('Cada lección completada baja el precio $100. Completar «Sus datos» baja el precio $100.');
+  await expect(page.locator('.card.price .seals')).toHaveAttribute('aria-label', '0 de 5 pasos con descuento completados');
   const start = page.getByRole('link', { name: 'Empezar' });
   await expect(start).toHaveAttribute('href', '#/leccion/will');
   await expect(page.locator('.node.locked').filter({ hasText: 'El fideicomiso en vida' })).toContainText('Se abre después de la lección anterior');

@@ -89,7 +89,7 @@ describe('onboarding (Bienvenida)', () => {
     await act(() => button(root, 'Send me the code').click());
     await flush();
     const [[, init]] = linkCalls();
-    expect(JSON.parse(init.body)).toEqual({ email: 'ana@example.com', adult: true, lang: 'en', theme: 'vela' });
+    expect(JSON.parse(init.body)).toEqual({ email: 'ana@example.com', adult: true, lang: 'en', theme: 'vela', signin: false });
     expect(root.textContent).toContain('Check your email');
     expect(root.querySelector('a[href="#/entrar"]')).not.toBeNull();             // password sign-in stays one tap away
   });

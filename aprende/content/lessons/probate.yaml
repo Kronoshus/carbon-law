@@ -75,7 +75,7 @@ steps:
     source: pc-8200
     answer: 2
     es:
-      story: Mateo encuentra el testamento original de su tía en un cajón, una semana después de su fallecimiento.
+      story: Mateo, ya adulto, encuentra el testamento original de su tía en un cajón, una semana después de su fallecimiento.
       prompt: ¿Qué debe hacer con el testamento original?
       options:
       - Guardarlo en su casa
@@ -83,7 +83,7 @@ steps:
       - Entregarlo al tribunal del condado
       explain: El original va al tribunal, dentro de los 30 días.
     en:
-      story: Mateo finds his aunt's original will in a drawer, a week after she died.
+      story: Mateo, now grown up, finds his aunt's original will in a drawer, a week after she died.
       prompt: What should he do with the original will?
       options:
       - Keep it at home

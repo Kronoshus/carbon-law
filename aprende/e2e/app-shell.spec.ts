@@ -6,7 +6,7 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel(/Nombre/i).fill('Ana Torres');
   await page.getByLabel(/Correo/i).fill(email);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
-  await page.getByLabel(/mayor de 18/i).check();
+  await page.getByLabel(/18 años o más/i).check();
   await page.getByRole('button', { name: /Crear cuenta/i }).click();
   await expect(page).toHaveURL(/#\/inicio\/ia/);
 }
@@ -16,7 +16,7 @@ test('signup in Spanish lands on the day-1 gate without tabs; the app has tabs w
   await page.getByLabel(/Nombre/i).fill('Ana Torres');
   await page.getByLabel(/Correo/i).fill(`ana-${Date.now()}@example.com`);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
-  await page.getByLabel(/mayor de 18/i).check();
+  await page.getByLabel(/18 años o más/i).check();
   await page.getByRole('button', { name: /Crear cuenta/i }).click();
   await expect(page).toHaveURL(/#\/inicio\/ia/);
   await expect(page.locator('nav.tabs')).toHaveCount(0);                // the gate is one thing at a time
@@ -100,7 +100,7 @@ test('when the server cannot be reached, sign-up and sign-in say so instead of "
   await page.getByLabel(/Nombre/i).fill('Ana Torres');
   await page.getByLabel(/Correo/i).fill('sin-servidor@example.com');
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
-  await page.getByLabel(/mayor de 18/i).check();
+  await page.getByLabel(/18 años o más/i).check();
   await page.getByRole('button', { name: /Crear cuenta/i }).click();
   await expect(page.getByText(/No pudimos conectar con el servidor/)).toBeVisible();
   await expect(page.getByText(/incorrect/i)).toHaveCount(0);

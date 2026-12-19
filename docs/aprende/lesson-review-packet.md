@@ -6,6 +6,24 @@ Every legal statement in the five lessons (the four core lessons and «Cuide sus
 
 How to answer: for each item, *approve*, or write the change you want. Items marked (non-legal) are general guidance and copy; please read them too.
 
+## Changed text after Kevin's wording decisions (Kevin, 2026-12-18): needs the attorney's re-approval
+
+Two legal items changed wording. These replace the versions below. **Attorney Raval has not approved any version of either item yet:** in the live database (checked 2026-12-19) both are at version 1, published with the approval actor `demo-autopilot` on 2026-12-17. That is the demo autopilot (decision DR-1), not an attorney approval, and it stays for the demo only. The text the attorney last saw in this packet is the "before" text below. The new text loads as version 2 and is again published for the demo by `scripts/load-live-content.py` (actor `demo-autopilot`); before real clients it needs his approval in the staff admin.
+
+- **probate.2.3** (decision 10d, option A) — Probate Code § 8200 (read 2026-11-18). [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=8200)
+  - Before (version 1, approved only by `demo-autopilot`): ES «Mateo encuentra el testamento original de su tía…» / EN "Mateo finds his aunt's original will…" (EN prompt "What should he do…"; the copy review changed "they" to "he").
+  - ES: Mateo, ya adulto, encuentra el testamento original de su tía en un cajón, una semana después de su fallecimiento. ¿Qué debe hacer con el testamento original? — Guardarlo en su casa / Dárselo al banco / **Entregarlo al tribunal del condado** *(Explicación: El original va al tribunal, dentro de los 30 días.)*
+  - EN: Mateo, now grown up, finds his aunt's original will in a drawer, a week after she died. What should he do with the original will? — Keep it at home / Give it to the bank / **Deliver it to the county court** *(Feedback: The original goes to the court, within 30 days.)*
+  - Why: in will.3.5 Mateo is Ana and Luis's small child; here he is an adult.
+  - [ ] approve   changes: 
+
+- **poa.3.5** (decision 10e, option C) — Probate Code § 4124 (read 2026-11-16). [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=4124)
+  - Before (version 1, approved only by `demo-autopilot`): explanation ES «¡Perfecto! Ya habla como un experto.» / EN "Perfect! You sound like an expert."
+  - ES explanation: ¡Perfecto! Ya domina estas palabras.
+  - EN feedback: Perfect! You've mastered these words.
+  - The four word pairs are unchanged. Why: «un experto» assumed a man (Ana is the main user).
+  - [ ] approve   changes: 
+
 ## Changes after the research review (2026-11-18)
 
 New or changed after reading the research in `docs/aprende-research.md`. These replace the versions below.

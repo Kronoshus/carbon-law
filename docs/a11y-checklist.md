@@ -17,7 +17,7 @@ Phone / system: ____________________   Date: ____________   Tester: ____________
 - [ ] ★ The first thing read is the title "Aprende y Planea", then La Calavera's welcome text.
 - [ ] "Crear cuenta" and "Iniciar sesión" are read as **links** or **buttons** with those exact names.
 - [ ] Every field in "Crear cuenta" says its name (Nombre, Correo electrónico, Contraseña) before you type.
-- [ ] The adult check box says "mayor de 18" and whether it is checked.
+- [ ] The adult check box says «Tengo 18 años o más» and whether it is checked.
 - [ ] A wrong password is announced right away ("…no coinciden" or similar) without moving your finger.
 
 ## 2. Day-1 steps

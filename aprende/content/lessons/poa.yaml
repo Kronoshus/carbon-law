@@ -164,7 +164,7 @@ steps:
         - Sigue valiendo si usted pierde la capacidad
       - - Condicional
         - Empieza solo si usted ya no puede decidir
-      explain: ¡Perfecto! Ya habla como un experto.
+      explain: ¡Perfecto! Ya domina estas palabras.
     en:
       prompt: Match each word with its meaning
       pairs:
@@ -176,7 +176,7 @@ steps:
         - Keeps working if you lose capacity
       - - Springing
         - Starts only if you can no longer decide
-      explain: Perfect! You sound like an expert.
+      explain: Perfect! You've mastered these words.
 - id: poa.4
   title:
     es: Por qué el banco lo pide
