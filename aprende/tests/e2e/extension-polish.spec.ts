@@ -11,7 +11,7 @@ const EXT_PATH = path.resolve(__dirname, '../../dist/extension');
 const EXECUTABLE = process.env.PW_CHROMIUM;
 
 const lesson = (id: string, day: number | null, unit: string, es: string, en: string, status: string) =>
-  ({ id, day, character: unit === 'poa' ? 'oso' : unit === 'trust' ? 'pinata' : 'calavera', title: { es, en }, status, unlock_at: null, unit });
+  ({ id, day, character: unit === 'poa' ? 'oso' : unit === 'trust' ? 'pinata' : 'calavera', title: { es, en }, status, unit });
 const MAP = { units: [
   { id: 'will', lessons: [lesson('will', 1, 'will', 'El testamento', 'The will', 'available')] },
   { id: 'trust', lessons: [lesson('trust', 2, 'trust', 'El fideicomiso en vida', 'The living trust', 'locked')] },

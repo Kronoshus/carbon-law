@@ -53,7 +53,6 @@
     $("firmDemo").disabled = !settings.demo_autopilot.allowed && !settings.switches.demo_autopilot;
     $("firmDemoNote").hidden = settings.demo_autopilot.allowed;
     $("demoBanner").hidden = !settings.demo_autopilot.active;
-    $("firmLpd").value = settings.lessons_per_day;
     $("firmRetention").value = settings.retention.unpaid_personal_data_days;
   }
 
@@ -66,7 +65,7 @@
     renderHours((settings.availability && settings.availability.hours) || {});
     const role = (getUser() || {}).role;
     if (role !== "attorney" && role !== "admin") {
-      ["firmVoice", "firmAi", "firmExt", "firmDemo", "firmLpd", "firmRetention"].forEach((id) => { $(id).disabled = true; });
+      ["firmVoice", "firmAi", "firmExt", "firmDemo", "firmRetention"].forEach((id) => { $(id).disabled = true; });
       $("firmSave").remove();
       $("firmReadOnly").textContent = "Only the attorney or an admin can change these settings.";
       $("firmReadOnly").hidden = false;
@@ -80,14 +79,12 @@
       if ($(id).checked !== saved.switches[name]) switches[name] = $(id).checked;
     }
     if (Object.keys(switches).length) changes.switches = switches;
-    const lessons = Number($("firmLpd").value);
-    if (lessons !== saved.lessons_per_day) changes.lessons_per_day = lessons;
     const days = Number($("firmRetention").value);
     if (days !== saved.retention.unpaid_personal_data_days) changes.retention = { unpaid_personal_data_days: days };
     if (!Object.keys(changes).length) { say("Nothing changed."); return; }
     if (switches.demo_autopilot && !confirm("Turn on the demo autopilot? The app will act for the office on every client. Use it only with made-up clients.")) return;
     try { show(await call("/staff/firm-settings", "PUT", changes)); say("Settings saved."); }
-    catch (_) { say("Settings not saved. Check the values: 1 to 4 lessons per day, and 30 days or more."); }
+    catch (_) { say("Settings not saved. Data is kept at least 7 years (2557 days)."); }
   }
 
   async function addHoliday() {

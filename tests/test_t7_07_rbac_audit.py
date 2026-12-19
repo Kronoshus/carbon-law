@@ -381,7 +381,7 @@ def test_every_state_changing_route_writes_an_audit_row(monkeypatch):
         call("POST /staff/content/{entry_id:path}/publish", "POST", f"/staff/content/{plain}/publish", para, json={"version": pv})
 
         if "PUT /staff/firm-settings" in ROUTES:                                       # T7-05
-            call("PUT /staff/firm-settings", "PUT", "/staff/firm-settings", att, json={"lessons_per_day": 1})
+            call("PUT /staff/firm-settings", "PUT", "/staff/firm-settings", att, json={"retention": {"unpaid_personal_data_days": 2557}})
         if "POST /staff/attorney-questions/{qid}/answer" in ROUTES:                    # T7-04
             qid = db.query("SELECT id FROM attorney_questions WHERE journey_id = ?", (jid,))[0][0]
             call("POST /staff/attorney-questions/{qid}/answer", "POST", f"/staff/attorney-questions/{qid}/answer", att,

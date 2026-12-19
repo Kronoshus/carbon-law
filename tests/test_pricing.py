@@ -185,3 +185,47 @@ def test_package_exact_set():
     settings2 = {"base": {"will": 300000, "poa": 200000}, "packages": {"will,poa": {"price": 450000}}, "discounts": {}, "placeholder_codes": []}
     q = pricing.quote(settings2, {}, ["will", "poa"])
     assert q["total"] == 450000
+
+
+# The firm (Kevin, 2026-12-18): lesson and «Sus datos» discounts lower the will's price only.
+def test_only_the_will_is_discounted():
+    steps = {"amount": 10000, "events": ["lesson_completed:will", "intake_completed"]}
+    settings = {"base": {"will": 300000, "trust": 500000, "poa": 200000, "ahcd": 200000},
+                "discounts": {code: steps for code in ("will", "trust", "poa", "ahcd")}}
+    q = pricing.quote(settings, {"lesson_completed:will": "t", "intake_completed": "t"}, ["will", "trust", "poa", "ahcd"])
+    by = {i["code"]: i for i in q["items"]}
+    assert by["will"]["price"] == 280000 and len(by["will"]["discounts"]) == 2
+    for code in ("trust", "poa", "ahcd"):
+        assert by[code]["price"] == by[code]["base"] and by[code]["discounts"] == [] and by[code]["steps"] == []
+    assert q["total"] == 280000 + 500000 + 200000 + 200000
+
+
+def test_a_package_has_no_discount():
+    settings = {"base": {"will": 300000, "poa": 200000}, "packages": {"will,poa": {"price": 450000}},
+                "discounts": {"will": {"amount": 10000, "events": ["a"]}}}
+    q = pricing.quote(settings, {"a": "t"}, ["will", "poa"], earned={("will", "a"): 10000})
+    assert q["total"] == 450000
+    assert all(i["discounts"] == [] and i["steps"] == [] and i["price"] == i["base"] for i in q["items"])
+    assert pricing.quote(settings, {"a": "t"}, ["will"])["items"][0]["price"] == 290000     # the will alone keeps it
+
+
+def test_discounts_are_recorded_for_the_will_only_and_checkout_charges_the_quote():
+    import db
+    saved = pricing.load_settings("pricing")
+    steps = {"amount": 10000, "events": ["lesson_completed:will"]}
+    db.execute("UPDATE settings SET value_json = ? WHERE key = ?",
+               (json.dumps({**saved, "discounts": {"will": steps, "trust": steps}}), "pricing"))
+    try:
+        h, _ = client()
+        jid = c.get("/journey", headers=h).json()["id"]
+        journey.apply(jid, "lesson_completed:will", {}, actor="system")
+        assert db.query("SELECT document FROM discounts WHERE journey_id = ?", (jid,)) == [("will",)]
+        q = quote(h, "will,trust").json()
+        by = {i["code"]: i for i in q["items"]}
+        assert by["will"]["price"] == 290000 and by["trust"]["price"] == 500000 and q["total"] == 790000
+        from aprende import payments
+        j = journey.get_journey(jid)
+        j["documents"]["confirmed"] = ["will", "trust"]
+        assert payments._total(j) == q["total"]
+    finally:
+        db.execute("UPDATE settings SET value_json = ? WHERE key = ?", (json.dumps(saved), "pricing"))

@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import app as backend  # noqa: E402
 import db  # noqa: E402
 import migrate  # noqa: E402
-from aprende import autopilot, booking, clock, conflicts, engagement, learn, legacy, payments, signing, timeline  # noqa: E402
+from aprende import autopilot, booking, clock, conflicts, engagement, legacy, payments, signing, timeline  # noqa: E402
 from aprende import journey  # noqa: E402
 
 migrate.run()
@@ -122,8 +122,7 @@ def test_one_person_walks_the_whole_journey(demo):
     assert done == {"conflict_cleared", "scope_approved", "engagement_countersigned", "drafts_approved", "signed"}
 
 
-def test_no_day_pacing_and_a_timeline_of_today(demo):
-    assert learn._lessons_per_day() == 99
+def test_a_timeline_of_today(demo):
     h = client()
     jid = send(h, "ai_disclosed")["id"]
     steps = timeline.for_journey(journey.get_journey(jid), clock.now())
@@ -140,7 +139,6 @@ def test_turned_off_nothing_of_the_demo_reaches_a_client(monkeypatch, quiet):
     tpl = engagement.approved_template()
     assert tpl is None or autopilot.DEMO_TITLE not in tpl["es"]
     assert engagement.firm_profile() != autopilot.PROFILE
-    assert learn._lessons_per_day() != 99
     h = client()
     send(h, "ai_disclosed"); send(h, "consent", answer="yes")
     j = send(h, "names_submitted", names=["Otra Persona"])

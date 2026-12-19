@@ -65,6 +65,18 @@ and staff get an ntfy alert (`APRENDE_STAFF_NTFY_TOPIC`). Nothing is charged unt
 | `LAWPAY_MODE` | LawPay | `test` (default) or `live`; live also needs the admin approval in the app. A test secret key only works with TEST accounts. |
 | `LAWPAY_API_BASE` | LawPay | Default `https://api.8am.com` (8am's current API address; `https://api.affinipay.com` still works). Tests point it at the local fake. |
 
+### Stripe: go-live checklist
+1. **Payouts go to the firm's operating account** (Kevin, 2026-12-18). In the Stripe Dashboard, in live mode:
+   Settings → Business → Bank accounts and currencies (payouts): the payout account is the firm's **operating** account,
+   not the client trust (IOLTA) account. This is a Dashboard setting on the live account; the app does not choose it.
+   The attorney review note on trust vs operating below still applies to advance fees: the attorney confirms before live.
+2. Live keys on Render: `STRIPE_SECRET_KEY=sk_live_...`, a live-mode webhook for
+   `POST https://carbon-law.onrender.com/payments/webhook` (`checkout.session.completed`) with its `STRIPE_WEBHOOK_SECRET`,
+   and `STRIPE_MODE=live`.
+3. An admin approves live mode in the app (admin → Firma). Until then every charge stays in test mode.
+4. Prices: the firm sets the prices of the trust, the powers of attorney, the health care directive and any packages
+   (the app shows "ejemplo" until then). Lesson and «Sus datos» discounts lower the will's price only (Kevin, 2026-12-18).
+
 ### LawPay: what to get from LawPay (8am)
 1. Developer access on the firm's LawPay account (the merchant owner, or a user with the Administrator or Developer role).
 2. Under your name → Developers: the **public key**, the **test-mode secret key** and, for going live, the **live-mode secret key**.

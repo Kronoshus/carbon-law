@@ -4,7 +4,7 @@ import json
 import uuid
 
 import db
-from aprende import clock, legacy
+from aprende import clock, legacy, pricing
 
 CLIENT_EVENTS = {"ai_disclosed", "consent", "names_submitted", "documents_tentative", "documents_confirmed"}
 SERVER_EVENTS = {
@@ -224,12 +224,12 @@ def _insert_event(journey_id, event_type, payload, actor, created_at, conn=None)
             (str(uuid.uuid4()), journey_id, event_type, json.dumps(payload), actor, created_at, uuid.uuid4().hex))
         r = c.execute("SELECT value_json FROM settings WHERE key = ?", ("pricing",)).fetchone()
         settings = json.loads(r[0]) if r else {}
-        for doc, cfg in (settings.get("discounts") or {}).items():
-            if event_type in (cfg.get("events") or []):
-                c.execute(
-                    "INSERT INTO discounts (id, journey_id, document, event, amount_cents, earned_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (journey_id, document, event) DO NOTHING",
-                    (str(uuid.uuid4()), journey_id, doc, event_type, int(cfg["amount"]), created_at))
+        cfg = (settings.get("discounts") or {}).get(pricing.DISCOUNTED) or {}     # only the will is discounted
+        if event_type in (cfg.get("events") or []):
+            c.execute(
+                "INSERT INTO discounts (id, journey_id, document, event, amount_cents, earned_at) "
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (journey_id, document, event) DO NOTHING",
+                (str(uuid.uuid4()), journey_id, pricing.DISCOUNTED, event_type, int(cfg["amount"]), created_at))
         return True
     if conn is None:
         with db.transaction() as c:

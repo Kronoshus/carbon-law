@@ -1,17 +1,15 @@
 """Learning (T4-03): which lessons a client may take, lessons served without their answers, grading, completion.
 Lessons come from the content tables (aprende.content); only published items are served. All times are aware datetimes;
 `now()` is the one clock (tests patch it)."""
-import datetime
 import hashlib
 import json
 import random
 import uuid
-from zoneinfo import ZoneInfo
 
 import db
 from aprende import analytics, characters, clock, journey as journeys
 
-DISCOUNT_UNITS = ("will", "trust", "ahcd", "poa")      # completing these emits lesson_completed:<unit> (a $100 discount)
+DISCOUNT_UNITS = ("will", "trust", "ahcd", "poa")      # completing these emits lesson_completed:<unit> (a discount on the will)
 GRADED = ("choice", "scenario", "listen", "truefalse", "match", "order")
 
 
@@ -36,41 +34,22 @@ def _items(lesson_id):
 
 
 def _completions(journey_id):
-    """{lesson_id: completed_at} for this journey."""
-    return {lid: datetime.datetime.fromisoformat(at) for lid, at in
-            db.query("SELECT lesson_id, completed_at FROM lesson_completions WHERE journey_id = ?", (journey_id,))}
-
-
-def _lessons_per_day():
-    from aprende import autopilot
-    if autopilot.active():
-        return 99                                       # the demo: every lesson the same day
-    rows = db.query("SELECT value_json FROM settings WHERE key = 'lessons_per_day'")
-    return int(json.loads(rows[0][0])) if rows else 1
+    """The ids of the lessons this journey completed."""
+    return {lid for (lid,) in db.query("SELECT lesson_id FROM lesson_completions WHERE journey_id = ?", (journey_id,))}
 
 
 def _status(journey, lesson, lessons, done):
-    """-> (locked | available | done, unlock_at or None)."""
+    """-> locked | available | done. Core lessons open in order with no daily limit (the firm, Kevin 2026-12-18: a
+    client may take as many lessons a day as she wants); the final lesson waits for the signing."""
     if lesson["id"] in done:
-        return "done", None
-    core = sorted((l for l in lessons if l["unit"] in DISCOUNT_UNITS), key=lambda l: l["day"])
+        return "done"
     if lesson["unit"] == "final":
-        return ("available" if journey["gates"]["may_take_final_lesson"] else "locked"), None
+        return "available" if journey["gates"]["may_take_final_lesson"] else "locked"
+    core = sorted((l for l in lessons if l["unit"] in DISCOUNT_UNITS), key=lambda l: l["day"])
     if lesson["unit"] == "bonus":
-        return ("available" if core and core[0]["id"] in done else "locked"), None
+        return "available" if core and core[0]["id"] in done else "locked"
     i = next(k for k, l in enumerate(core) if l["id"] == lesson["id"])
-    if i == 0:
-        return "available", None
-    prev = core[i - 1]["id"]
-    if prev not in done:
-        return "locked", None
-    tz = ZoneInfo(journey.get("tz") or "America/Los_Angeles")
-    day = done[prev].astimezone(tz).date()
-    same_day = sum(1 for at in done.values() if at.astimezone(tz).date() == day)
-    if same_day < _lessons_per_day():
-        return "available", None
-    unlock = datetime.datetime.combine(day + datetime.timedelta(days=1), datetime.time(0), tzinfo=tz)
-    return ("available", None) if now() >= unlock else ("locked", unlock)
+    return "available" if i == 0 or core[i - 1]["id"] in done else "locked"
 
 
 def _open_lesson(journey, lesson_id):
@@ -79,7 +58,7 @@ def _open_lesson(journey, lesson_id):
     lesson = next((l for l in lessons if l["id"] == lesson_id), None)
     if lesson is None:
         raise KeyError(lesson_id)
-    if _status(journey, lesson, lessons, _completions(journey["id"]))[0] == "locked":
+    if _status(journey, lesson, lessons, _completions(journey["id"])) == "locked":
         raise PermissionError(lesson_id)
     return lesson
 
@@ -114,11 +93,9 @@ def get_map(journey):
     lessons, done = _lessons(), _completions(journey["id"])
     units = {}
     for lesson in lessons:
-        status, unlock = _status(journey, lesson, lessons, done)
         units.setdefault(lesson["unit"], []).append({
             "id": lesson["id"], "day": lesson["day"], "character": characters.lesson_character(lesson["unit"], lesson["character"]),
-            "title": {"es": lesson["title_es"], "en": lesson["title_en"]}, "status": status,
-            "unlock_at": unlock.isoformat() if unlock else None})
+            "title": {"es": lesson["title_es"], "en": lesson["title_en"]}, "status": _status(journey, lesson, lessons, done)})
     return {"units": [{"id": unit, "lessons": ls} for unit, ls in units.items()]}
 
 

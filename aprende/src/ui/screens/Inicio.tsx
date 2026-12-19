@@ -63,6 +63,7 @@ export function InicioConsentimiento() {
   return h(Gate, { say: askedAgain ? t('gate.consent.again') : t('gate.consent.title') },
     h('h1', { class: 'visually-hidden' }, t('gate.consent.title')),   // the bubble above asks it (and La Calavera says it); the heading names the screen
     h('p', null, t('gate.consent.body')),
+    h('p', { class: 'note' }, t('gate.consent.keep'), ' ', h('a', { href: '#/privacidad' }, t('privacy.link'))),   // draft: the firm writes the data promise (#52)
     h('div', { class: 'gate-choice' },
       h('button', { class: 'btn secondary', type: 'button', disabled: busy, onClick: () => answer('yes') }, t('gate.consent.yes')),
       h('button', { class: 'btn secondary', type: 'button', disabled: busy, onClick: () => answer('no') }, t('gate.consent.no'))),

@@ -1,6 +1,6 @@
 """T4-03 acceptance tests, written by Opus before the code (ticket ★). Contract (see the ticket and this file):
 
-GET  /learn/map                     -> {"units": [{"id": unit, "lessons": [{"id", "day", "title", "character", "status", "unlock_at"}]}]}
+GET  /learn/map                     -> {"units": [{"id": unit, "lessons": [{"id", "day", "title", "character", "status"}]}]}
                                        status: locked | available | done; only lessons with published items are listed
 GET  /learn/lessons/{id}?lang=es    -> {"id", "title", "character", "sensitive", "steps": [{"id", "title", "items": [Item]}]}
      Item never contains the answer. choice/scenario/listen: options in authored order. truefalse: statement.
@@ -15,8 +15,8 @@ POST /learn/lessons/{id}/skip-quizzes -> {"skipped": n, "petals"}; skips every q
 POST /learn/lessons/{id}/complete   -> {"completed": bool, "score": float, "unseen": int, "unanswered": int, "skipped": int};
      completes when every explanation was seen and every gradable item answered (right or wrong) or skipped; a completed
      lesson stays completed and may be redone; emits `lesson_completed:<unit>` once for will/trust/ahcd/poa.
-Unlocking: the core lesson of day N is available from local midnight (journey tz) after the day N-1 lesson was completed
-(setting lessons_per_day = 1); day 1 is available at once; bonus lessons once the day-1 lesson is done; the final lesson
+Unlocking: the core lesson of day N is available as soon as the day N-1 lesson is completed, with no daily limit (the
+firm, Kevin 2026-12-18); day 1 is available at once; bonus lessons once the day-1 lesson is done; the final lesson
 (day 14) when the journey gate may_take_final_lesson is open. Time comes from `aprende.learn.now()` (tests patch it).
 """
 import datetime
@@ -243,17 +243,16 @@ def test_discount_event_is_emitted_once(clock):
     assert c.get("/payments/quote?codes=will", headers=h).json()["items"][0]["price"] == 290000
 
 
-def test_next_lesson_opens_at_local_midnight(clock):
+def test_the_next_lesson_opens_at_once(clock):
     h = client()
     answer_all(h, "lw")
     ls = lessons_of(h)
-    assert ls["lw"]["status"] == "done" and ls["lt"]["status"] == "locked"
-    assert ls["lt"]["unlock_at"].startswith("2026-12-03T00:00:00")     # midnight in Los Angeles
-    assert ls["lb"]["status"] == "available"                           # bonus lessons open after day 1
-    clock["now"] = datetime.datetime(2026, 12, 2, 23, 59, tzinfo=LA)
-    assert lessons_of(h)["lt"]["status"] == "locked"
-    clock["now"] = datetime.datetime(2026, 12, 3, 0, 0, tzinfo=LA)
-    assert lessons_of(h)["lt"]["status"] == "available"
+    assert ls["lw"]["status"] == "done" and ls["lt"]["status"] == "available"     # the same day: no daily limit
+    assert ls["la"]["status"] == "locked"                                         # still in order
+    assert ls["lb"]["status"] == "available"                                      # bonus lessons open after day 1
+    for lid in ("lt", "la", "lp"):
+        assert answer_all(h, lid).json()["completed"] is True
+    assert lessons_of(h)["lf"]["status"] == "locked"                              # the final one waits for the signing
 
 
 def test_bonus_lessons_never_emit_a_discount(clock):
