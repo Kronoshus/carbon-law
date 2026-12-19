@@ -10,7 +10,7 @@ import { Icon } from './Icons';
 import './guide.css';
 
 export type GuideStep = 'disclosure' | 'consent' | 'refused' | 'names' | 'datos' | 'documents' | 'lesson' | 'confirm'
-  | 'agreement' | 'pay' | 'review' | 'signing' | 'done' | 'rest' | 'wait';
+  | 'agreement' | 'pay' | 'review' | 'signing' | 'done' | 'wait';
 
 /** `GET /journey/guide`: the one next thing, worked out on the server from the gates, the lessons and the timeline. */
 export interface Guide {
@@ -38,14 +38,13 @@ const TEXT: Record<GuideStep, { body: I18nKey; cta: I18nKey }> = {
   review: { body: 'guide.review.body', cta: 'guide.review.cta' },
   signing: { body: 'guide.signing.body', cta: 'guide.signing.cta' },
   done: { body: 'guide.done.body', cta: 'guide.done.cta' },
-  rest: { body: 'guide.rest.body', cta: 'guide.rest.cta' },
   wait: { body: 'guide.wait.body', cta: 'guide.wait.cta' },
 };
 
 /** The card greets the client on the main tabs only; the screens a step leads to explain themselves. */
 const SHOWN_ON = ['/aprender', '/plan', '/preguntas', '/perfil'];
-/** The map already shows today's lesson and the rest-of-day message with the host. */
-const ON_MAP: GuideStep[] = ['lesson', 'rest'];
+/** The map already shows the next lesson with the host. */
+const ON_MAP: GuideStep[] = ['lesson'];
 const DISMISSED = 'aprende_guide_dismissed';
 const BASE = import.meta.env.BASE_URL;
 

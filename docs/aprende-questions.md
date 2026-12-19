@@ -32,8 +32,12 @@ of clients who never pay, and accounts of people who only did lessons; and the R
 training settings. *Recommend:* audio 90 days after signing; non-paying learners' personal data 12 months after last
 activity. *Blocks:* launch (T7-05).
 
+> **Answered 2026-12-18 (Kevin):** keep data 7 years. Every retention setting and job uses 7 years (FD-4 in `aprende-decisions.md`). Still open: Reflection's retention and training settings.
+
 **Q-D3. A client who declines recording or AI:** can they still do the intake with staff (phone or in person)?
 *Recommend:* yes — the app shows "Prefiero hablar con la oficina" and creates a task. *Phase 5.*
+
+> **Answered 2026-12-18 (Kevin):** yes. The client writes to a person at the office (the person chat) and staff do the intake; the rest of the journey goes on (FD-5).
 
 **Q-D4. The conflict list.** Who exports `conflicts.csv` from the firm's records, how often, and does it include
 adverse parties and former clients? Without a list the app waits for a person to clear every client. *Phase 5.*
@@ -56,11 +60,17 @@ enough for the firm, or should we integrate an e-signature service (cost)? *Phas
 show "ejemplo" until set. Does any discount apply to documents other than the will? Refund policy before and after
 drafting? *Phase 6.*
 
+> **Answered in part 2026-12-18 (Kevin):** discounts apply only to the will; the trust, powers of attorney, health care directive and packages get none (FD-1). Still open: those prices and the refund policy.
+
 **Q-P5. One lesson a day or faster?** Should an eager client be able to take the next core lesson the same day?
 *Recommend:* one a day (a setting). *Phase 4.*
 
+> **Answered 2026-12-18 (Kevin):** no daily limit. A client may take as many lessons a day as she wants (FD-2).
+
 **Q-P6. Couples.** A joint trust needs both spouses. One shared account, two linked accounts, or the second spouse
 joins only at signing? Price for a couple? *Recommend:* two linked accounts, one price set by the firm. *Phase 5.*
+
+> **Answered 2026-12-18 (Kevin):** separate accounts, no linking (FD-3).
 
 ## Language and legal content
 

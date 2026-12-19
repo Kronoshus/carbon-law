@@ -80,7 +80,7 @@ def restore():
     """Every test leaves the firm's settings as it found them (the settings are shared by every test file)."""
     yield
     put({"switches": {"voice_recording": True, "ai_chat": True, "extension": True},
-         "retention": {"unpaid_personal_data_days": 365}, "lessons_per_day": 1})
+         "retention": {"unpaid_personal_data_days": 2557}})
 
 
 @pytest.fixture
@@ -95,13 +95,15 @@ def test_firm_settings_are_staff_only_and_only_attorney_or_admin_change_them(res
     assert c.get("/staff/firm-settings", headers=client()).status_code == 403
     got = c.get("/staff/firm-settings", headers=login(PARA))
     assert got.status_code == 200, got.text
-    assert set(got.json()) == {"availability", "holidays", "retention", "switches", "lessons_per_day", "demo_autopilot"}
+    assert set(got.json()) == {"availability", "holidays", "retention", "switches", "demo_autopilot"}
     assert set(got.json()["switches"]) == {"voice_recording", "ai_chat", "extension", "demo_autopilot"}
-    assert c.put("/staff/firm-settings", json={"lessons_per_day": 2}).status_code == 401
-    assert c.put("/staff/firm-settings", json={"lessons_per_day": 2}, headers=client()).status_code == 403
-    assert put({"lessons_per_day": 2}, PARA).status_code == 403
-    r = put({"lessons_per_day": 2}, ADMIN)
-    assert r.status_code == 200 and r.json()["lessons_per_day"] == 2
+    assert got.json()["retention"] == {"unpaid_personal_data_days": 2557}              # the firm keeps data 7 years
+    longer = {"retention": {"unpaid_personal_data_days": 3000}}
+    assert c.put("/staff/firm-settings", json=longer).status_code == 401
+    assert c.put("/staff/firm-settings", json=longer, headers=client()).status_code == 403
+    assert put(longer, PARA).status_code == 403
+    r = put(longer, ADMIN)
+    assert r.status_code == 200 and r.json()["retention"] == {"unpaid_personal_data_days": 3000}
     r = put({"switches": {"voice_recording": False}}, ATT)
     assert r.status_code == 200
     assert r.json()["switches"] == {"voice_recording": False, "ai_chat": True, "extension": True,
@@ -127,9 +129,10 @@ def test_holidays_and_hours_keep_their_own_routes(restore):
 
 
 @pytest.mark.parametrize("body", [
-    {"lessons_per_day": 0}, {"lessons_per_day": 5}, {"lessons_per_day": "dos"},
+    {"lessons_per_day": 2},                                                     # the firm set no daily limit (2026-12-18)
     {"switches": {"karaoke": True}}, {"switches": {"ai_chat": "no"}},
-    {"retention": {"unpaid_personal_data_days": 0}}, {"retention": {"unpaid_personal_data_days": 7}},
+    {"retention": {"unpaid_personal_data_days": 0}}, {"retention": {"unpaid_personal_data_days": 365}},
+    {"retention": {"unpaid_personal_data_days": 2556}},                         # under seven years
     {"retention": {"audio_forever": 1}}, {"colour": "red"},
 ])
 def test_bad_values_are_refused(restore, body):
@@ -203,19 +206,14 @@ def answer_all(h, lid):
     return c.post(f"/learn/lessons/{lid}/complete", headers=h)
 
 
-def test_lessons_per_day_is_enforced_by_the_server(restore, monkeypatch):
-    t = {"now": datetime.datetime(2026, 12, 2, 10, 0, tzinfo=LA)}
-    monkeypatch.setattr(learn, "now", lambda: t["now"])
-    assert put({"lessons_per_day": 1}).status_code == 200
+def test_no_daily_lesson_limit(restore, monkeypatch):
+    """The firm (Kevin, 2026-12-18): a client may take as many core lessons a day as she wants, in order."""
+    monkeypatch.setattr(learn, "now", lambda: datetime.datetime(2026, 12, 2, 10, 0, tzinfo=LA))
     h = client()
-    assert answer_all(h, "lw").json()["completed"] is True
-    assert c.get("/learn/lessons/lt?lang=es", headers=h).status_code == 409           # one a day: tomorrow
-    assert put({"lessons_per_day": 2}).status_code == 200
-    assert c.get("/learn/lessons/lt?lang=es", headers=h).status_code == 200           # the server reads it at once
-    assert answer_all(h, "lt").json()["completed"] is True
-    assert c.get("/learn/lessons/la?lang=es", headers=h).status_code == 409           # two today, the third waits
-    t["now"] = datetime.datetime(2026, 12, 3, 0, 1, tzinfo=LA)
-    assert c.get("/learn/lessons/la?lang=es", headers=h).status_code == 200
+    assert c.get("/learn/lessons/lt?lang=es", headers=h).status_code == 409           # still in order
+    for lid in ("lw", "lt", "la", "lp"):
+        assert answer_all(h, lid).json()["completed"] is True                           # all four the same morning
+    assert c.get("/learn/lessons/lf?lang=es", headers=h).status_code == 409           # the final one waits for the signing
 
 
 def _age(jid, days):
@@ -252,13 +250,13 @@ def run_sweep():
 
 def test_a_retention_change_takes_effect_at_the_next_sweep(restore):
     from aprende import retention  # noqa: F401  (registers the job)
-    assert put({"retention": {"unpaid_personal_data_days": 365}}).status_code == 200
-    old_unpaid = _with_personal_data(200)
-    old_paid = _with_personal_data(200, paid=True)
-    recent = _with_personal_data(10)
+    assert put({"retention": {"unpaid_personal_data_days": 3000}}).status_code == 200
+    old_unpaid = _with_personal_data(2600)
+    old_paid = _with_personal_data(2600, paid=True)
+    recent = _with_personal_data(2000)                                                 # under seven years
     run_sweep()
-    assert _personal(old_unpaid) == (1, 1, 1)                                         # 200 days < 365: kept
-    assert put({"retention": {"unpaid_personal_data_days": 180}}).status_code == 200
+    assert _personal(old_unpaid) == (1, 1, 1)                                         # 2600 days < 3000: kept
+    assert put({"retention": {"unpaid_personal_data_days": 2557}}).status_code == 200  # seven years
     assert _personal(old_unpaid) == (1, 1, 1)                                         # not before the sweep
     run_sweep()
     assert _personal(old_unpaid) == (0, 0, 0)
@@ -274,14 +272,14 @@ def test_a_retention_change_takes_effect_at_the_next_sweep(restore):
 
 def test_every_change_is_audited(restore):
     mark = len(backend.audit)
-    put({"lessons_per_day": 2, "switches": {"ai_chat": False}})
+    put({"retention": {"unpaid_personal_data_days": 3000}, "switches": {"ai_chat": False}})
     c.put("/staff/holidays", json={"dates": ["2026-12-25"]}, headers=login(PARA))
     c.put("/staff/availability", json={"hours": {"mon": [["09:00", "17:00"]]}, "slot_minutes": {"signing": 60}},
           headers=login(PARA))
     rows = [(a["actor"], a["action"], a["entity_id"]) for a in backend.audit[mark:] if a["action"] == "firm_settings"]
-    assert sorted(rows) == sorted([(ATT, "firm_settings", "lessons_per_day"), (ATT, "firm_settings", "switches"),
+    assert sorted(rows) == sorted([(ATT, "firm_settings", "retention"), (ATT, "firm_settings", "switches"),
                                    (PARA, "firm_settings", "holidays"), (PARA, "firm_settings", "availability")])
     mark = len(backend.audit)
     c.get("/staff/firm-settings", headers=login(PARA))
-    put({"lessons_per_day": 5})                                                       # refused: nothing written
+    put({"retention": {"unpaid_personal_data_days": 30}})                            # refused: nothing written
     assert [a for a in backend.audit[mark:] if a["action"] == "firm_settings"] == []

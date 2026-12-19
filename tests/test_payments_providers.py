@@ -144,6 +144,7 @@ def test_stripe_returns_the_client_to_the_page_she_paid_from(stripe):
     h, _ = may_pay()
     r = c.post("/payments/checkout", json={"return_to": "https://carbon.bailment.tech/aprende/"}, headers=h)
     assert r.status_code == 200 and r.json()["provider"] == "stripe"
+    assert r.json()["session_id"] == list(stripe.sessions)[-1]       # the side panel asks about it while Stripe's tab is open
     s = list(stripe.sessions.values())[-1]
     assert s["success_url"] == "https://carbon.bailment.tech/aprende/#/pago/listo?session_id={CHECKOUT_SESSION_ID}"
     assert s["cancel_url"] == "https://carbon.bailment.tech/aprende/#/pago"

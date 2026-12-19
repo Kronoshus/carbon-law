@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { t, lang, formatDate } from '../../core/i18n';
+import { t, lang } from '../../core/i18n';
 import type { I18nKey } from '../../core/i18n-keys';
 import { apiFetch } from '../../core/api';
 import { dayLabel } from '../../core/plan';
@@ -12,7 +12,7 @@ import './map.css';
 import './formulario.css';
 
 type Status = 'locked' | 'available' | 'done';
-interface MapLesson { id: string; day: number | null; character: CharacterId; title: { es: string; en: string }; status: Status; unlock_at: string | null }
+interface MapLesson { id: string; day: number | null; character: CharacterId; title: { es: string; en: string }; status: Status }
 interface MapData { units: { id: string; lessons: MapLesson[] }[] }
 interface Progress { petals: number; streak: { count: number } }
 
@@ -80,7 +80,6 @@ export function Aprender() {
   const reason = (ls: MapLesson & { unit: string }) => {
     if (ls.status === 'done') return t('map.done', { day: ls.day ?? '' });
     if (ls.status === 'available') return ls.day ? t('map.dayN', { day: ls.day }) : t('map.open');
-    if (ls.unlock_at) return t('map.opensOn', { date: formatDate(ls.unlock_at, { weekday: 'long', day: 'numeric', month: 'long' }) });
     if (ls.unit === 'final') return t('map.afterSigning');
     if (ls.unit === 'bonus') return t('map.afterFirst');
     return t('map.afterPrevious');
@@ -114,7 +113,7 @@ export function Aprender() {
     host ? h('section', { class: 'host', 'aria-label': t(nameKey(hostId())) },
       h('img', { src: `${BASE}img/${hostId()}-face.png`, alt: '', width: 96, height: 96 }),
       h('p', { class: 'bubble' }, current ? t('map.hostToday', { name: nameOf(current.character), title: title(current) })
-        : t(core.every((ls) => ls.status === 'done') ? 'map.hostAllDone' : 'map.hostDone'))) : null,
+        : t('map.hostAllDone'))) : null,                     // no daily limit: only a finished path has no lesson open
     facts.paid ? null : h(PriceCard, { codes: ['will'] }),
     (tentative !== null && (tentative.length === 0) && core.some((ls) => ls.unit === 'trust' && ls.status === 'done'))
       ? h('a', { class: 'card docs-card', href: '#/documentos' }, h('strong', null, t('docs.title')), h('span', null, t('docs.body'))) : null,
