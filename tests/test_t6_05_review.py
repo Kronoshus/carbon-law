@@ -48,7 +48,7 @@ def state(h):
     assert r.status_code == 200, r.text
     return r.json()
 
-from ai import Completion
+from ai import Completion, ModelError
 from carbon_intake import DOCS, WORDS
 from aprende import drafts, jobs
 
@@ -165,3 +165,47 @@ def test_the_notice_naming_the_marks_does_not_block_approval(monkeypatch):
     doc = current(jid)["documents"][0]["id"]
     assert "[ATTORNEY TO COMPLETE]" in c.get(f"/staff/drafts/{doc}", headers=login(ATT)).json()["content"]
     assert c.post(f"/staff/journeys/{jid}/review", json={"decision": "approve"}, headers=login(ATT)).status_code == 200
+
+
+class ByKind(Stub):
+    """A good draft for each document; ModelError for the kinds in `fail` (that draft is not written this run)."""
+    def __init__(self, fail=()): self.fail = fail
+    async def complete(self, system, messages, max_tokens, *, purpose, temperature=None):
+        kind = purpose.rsplit("-", 1)[-1]
+        if kind in self.fail:
+            raise ModelError("stub: not written yet")
+        return Completion(text=good(kind) if kind in DOCS else "[]", reasoning=None, usage={}, latency_ms=0)
+
+
+def test_approval_waits_until_every_expected_draft_is_written(monkeypatch):
+    """Kevin, 2026-12-19 (option A): the journey shows in the queue while its drafts are written; approval waits for all."""
+    h, jid = drafted(monkeypatch)                              # a will-only journey: 1 of 1
+    assert (current(jid)["drafts_ready"], current(jid)["drafts_expected"]) == (1, 1)
+    h = client()
+    send(h, "ai_disclosed"); send(h, "consent", answer="yes")
+    jid = send(h, "names_submitted", names=["Ana Torres"]).json()["id"]
+    for ev, p in (("conflict_auto", {"result": "clear"}), ("conflict_firm", {"result": "cleared"})):
+        journey.apply(jid, ev, p, actor="system")
+    send(h, "documents_confirmed", codes=["will", "trust"])
+    for ev in ("scope_approved", "engagement_signed", "engagement_countersigned", "paid"):
+        journey.apply(jid, ev, {}, actor="system")
+    backend.matters[journey.get_journey(jid)["matter_id"]]["attorney_reviewer"] = backend.users[ATT]["id"]
+    monkeypatch.setattr(drafts, "model_client", lambda: ByKind(fail=("trust",)))
+    jobs.HANDLERS["draft_documents"]({"payload": {"journey_id": jid}})
+    row = current(jid)                                         # listed with the will only
+    assert [d["name"] for d in row["documents"]] == ["Pour-over will"]
+    assert (row["drafts_ready"], row["drafts_expected"]) == (1, 2)
+    r = c.post(f"/staff/journeys/{jid}/review", json={"decision": "approve"}, headers=login(ATT))
+    assert r.status_code == 409 and "Still drafting: 1 of 2 ready" in r.text
+    assert c.get("/documents", headers=h).json() == [] and "attorney_approved" not in state(h)["facts"]
+    monkeypatch.setattr(drafts, "model_client", lambda: ByKind())
+    jobs.HANDLERS["draft_documents"]({"payload": {"journey_id": jid}})
+    assert (current(jid)["drafts_ready"], current(jid)["drafts_expected"]) == (2, 2)
+    # an on-demand generation of the trust still queued: the trust is being drafted again
+    db.execute("INSERT INTO doc_generations (id, journey_id, kind, template_id, template_version, status, requested_by, created_at) "
+               "VALUES (?, ?, 'trust', NULL, NULL, 'queued', ?, ?)", (str(uuid.uuid4()), jid, ATT, journey._now_iso()))
+    assert current(jid)["drafts_ready"] == 1
+    assert c.post(f"/staff/journeys/{jid}/review", json={"decision": "approve"}, headers=login(ATT)).status_code == 409
+    db.execute("UPDATE doc_generations SET status = 'failed' WHERE journey_id = ?", (jid,))
+    assert c.post(f"/staff/journeys/{jid}/review", json={"decision": "approve"}, headers=login(ATT)).status_code == 200
+    assert sorted(d["name"] for d in c.get("/documents", headers=h).json()) == ["Pour-over will", "Revocable living trust"]

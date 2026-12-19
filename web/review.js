@@ -145,6 +145,12 @@ async function loadReviewQueue() {
       btn.textContent = item.client_name;
       btn.addEventListener("click", () => openReview(item));
       td.appendChild(btn);
+      if (item.drafts_ready < item.drafts_expected) {
+        const span = document.createElement("span");
+        span.className = "drafting-label";
+        span.textContent = stillDrafting(item);
+        td.appendChild(span);
+      }
       if (item.late) {
         const span = document.createElement("span");
         span.className = "late-label";
@@ -162,6 +168,9 @@ async function loadReviewQueue() {
     if (msg) { msg.className = "error-message"; msg.textContent = "Could not load the review queue. " + e.message; }
   }
 }
+
+// Kevin 2026-12-19 (option A): a journey is listed while its drafts are being written; it is approved only when all are ready
+function stillDrafting(item) { return `Still drafting: ${item.drafts_ready} of ${item.drafts_expected} ready`; }
 
 let currentReviewItem = null;
 async function openReview(item) {
@@ -276,10 +285,19 @@ async function openReview(item) {
   controls.appendChild(note);
   actions.appendChild(reqBtn);
   actions.appendChild(apprBtn);
-  // approval waits for every [ATTORNEY TO COMPLETE] item in these drafts; say why when it is blocked
+  // approval waits for every expected draft, then for every [ATTORNEY TO COMPLETE] item in them; say why when it is blocked
+  const drafting = item.drafts_ready < item.drafts_expected;
   const open = detail.querySelectorAll(".draft mark.complete").length;
-  apprBtn.disabled = open > 0;
-  if (open) {
+  apprBtn.disabled = drafting || open > 0;
+  if (drafting) {
+    const again = el("button", { type: "button", className: "btn secondary sm", textContent: "Check again" });
+    again.addEventListener("click", async () => {
+      await loadReviewQueue();
+      const fresh = (await (await reviewFetch("/staff/review-queue")).json()).find((r) => r.journey_id === item.journey_id);
+      if (fresh) await openReview(fresh);
+    });
+    actions.append(el("p", { className: "drafting-label", textContent: stillDrafting(item) }), again);
+  } else if (open) {
     const why = document.createElement("p");
     why.textContent = `Complete the ${open === 1 ? "yellow [ATTORNEY TO COMPLETE] item" : `${open} yellow [ATTORNEY TO COMPLETE] items`} to approve.`;
     actions.appendChild(why);

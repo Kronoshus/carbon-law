@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 import app as backend_app
 import db
-from aprende import auth, clock, courtesy, journey, legacy, sources, timeline
+from aprende import auth, clock, courtesy, docgen, journey, legacy, sources, timeline
 from carbon_intake import docx as make_docx, unverified_cites
 
 router = APIRouter()
@@ -59,6 +59,34 @@ def _change_requested(jid):
     return out
 
 
+def draft_progress(jid):
+    """(expected, ready) for the attorney's approval (Kevin, 2026-12-19, option A): the journey shows in the queue while its
+    drafts are being written, and is approved only when every expected draft is ready.
+
+    Expected: one draft per document the client chose (confirmed; tentative while only a staff on-demand draft exists before
+    payment), under the name every drafting path gives it (the AI job, on-demand generation, the office's hand-drafted upload).
+    Ready: the document has a current draft and no on-demand generation of it is still queued or running; in a later round, a
+    document already released whose client asked no change also counts (only the changed ones are revised)."""
+    j = journey.get_journey(jid)
+    codes = j["documents"]["confirmed"] or j["documents"]["tentative"] or []
+    expected = {docgen.KINDS[docgen.kind_for(c, codes)] for c in codes}
+    drafting = {docgen.KINDS[k] for (k,) in db.query(
+        "SELECT kind FROM doc_generations WHERE journey_id = ? AND status IN ('queued', 'running')", (jid,))}
+    changes = {d["name"] for d in _change_requested(jid)}
+    released = {d["name"] for d in list(backend_app.documents.values())
+                if d.get("journey_id") == jid and d.get("status") == "Attorney Approved"} - changes
+    ready = (({d["name"] for d in _current_drafts(jid)} | released) & expected) - drafting
+    return len(expected), len(ready)
+
+
+def still_drafting(jid):
+    """The 409 message while an expected draft is missing or being written, else None."""
+    expected, ready = draft_progress(jid)
+    if ready < expected:
+        return f"Still drafting: {ready} of {expected} ready. Approve when every document has its draft."
+    return None
+
+
 @router.get("/staff/review-queue")
 def review_queue(authorization: str = Header(None)):
     _auth(authorization, {"paralegal", "attorney", "admin"})
@@ -78,12 +106,15 @@ def review_queue(authorization: str = Header(None)):
         due = (ar or {}).get("due") or (ar or {}).get("date")
         late = bool(ar and ar.get("status") == "late")
         matter = backend_app.matters.get(mid, {})
+        expected, ready = draft_progress(jid)
         rows.append({
             "journey_id": jid,
             "client_name": legacy._user_name(j["user_id"]),
             "due": due,
             "late": late,
             "note": matter.get("review_note"),
+            "drafts_expected": expected,
+            "drafts_ready": ready,
             "documents": [{"id": d["id"], "name": d["name"], "version": d["version"]} for d in drafts or asked],
         })
     return rows
@@ -157,6 +188,9 @@ def review_journey(jid: str, body: Decision, user: dict = Depends(auth.staff("at
         raise HTTPException(409, "nothing to approve")
     if "paid" not in j["facts"]:                     # a draft generated on demand before payment waits for it
         raise HTTPException(409, "the client has not paid yet; drafts are approved after payment")
+    waiting = still_drafting(jid)
+    if waiting:
+        raise HTTPException(409, waiting)
     # an open item has text inside the brackets; the notice at the top of every draft names the bare "[ATTORNEY TO COMPLETE]"
     if any(TODO.search(d["content"]) for d in drafts):
         raise HTTPException(409, "a draft still contains [ATTORNEY TO COMPLETE …]")
@@ -190,9 +224,9 @@ def _approve(jid, drafts):
 
 def approve_drafts(jid):
     """The demo autopilot's approval (aprende/autopilot.py): every current draft, without the attorney's checks.
-    Returns False when there is nothing to approve."""
+    Returns False when there is nothing to approve or a draft is still being written."""
     drafts = _current_drafts(jid)
-    if not drafts:
+    if not drafts or still_drafting(jid):
         return False
     _approve(jid, drafts)
     return True

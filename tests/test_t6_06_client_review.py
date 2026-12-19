@@ -174,9 +174,11 @@ def test_after_a_change_request_the_attorney_finds_the_journey_in_the_queue_and_
                                                     "note": "Quiero que mi hermana Rosa sea la albacea."}, headers=h)
     row = queue_row(jid)
     assert row is not None and [d["id"] for d in row["documents"]] == [will["id"]]
+    assert (row["drafts_ready"], row["drafts_expected"]) == (1, 2)             # the directive stays released; the will waits
     old = c.get(f"/staff/drafts/{will['id']}", headers=att()).json()["content"]
     new = c.post(f"/staff/drafts/{will['id']}/versions", json={"content": old + "\n\nExecutor: Rosa Pérez.\n"}, headers=att()).json()
     assert [d["id"] for d in queue_row(jid)["documents"]] == [new["id"]]       # the revision now waits for approval
+    assert (queue_row(jid)["drafts_ready"], queue_row(jid)["drafts_expected"]) == (2, 2)
     assert c.post(f"/staff/journeys/{jid}/review", json={"decision": "approve"}, headers=att()).status_code == 200
     assert queue_row(jid) is None
     assert next(d for d in docs(h) if d["name"] == "Last will and testament")["version"] == 2
