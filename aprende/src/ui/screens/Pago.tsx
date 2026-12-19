@@ -1,16 +1,17 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { t } from '../../core/i18n';
+import { t, formatMoney, formatDay } from '../../core/i18n';
 import type { I18nKey } from '../../core/i18n-keys';
 import { apiFetch } from '../../core/api';
 import { platform } from '../../platform';
 import { OFFICE, officeTel } from '../../core/office';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
+import { PlanPayments, type Installment } from '../PriceCard';
 import './datos.css';
 import './acuerdo.css';
 import './pago.css';
 
-const money = (cents: number) => `$${Math.floor(cents / 100).toLocaleString('en-US')}`;
+const money = formatMoney;
 
 /** Why paying did not work, in the client's words. `office` adds the office phone: the client cannot fix it herself. */
 export type PayProblem = 'unavailable' | 'provider' | 'offline' | 'server' | 'declined' | 'card' | 'fields' | 'unconfirmed' | 'busy' | 'nothing';
@@ -40,7 +41,8 @@ export function PayFailed({ problem, retry }: { problem: PayProblem; retry?: () 
       h('a', { class: 'btn secondary', href: officeTel }, t('pago.call', { phone: OFFICE.phone }))));
 }
 
-type State = { may: boolean; paid: boolean; total: number; mode: string; provider: string; ready: boolean };
+type State = { may: boolean; paid: boolean; total: number; mode: string; provider: string; ready: boolean; plan: Installment[] | null };
+type Choice = 'full' | 'quarterly';
 type LawPaySession = { session_id: string; public_key: string; amount_cents: number };
 
 /** Day 5: the server's total, then the provider's own page (Stripe) or fields (LawPay). The app never sees a card number. */
@@ -52,6 +54,7 @@ export function Pago() {
   const [card, setCard] = useState<LawPaySession | null>(null);
   const [paid, setPaid] = useState(false);
   const [tab, setTab] = useState<{ url: string; sid: string } | null>(null);
+  const [choice, setChoice] = useState<Choice>('full');
   const load = async () => {
     setProblem(null); setFailed(null);
     const get = async (path: string) => {
@@ -65,13 +68,13 @@ export function Pago() {
     const codes = j.documents.confirmed.join(',');
     const quote = codes ? await get(`/payments/quote?codes=${codes}`) : { total: 0 };
     const config = quote && await get('/payments/config');
-    if (config) setState({ may: j.gates.may_pay, paid: !!j.facts.paid, total: quote.total, mode: config.mode, provider: config.provider ?? 'stripe', ready: config.ready !== false });
+    if (config) setState({ may: j.gates.may_pay, paid: !!j.facts.paid, total: quote.total, mode: config.mode, provider: config.provider ?? 'stripe', ready: config.ready !== false, plan: quote.plan ?? null });
   };
   useEffect(() => { void load(); }, []);
   const pay = async () => {
     setBusy(true); setFailed(null);
     // Stripe sends the client back to this same page (the app may live under a sub-path, e.g. /aprende/)
-    const r = await apiFetch('/payments/checkout', { method: 'POST', json: { return_to: location.origin + location.pathname } }).catch(() => null);
+    const r = await apiFetch('/payments/checkout', { method: 'POST', json: { return_to: location.origin + location.pathname, plan: choice } }).catch(() => null);
     if (r?.status === 409 && (await r.clone().json().catch(() => ({}))).error === 'gate') { setBusy(false); await load(); return; }
     const p = await payProblemOf(r);
     if (p || !r) { setFailed(p ?? 'offline'); setBusy(false); return; }
@@ -92,6 +95,7 @@ export function Pago() {
       ? [h(PayFailed, { key: 'u', problem: 'unavailable', retry: () => void load() })]
       : [
           h('p', { key: 't', class: 'pay-total' }, t('pago.total', { total: money(state.total) })),
+          state.plan && !card && !tab ? h(PlanChoice, { key: 'p', total: state.total, plan: state.plan, choice, onChoose: setChoice }) : null,
           h('p', { key: 'n' }, t(lawpay ? 'pago.note.lawpay' : 'pago.note')),
           card ? h(CardForm, { key: 'c', session: card, onPaid: () => setPaid(true) })
           : tab ? h(StripeTab, { key: 's', ...tab, onPaid: () => { setPaid(true); void load(); }, onClosed: () => setTab(null) }) : [
@@ -102,6 +106,21 @@ export function Pago() {
     h('h1', null, t('pago.title')),
     state.mode === 'test' ? h('p', { class: 'test-banner', role: 'note' }, t('pago.test')) : null,
     body);
+}
+
+/** Pay in full or the payment plan, each with its amounts and dates. Discounts were taken off before the split, and the
+ *  plan's 4 payments add up to the same total. */
+function PlanChoice({ total, plan, choice, onChoose }: { total: number; plan: Installment[]; choice: Choice; onChoose: (c: Choice) => void }) {
+  const option = (value: Choice, label: string, extra?: unknown) => h('div', { class: 'pay-option' },
+    h('input', { type: 'radio', id: `pay-${value}`, name: 'pay-choice', value, checked: choice === value, onChange: () => onChoose(value),
+      'aria-describedby': extra ? `pay-${value}-list` : undefined }),
+    h('label', { for: `pay-${value}` }, label),
+    extra ?? null);
+  return h('fieldset', { class: 'pay-choice' },
+    h('legend', null, t('pago.choose')),
+    option('full', t('pago.choice.full', { total: money(total) })),
+    option('quarterly', t('pago.choice.plan'), h(PlanPayments, { plan, id: 'pay-quarterly-list' })),
+    choice === 'quarterly' ? h('p', { class: 'small' }, t('pago.plan.note', { total: money(total) })) : null);
 }
 
 /* LawPay (8am) hosted fields: the card number and CVV are typed into LawPay's own iframes; the page only ever holds the
@@ -226,10 +245,31 @@ export function PagoListo() {
       : h('p', { role: 'status' }, t('pago.waiting')));
 }
 
-/** Paid: nothing more to pay, and the way on to the plan. */
+type PlanState = { payments: Installment[]; paid: number; status: 'active' | 'late' | 'completed' };
+
+/** Paid (in full, or the plan's first payment): the way on to the plan, and for the payment plan, where it stands. */
 function Paid() {
+  const [plan, setPlan] = useState<PlanState | null>(null);
+  useEffect(() => {
+    void apiFetch('/payments/plan').then((r) => (r.ok ? r.json() : null)).then((b) => setPlan(b?.plan ?? null), () => {});
+  }, []);
   return h('section', { class: 'screen datos-page' },
     h('h1', null, t('pago.paid.title')),
     h('p', { class: 'confirmed', role: 'status' }, t('pago.done')),
+    plan ? h(PlanStatus, { plan }) : null,
     h('a', { class: 'btn', href: '#/plan' }, t('plan.title')));
+}
+
+/** The plan's payments, paid or to come. A payment Stripe could not collect: what happened and the office's phone. */
+function PlanStatus({ plan }: { plan: PlanState }) {
+  const count = plan.payments.length;
+  const late = plan.status === 'late' ? plan.payments[plan.paid] : undefined;
+  return h('section', { class: 'pay-plan' },
+    h('h2', null, t('pago.plan.title')),
+    late ? h('div', { class: 'pay-problem' },
+      h('p', { class: 'gate-error', role: 'alert' }, t('pago.plan.late', { n: plan.paid + 1, count, amount: formatMoney(late.amount) })),
+      h('div', { class: 'pay-actions' }, h('a', { class: 'btn secondary', href: officeTel }, t('pago.call', { phone: OFFICE.phone })))) : null,
+    h('p', null, t('pago.plan.paid', { paid: plan.paid, count })),
+    h('ol', { class: 'plan-payments' }, plan.payments.map((p, i) => h('li', { key: p.due },
+      t(i < plan.paid ? 'pago.plan.row.paid' : 'pago.plan.row.due', { amount: formatMoney(p.amount), date: formatDay(p.due) })))));
 }

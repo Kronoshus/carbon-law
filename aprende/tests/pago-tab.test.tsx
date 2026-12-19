@@ -17,6 +17,7 @@ function answer(url: string): unknown {
   if (url.endsWith('/payments/config')) return { mode: 'test', provider: 'stripe', ready: true };
   if (url.endsWith('/payments/checkout')) return { provider: 'stripe', url: 'https://checkout.stripe.test/cs_1', session_id: 'cs_1', mode: 'test' };
   if (url.includes('/payments/return?session_id=cs_1')) return { paid };
+  if (url.endsWith('/payments/plan')) return { plan: null };
   throw new Error(`unexpected ${url}`);
 }
 

@@ -25,6 +25,7 @@ POST /payments/webhook/lawpay: {roles: public}
 GET /payments/return: {roles: client}
 POST /staff/journeys/{jid}/refunds: {roles: [admin]}
 GET /payments/receipt: {roles: client}
+GET /payments/plan: {roles: client}
 PUT /staff/payments/live-approval: {roles: [admin]}
 GET /learn/map: {roles: client}
 GET /learn/lessons/{lesson_id}: {roles: client}

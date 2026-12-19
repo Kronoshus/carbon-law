@@ -140,3 +140,35 @@ test('back from Stripe, a payment still unconfirmed after a minute says so and o
   await expect(page.getByRole('button', { name: 'Revisar otra vez' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Llamar a la oficina/ })).toBeVisible();
 });
+
+test('paying in full stays the default; the plan choice goes to the server', async ({ page }) => {
+  await signUp(page);
+  await mayPay(page);
+  await ready(page);
+  await page.route('**/payments/quote**', (r) => r.fulfill({ json: { items: [], total: 290003, currency: 'USD', test_mode: true,
+    plan: [{ amount: 72500, due: '2026-11-30' }, { amount: 72500, due: '2027-02-28' }, { amount: 72500, due: '2027-05-30' }, { amount: 72503, due: '2027-08-30' }] } }));
+  const sent: { plan?: string }[] = [];
+  await page.route('**/payments/checkout', (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { provider: 'stripe', url: 'https://checkout.stripe.test/3', mode: 'test' } }); });
+  await page.route('https://checkout.stripe.test/**', (r) => r.fulfill({ body: '<h1>Stripe test page</h1>', contentType: 'text/html' }));
+  await page.goto('/#/pago');
+  await expect(page.getByLabel('Pagar todo: $2,900.03 hoy')).toBeChecked();
+  await expect(page.locator('#pay-quarterly-list li')).toHaveText(['$725 hoy', '$725 el 28 de febrero de 2027', '$725 el 30 de mayo de 2027',
+    '$725.03 el 30 de agosto de 2027']);                                        // the last payment absorbs the cents
+  await page.getByLabel('4 pagos trimestrales, uno cada 3 meses').check();
+  await page.getByRole('button', { name: 'Pagar con Stripe' }).click();
+  await expect(page).toHaveURL('https://checkout.stripe.test/3');
+  expect(sent[0].plan).toBe('quarterly');
+});
+
+test('in English: the amounts and dates of the plan read in English', async ({ page }) => {
+  await signUp(page);
+  await page.evaluate(() => localStorage.setItem('aprende_lang', 'en'));
+  await mayPay(page);
+  await ready(page);
+  await page.route('**/payments/quote**', (r) => r.fulfill({ json: { items: [], total: 300000, currency: 'USD', test_mode: true,
+    plan: [{ amount: 75000, due: '2026-12-19' }, { amount: 75000, due: '2027-03-19' }, { amount: 75000, due: '2027-06-19' }, { amount: 75000, due: '2027-09-19' }] } }));
+  await page.goto('/#/pago');
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'How would you like to pay?' })).toBeVisible();
+  await expect(page.locator('#pay-quarterly-list li')).toHaveText(['$750 today', '$750 on March 19, 2027', '$750 on June 19, 2027', '$750 on September 19, 2027']);
+});

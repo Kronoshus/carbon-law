@@ -1,4 +1,5 @@
 """Pricing engine for Aprende y Planea."""
+import calendar
 import json
 
 import db
@@ -12,6 +13,8 @@ def load_settings(key="pricing"):
 
 
 DOC_CODES = {"will", "trust", "poa", "ahcd"}
+PLAN_PAYMENTS = 4       # the payment plan (Kevin, 2026-12-18): 4 payments, one every 3 months
+PLAN_MONTHS = 3
 DISCOUNTED = "will"     # the firm (Kevin, 2026-12-18): lesson and «Sus datos» discounts lower the will's price only
 
 
@@ -80,3 +83,21 @@ def quote(settings, facts, codes, earned=None):
         "currency": currency,
         "test_mode": test_mode,
     }
+
+
+def installments(total):
+    """The plan's payments for a total (after discounts): equal parts, the last one absorbs the cents."""
+    part = int(total) // PLAN_PAYMENTS
+    return [part] * (PLAN_PAYMENTS - 1) + [int(total) - part * (PLAN_PAYMENTS - 1)]
+
+
+def add_months(day, months):
+    """The same day `months` later, or the month's last day (Stripe bills a subscription the same way)."""
+    y, m = divmod(day.month - 1 + months, 12)
+    y, m = day.year + y, m + 1
+    return day.replace(year=y, month=m, day=min(day.day, calendar.monthrange(y, m)[1]))
+
+
+def plan(amounts, start):
+    """Each payment with its date: the first on `start` (a date), the others every PLAN_MONTHS months."""
+    return [{"amount": a, "due": add_months(start, i * PLAN_MONTHS).isoformat()} for i, a in enumerate(amounts)]
