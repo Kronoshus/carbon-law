@@ -4,6 +4,8 @@ What we promise clients about their words and data, and how we show who the firm
 
 **How to answer:** merge this PR to accept every recommendation as written. To change one, write the change in a PR comment, or edit the line "Other:". I build to your answers.
 
+> **Update 2026-12-18 (Kevin).** Kevin's answers are written into the questions below and built in `main` (see `docs/aprende-decisions.md`, "Firm decisions (Kevin, 2026-12-18)"). This PR stays open for the items still unanswered; do not merge it, because merging accepts every remaining recommendation.
+
 **Q-R5. The data promise at consent: who sees the client's words, how long they are kept, that they are confidential**
 
 Why it matters: About half of Latinos fear immigration enforcement; trust is the barrier
@@ -11,7 +13,7 @@ Why it matters: About half of Latinos fear immigration enforcement; trust is the
 *Recommend:* The firm writes it; we show it on the consent screen
 
 - [ ] As recommended
-- [ ] Other: 
+- [x] Other: **Kevin, 2026-12-18 (in part):** the firm writes the data promise. The one fact decided so far, "we keep your data 7 years", is on the consent screen and in the draft privacy notice, marked DRAFT FOR ATTORNEY REVIEW (FD-4). Still open: the rest of the promise (who sees the client's words, confidentiality), written by the firm.
 
 ---
 
@@ -32,7 +34,7 @@ training settings. *Recommend:* audio 90 days after signing; non-paying learners
 activity. *Blocks:* launch (T7-05).
 
 - [ ] As recommended
-- [ ] Other: 
+- [x] Other: **Kevin, 2026-12-18:** keep data 7 years. Every retention setting and job uses 7 years, including the unpaid-data sweep and non-paying learners; the app stores no audio (built, FD-4). Still open: Reflection's retention and training settings.
 
 ---
 
@@ -40,7 +42,7 @@ activity. *Blocks:* launch (T7-05).
 *Recommend:* yes — the app shows "Prefiero hablar con la oficina" and creates a task. *Phase 5.*
 
 - [ ] As recommended
-- [ ] Other: 
+- [x] Other: **Kevin, 2026-12-18:** yes. A client who declines AI or recording writes to a person at the office (the person chat, PR #136); staff do the intake from the staff side and the rest of the journey goes on (FD-5).
 
 ---
 
