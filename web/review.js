@@ -334,7 +334,7 @@ async function openCourtesy(docId) {
   const card = el("div", { className: "card courtesy-card" },
     el("h3", { textContent: `${c.name} v${c.version} — Spanish courtesy copy for ${c.client_name}` }),
     el("p", { textContent: courtesyStatus(c) + " · Reviewer: " + (c.reviewer ? c.reviewer.name : "the matter's attorney") }),
-    el("p", { className: "screen-lede", textContent: "The top of the copy says, in both languages: " }),
+    el("p", { textContent: "The top of the copy says, in both languages: " }),
     el("blockquote", { lang: "es", textContent: c.notice.es }), el("blockquote", { textContent: c.notice.en }));
   if (c.error) card.append(el("p", { className: "error-message", textContent: c.error }));
   if (c.flag_list.length) {

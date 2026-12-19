@@ -48,7 +48,8 @@ class BeamClient:
     def _timeout(self, purpose: str) -> float:
         if self._timeout_override is not None:
             return self._timeout_override
-        if purpose.startswith("draft"):
+        # long replies: whole drafts, a draft's paragraph-to-answer links (aprende/sources.py), courtesy translations
+        if purpose.startswith(("draft", "sources-", "courtesy-")):
             return 900.0
         return 120.0
 
