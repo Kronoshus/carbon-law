@@ -30,10 +30,13 @@ const axeClean = async (page: Page) => {
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 };
 
-test('the intake form: from the map, saved part-way, checked, sent, and the same answers in the summary', async ({ page }) => {
+test('the intake form: from Perfil, saved part-way, checked, sent, and the same answers in the summary', async ({ page }) => {
   await cleared(page, ['will']);
   await api(page, '/datos/hijos', { method: 'PUT', body: JSON.stringify({ answer: 'Sofía (30) y Luis (27)' }) });   // told to the character
   await page.goto('/#/aprender');
+  await expect(page.locator('.path').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /formulario/ })).toHaveCount(0);               // Kevin, 2026-12-20: not in the lessons
+  await page.goto('/#/perfil');
   await page.getByRole('link', { name: /Llenar el formulario de datos/ }).click();
   await expect(page).toHaveURL(/#\/formulario/);
   await expect(page.getByRole('heading', { name: 'Formulario de datos' })).toBeVisible();
@@ -61,7 +64,7 @@ test('the intake form: from the map, saved part-way, checked, sent, and the same
   await page.getByLabel(/casado o casada/).fill('Viuda');
   await page.getByLabel(/mejor número de teléfono/).fill('559-555-0134');
   await page.getByRole('button', { name: 'Guardar y seguir después' }).click();
-  await expect(page).toHaveURL(/#\/aprender/);
+  await expect(page).toHaveURL(/#\/perfil/);
   await page.goto('/#/formulario');                                                           // back later: all still there
   await expect(page.getByLabel(/ciudad, condado y estado/)).toHaveValue('Fresno, California');
   await page.getByRole('button', { name: 'Enviar el formulario' }).click();

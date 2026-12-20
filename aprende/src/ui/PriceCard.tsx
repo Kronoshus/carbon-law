@@ -31,9 +31,9 @@ export function PlanPayments({ plan, id }: { plan: Installment[]; id?: string })
     i === 0 ? t('pago.plan.today', { amount: formatMoney(p.amount) }) : t('pago.plan.on', { amount: formatMoney(p.amount), date: formatDay(p.due) }))));
 }
 
+/** The will's price and its discounts, on the map and Mi plan. The payment plan is offered only on Pago (Kevin, 2026-12-20). */
 export function PriceCard(props: { codes: string[] }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [plan, setPlan] = useState<Installment[] | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,7 +45,6 @@ export function PriceCard(props: { codes: string[] }) {
         const data = await res.json();
         if (cancelled) return;
         setItems(data.items || []);
-        setPlan(data.plan ?? null);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,6 +75,5 @@ export function PriceCard(props: { codes: string[] }) {
         it.placeholder ? h('span', { class: 'example' }, t('price.placeholder')) : null,
       );
     }),
-    plan ? h('div', { class: 'price-plan' }, h('p', { class: 'small' }, t('price.plan')), h(PlanPayments, { plan })) : null,
   );
 }

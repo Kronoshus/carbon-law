@@ -21,8 +21,9 @@ from carbon_intake import UNTRUSTED, spoken
 router = APIRouter()
 TAG = re.compile(r"\[ATTORNEY_QUESTION:\s*([^\]]*)\]")
 DONE = re.compile(r"\[DONE:\s*([^\]]*)\]")
-GROUPS = ("will", "trust", "ahcd", "poa", "resumen")
+GROUPS = ("will", "trust", "ahcd", "poa", "resumen", "all")       # "all": every open question (Perfil, Resumen)
 LANGUAGE = {"es": "Mexican Spanish", "en": "English"}            # decision #53: the Spanish of Mexico, with usted
+SKIP = {"es": "Saltar", "en": "Skip"}                             # the app's datos.skip label
 PERSONAS = yaml.safe_load(open(os.path.join(os.path.dirname(__file__), "..", "..", "aprende", "content", "personas.yaml"),
                                encoding="utf-8"))
 
@@ -59,7 +60,9 @@ def _persona(character, lang, mode, **values):
     live = content.live_entries("persona")
     c = live[f"persona:characters.{character}"]
     parts = (live["persona:shared"]["text"], c["persona"], live[f"persona:modes.{mode}"]["text"])
-    return _fill("\n\n".join(parts), name=c["name"][lang], language=LANGUAGE[lang], **values) + "\n\n" + UNTRUSTED
+    # Last, so it wins over the Spanish examples above and earlier turns (Kevin, 2026-12-20: the app's language throughout).
+    last = f"Write every reply in {LANGUAGE[lang]} only." + (f' The skip button is labelled "{SKIP[lang]}".' if mode == "intake" else "")
+    return _fill("\n\n".join(parts), name=c["name"][lang], language=LANGUAGE[lang], **values) + "\n\n" + UNTRUSTED + "\n\n" + last
 
 
 def system_prompt(character, lesson_id, lang):
@@ -101,11 +104,11 @@ def _client_journey(authorization, gate):
 
 
 def _current(j, group):
-    """The first open question of this lesson's group, or None when the group is done (or the answers are locked)."""
+    """The first open question of this group ("all": of any group), or None when it is done (or the answers are locked)."""
     if datos.locked(j):
         return None
     status = {q["id"]: q["status"] for q in datos.get_datos(j)["questions"]}
-    return next((q for q in datos.applicable(j) if q["asked_after"] == group and status.get(q["id"]) == "open"), None)
+    return next((q for q in datos.applicable(j) if group in ("all", q["asked_after"]) and status.get(q["id"]) == "open"), None)
 
 
 def _messages(raw):

@@ -192,10 +192,10 @@ export const ANSWERS: Record<string, string> = {
   bienes: 'La casa y una cuenta de ahorros', contacto: '(323) 555-0100, ana.torres@example.com',
 };
 
-export async function giveDatos(c: ClientApp, group: string) {
+/** Answers the open questions in the character chat that is on screen (from Perfil since decision KI-3). */
+export async function giveDatos(c: ClientApp) {
   const { page } = c;
-  await c.go(`/datos/${group}`);
-  const done = page.getByRole('heading', { name: '¡Listo! Ya tenemos sus respuestas de esta lección.' });
+  const done = page.getByRole('heading', { name: '¡Listo! Ya tenemos sus respuestas.' });
   for (let i = 0; i < 20; i++) {
     const lines = page.locator('.transcript li.them');
     await expect(lines.last().or(done).first()).toBeVisible();
@@ -212,7 +212,7 @@ export async function giveDatos(c: ClientApp, group: string) {
     }
     await expect.poll(async () => (await done.isVisible()) || (await lines.count()) > count).toBe(true);
   }
-  throw new Error(`Tus datos (${group}) did not finish`);
+  throw new Error('Tus datos did not finish');
 }
 
 // --- the attorney's review screen (web/admin.html), against the e2e backend ---
@@ -324,13 +324,12 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     await expect(page.locator('.plan-step')).toHaveCount(Object.keys(plan).length);
   });
 
-  await test.step('Day 1: Ana takes the will lesson and gives her details to La Calavera', async () => {
+  await test.step('Day 1: Ana takes the will lesson (no questions yet: they come after the four lessons, decision KI-4)', async () => {
     await takeLesson(c, 'will');
-    await giveDatos(c, 'will');
     await landsOnItsDay(c, 'lesson_will', plan);
   });
 
-  await test.step('Day 2: the trust lesson, her trust details, and her choice of documents (a will and a trust)', async () => {
+  await test.step('Day 2: the trust lesson and her choice of documents (a will and a trust)', async () => {
     await moveTo(c, day(2));
     await takeLesson(c, 'trust');
     await c.go('/documentos');
@@ -338,7 +337,6 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     await page.getByLabel('Fideicomiso en vida').check();
     await page.getByRole('button', { name: 'Guardar mi elección' }).click();
     await expect(page).toHaveURL(/#\/aprender/);
-    await giveDatos(c, 'trust');
     await landsOnItsDay(c, 'lesson_trust', plan);
   });
 
@@ -350,14 +348,14 @@ export async function releaseJourney(c: ClientApp, start: string, name = 'Ana To
     await landsOnItsDay(c, 'lesson_ahcd', plan);
   });
 
-  await test.step('Day 4: the power of attorney lesson, her summary, the last questions, and she confirms her documents', async () => {
+  await test.step('Day 4: the power of attorney lesson, then her details in Perfil with La Calavera, and she confirms her documents', async () => {
     await moveTo(c, day(4));
     await takeLesson(c, 'poa');
+    await c.go('/perfil');
+    await page.getByRole('link', { name: 'Contestar con La Calavera' }).click();
+    await giveDatos(c);
     await c.go('/resumen');
     await expect(page.getByRole('heading', { name: 'Su resumen' })).toBeVisible();
-    await page.getByRole('button', { name: 'Completar con La Calavera' }).click();
-    await giveDatos(c, 'resumen');
-    await c.go('/resumen');
     await page.getByRole('button', { name: 'Confirmar mis documentos' }).click();
     await expect(page.getByText('Documentos confirmados', { exact: false })).toBeVisible();
     const j = await journey(c);

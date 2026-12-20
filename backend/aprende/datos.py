@@ -1,4 +1,5 @@
-"""Tus datos (spec 6.1): the questions after each core lesson and in the day-4 summary, and the client's answers.
+"""Tus datos (spec 6.1): the attorney's questions, asked in Perfil after the four core lessons (decision KI-4), and the
+client's answers. Each question keeps the group (`asked_after`) it was written for.
 
 The questions are content (`aprende/content/datos.yaml`). A question applies when it belongs to every client (`docs: []`)
 or to one of the client's documents: the confirmed choice, else the tentative one, else all four.

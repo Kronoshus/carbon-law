@@ -9,7 +9,8 @@ import { cast, type CharacterId } from '../../core/character/cast';
 import './lesson.css';
 import './datos.css';
 
-/** "Tus datos" (spec 6.1, 9.3): the lesson's character asks the open questions one at a time; the client types or skips. */
+/** "Tus datos" (spec 6.1, 9.3): a character asks the open questions one at a time; the client types or skips. Opened from
+ *  Perfil (`all`: every open question) or Resumen; a lesson's group still works. */
 const CHARACTER: Record<string, CharacterId> = { ahcd: 'oso' };
 type Msg = { role: 'user' | 'assistant'; content: string; shown?: string; question_id?: string; reasoning_content?: string | null };
 type Next = { id: string; text: string } | null;
@@ -17,7 +18,7 @@ type Saved = { msgs: Msg[]; next: Next; done: boolean };
 
 export function Datos({ group }: { group: string }) {
   const character = cast(CHARACTER[group] ?? 'calavera');
-  const key = `aprende.datos.${group}`;
+  const key = `aprende.datos.${group}.${lang.value}`;          // a transcript in another language is not continued
   const saved: Saved | null = (() => { try { return JSON.parse(sessionStorage.getItem(key) ?? 'null'); } catch { return null; } })();
   const [state, setState] = useState<Saved>(saved ?? { msgs: [], next: null, done: false });
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
@@ -33,7 +34,7 @@ export function Datos({ group }: { group: string }) {
   const count = async () => {
     const r = await apiFetch(`/datos?lang=${l}`);
     if (r.status === 409) { setProblem('wait'); return false; }
-    const qs = ((await r.json()).questions as { asked_after: string; status: string; text: string }[]).filter((q) => q.asked_after === group);
+    const qs = ((await r.json()).questions as { asked_after: string; status: string; text: string }[]).filter((q) => group === 'all' || q.asked_after === group);
     const left = qs.filter((q) => q.status === 'open').length;
     const firstOpen = qs.find((q) => q.status === 'open');
     setOpenQ(firstOpen ? firstOpen.text : null);
@@ -84,13 +85,13 @@ export function Datos({ group }: { group: string }) {
     return h('div', { class: 'datos' },
       h('section', { class: 'datos-body' },
         h('p', null, t('chat.off')),
-        h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('datos.done.back'))));
+        h('button', { class: 'btn', type: 'button', onClick: () => navigate('/perfil') }, t('datos.done.back'))));
   }
 
   const body = problem === 'wait'
-    ? [h('p', null, t('datos.wait')), h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('datos.done.back'))]
+    ? [h('p', null, t('datos.wait')), h('button', { class: 'btn', type: 'button', onClick: () => navigate('/perfil') }, t('datos.done.back'))]
     : state.done
-      ? [h('h1', null, t('datos.done.title')), h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('datos.done.back'))]
+      ? [h('h1', null, t('datos.done.title')), h('button', { class: 'btn', type: 'button', onClick: () => navigate('/perfil') }, t('datos.done.back'))]
       : [
           h('div', { class: 'datos-head' }, h('h1', null, t('datos.title')),
             progress?.total ? h('span', { class: 'chip' }, t('datos.progress', progress)) : null),
@@ -107,7 +108,7 @@ export function Datos({ group }: { group: string }) {
             h('div', { class: 'composer-actions' },
               h('button', { class: 'btn secondary', type: 'button', disabled: busy || !state.next, onClick: () => void skip() }, t('datos.skip')),
               h('button', { class: 'btn', type: 'submit', disabled: busy || !input.trim() }, t('datos.send')))),
-          h('button', { class: 'link-btn', type: 'button', onClick: () => navigate('/aprender') }, t('datos.later')),
+          h('button', { class: 'link-btn', type: 'button', onClick: () => navigate('/perfil') }, t('datos.later')),
           h('a', { class: 'link-btn', href: '#/formulario' }, t('form.instead')),
         ];
   return h('div', { class: 'datos' },

@@ -62,16 +62,16 @@ export function Formulario() {
     if (res && !res.finished) { setErrors((res as { problems: Record<string, Problem> }).problems ?? {}); summary.current?.focus(); return; }
     if (res) setSent(true);
   };
-  const later = async () => { if ((await save(false)) !== null) navigate('/aprender'); };
+  const later = async () => { if ((await save(false)) !== null) navigate('/perfil'); };
 
   if (load === 'loading') return h('p', { role: 'status' }, t('form.loading'));
   if (load === 'gate') return h('section', { class: 'screen datos-page' }, h('h1', null, t('form.title')), h('p', null, t('form.gate')),
-    h('a', { class: 'btn', href: '#/aprender' }, t('datos.done.back')));
+    h('a', { class: 'btn', href: '#/perfil' }, t('datos.done.back')));
   if (load === 'failed' || !data) return h('section', { class: 'screen datos-page' }, h('h1', null, t('form.title')),
     h('p', { class: 'gate-error', role: 'alert' }, t('datos.serverError')),
     h('button', { class: 'btn', type: 'button', onClick: () => void fetchData() }, t('datos.retry')));
   if (sent) return h('section', { class: 'screen datos-page' }, h('h1', null, t('form.sent.title')), h('p', null, t('form.sent.body')),
-    h('a', { class: 'btn', href: '#/resumen' }, t('form.toResumen')), h('a', { class: 'btn secondary', href: '#/aprender' }, t('datos.done.back')));
+    h('a', { class: 'btn', href: '#/resumen' }, t('form.toResumen')), h('a', { class: 'btn secondary', href: '#/perfil' }, t('datos.done.back')));
 
   const { questions, locked } = data;
   const answered = questions.filter((q) => (values[q.id] ?? '').trim()).length;

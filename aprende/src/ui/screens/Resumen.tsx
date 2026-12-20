@@ -64,6 +64,6 @@ export function Resumen() {
     locked ? h('p', { class: 'card form-locked' }, t('form.locked')) : null,
     h('div', { class: 'resumen-actions' },
       locked ? null : h('a', { class: 'btn secondary', href: '#/formulario' }, t('form.open')),
-      gaps && !locked ? h('button', { class: 'btn secondary', type: 'button', onClick: () => navigate('/datos/resumen') }, t('resumen.complete', { name: t(nameKey(host())) })) : null,
+      gaps && !locked ? h('button', { class: 'btn secondary', type: 'button', onClick: () => navigate('/datos/all') }, t('resumen.complete', { name: t(nameKey(host())) })) : null,
       confirmed ? null : h('button', { class: 'btn', type: 'button', disabled: !docs, onClick: () => void confirm() }, t('resumen.confirm'))));
 }

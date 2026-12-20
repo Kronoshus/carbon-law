@@ -31,8 +31,8 @@ TEXT = {
                 "en": "One step to get started: tell us whether we may keep what we talk about."},
     "names": {"es": "Falta un paso para empezar: los nombres de su familia, para que la oficina revise que no haya un conflicto.",
               "en": "One step to get started: your family's names, so the office can check for a conflict."},
-    "datos": {"es": "Faltan unas preguntas sobre lo que aprendió. Puede contestarlas en unos minutos.",
-              "en": "A few questions about what you learned are waiting. They take a few minutes."},
+    "datos": {"es": "Terminó sus cuatro lecciones. Ahora conteste unas preguntas para el abogado en «Sus datos», en su perfil.",
+              "en": "You finished your four lessons. Now answer a few questions for the attorney in \"Your details\", in your profile."},
     "documents": {"es": "Falta elegir qué documentos le interesan. Puede cambiar su elección hasta el día 4.",
                   "en": "Please choose the documents you are interested in. You can change your choice until day 4."},
     "lesson": {"es": "Su lección de hoy le espera: «{title}». Son unos 15 minutos.",
@@ -83,10 +83,8 @@ def next_step(j, now):
     if "names_submitted" not in facts:
         return out("names", "/inicio/nombres", start)
     if g["may_collect_details"] and "paid" not in facts:
-        status = {q["id"]: q["status"] for q in datos.get_datos(j)["questions"]}
-        group = next((q["asked_after"] for q in datos.applicable(j) if q["asked_after"] in done and status.get(q["id"]) == "open"), None)
-        if group:
-            return out("datos", f"/datos/{group}", dates[f"lesson_{group}"])
+        if set(CORE) <= done and datos.get_datos(j)["open"]:        # Tus datos, in Perfil, once the four core lessons are done
+            return out("datos", "/perfil", max(dates[f"lesson_{u}"] for u in CORE))
         if not j["documents"]["tentative"] and "trust" in done:
             return out("documents", "/documentos", start + datetime.timedelta(days=1))
     if take and "paid" not in facts and not office:

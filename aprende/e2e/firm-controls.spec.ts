@@ -26,8 +26,9 @@ test('AI chat off: Tus datos says so kindly, and the lessons still open', async 
   await page.goto('/#/datos/will');
   await expect(page.getByText('La charla con los personajes no está disponible por ahora. Puede seguir con sus lecciones.')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);                                  // calm text, not an error
-  await page.getByRole('button', { name: 'Volver al mapa' }).click();
-  await expect(page).toHaveURL(/#\/aprender/);
+  await page.getByRole('button', { name: 'Volver a mi perfil' }).click();              // the form is there (decision KI-3)
+  await expect(page).toHaveURL(/#\/perfil/);
+  await page.goto('/#/aprender');
   const start = page.getByRole('link', { name: 'Empezar' });
   await expect(start).toHaveAttribute('href', '#/leccion/will');
   await start.click();

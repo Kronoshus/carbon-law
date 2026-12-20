@@ -59,7 +59,7 @@ test('Tus datos: the character asks, the client answers or skips, one question a
   const skip = page.waitForRequest((r) => r.url().endsWith('/datos/poder_inicio') && r.method() === 'PUT');
   await page.getByRole('button', { name: 'Saltar' }).click();
   expect((await skip).postDataJSON()).toEqual({ skipped: true });
-  await expect(page.getByRole('heading', { name: '¡Listo! Ya tenemos sus respuestas de esta lección.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¡Listo! Ya tenemos sus respuestas.' })).toBeVisible();
   const d = await api(page, '/datos');
   expect(d.questions.find((q: { id: string }) => q.id === 'poder_inicio').status).toBe('skipped');
 });
@@ -135,4 +135,24 @@ test('after the character thanks her for an answer, the next question is on scre
   await page.getByRole('button', { name: 'Enviar' }).click();
   await expect(page.getByText('Gracias, lo anoté.')).toBeVisible();
   await expect(page.locator('.transcript li.them').last()).toHaveText('¿Quiere que su apoderado pueda actuar desde que usted firme?');
+});
+
+
+test('Tus datos lives in Perfil and follows the English app: every open question, asked in English', async ({ page }) => {
+  await cleared(page);
+  await page.evaluate(() => localStorage.setItem('aprende_lang', 'en'));
+  const bodies: { group: string; lang: string }[] = [];
+  await page.route('**/chat', async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({ json: { text: 'What is your full legal name?', history: 'What is your full legal name?', reasoning: null,
+      covered: [], open: [], docs: [], attorney_question: false, next_question: { id: 'nombre', text: 'What is your full legal name?' } } });
+  });
+  await page.goto('/#/perfil');
+  await page.reload();
+  await page.getByRole('link', { name: /^Answer with / }).click();
+  await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
+  await expect(page.getByText('What is your full legal name?')).toBeVisible();
+  expect(bodies[0]).toMatchObject({ mode: 'intake', group: 'all', lang: 'en' });
+  await page.getByRole('button', { name: 'Continue later' }).click();
+  await expect(page).toHaveURL(/#\/perfil/);
 });
