@@ -272,12 +272,11 @@ export async function signUp(c: ClientApp, name: string) {
   await expect(page).toHaveURL(/#\/inicio\/ia/);
 }
 
-export async function disclosureAndConsent(c: ClientApp, answer: string) {
+export async function disclosureAndConsent(c: ClientApp, answer: 'Sí, acepto' | 'No acepto') {
   const { page } = c;
   await expect(page.getByText('No soy el abogado ni una persona', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Entendido' }).click();
-  await page.getByLabel('Su respuesta, con sus palabras').fill(answer);
-  await page.getByRole('button', { name: 'Responder' }).click();
+  await page.getByRole('button', { name: answer, exact: true }).click();
 }
 
 export async function giveNames(c: ClientApp, names: string[]) {

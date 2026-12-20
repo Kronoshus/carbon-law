@@ -41,7 +41,7 @@ test('the side panel calls the API at the origin in host_permissions, and nothin
   await page.getByLabel('Correo electrónico').fill('ana@example.com');
   await page.getByLabel('Contraseña').fill('long-secure-password');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL(/#\/inicio\/ia/);                               // signed in through the API origin
+  await expect(page).toHaveURL(/#\/inicio\/tema/);                             // signed in through the API origin; first sign-in picks the theme
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extId}/popup.html`);
   await expect(popup.getByRole('button', { name: 'Abrir' })).toBeVisible();

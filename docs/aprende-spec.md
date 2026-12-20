@@ -106,7 +106,7 @@ Every gate below is checked **by the backend**; the router only hides what the s
 | Route | Who | Server gate |
 |---|---|---|
 | `#/bienvenida`, `#/entrar`, `#/cuenta-nueva` | public | — |
-| `#/inicio/ia`, `#/inicio/consentimiento`, `#/inicio/nombres` | client | in that order; each step requires the previous |
+| `#/inicio/tema`, `#/inicio/ia`, `#/inicio/consentimiento`, `#/inicio/nombres` | client | in that order; each step requires the previous (the look, `tema`, is not enforced by the server) |
 | `#/aprender` | client | signed in |
 | `#/leccion/:id` | client | lesson unlocked (section 6.2) |
 | `#/leccion/:id/tus-datos` | client | consent = yes **and** automatic conflict result = clear (or firm-cleared) |

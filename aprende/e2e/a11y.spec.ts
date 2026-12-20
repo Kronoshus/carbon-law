@@ -60,27 +60,18 @@ const playJourney = (page: Page, edit: (j: Record<string, any>) => void) => page
 
 const STATES: State[] = [
   { name: 'bienvenida', path: '/bienvenida', signedIn: false },
-  { name: 'onboarding: language', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await btn(page, 'Continuar', 'Continue', lang).click();
-  } },
   { name: 'onboarding: email, 18+ not ticked', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await btn(page, 'Continuar', 'Continue', lang).click();
-    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill('ana@example.com');
     await btn(page, 'Enviarme el código', 'Send me the code', lang).click();
     await expect(page.getByRole('alert')).toBeVisible();
   } },
   { name: 'onboarding: link sent', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await btn(page, 'Continuar', 'Continue', lang).click();
-    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill(`a11y-${Date.now()}-${lang}@example.com`);
     await page.locator('input[name="adult"]').check();
     await btn(page, 'Enviarme el código', 'Send me the code', lang).click();
     await expect(page.getByRole('heading', { level: 2, name: lang === 'es' ? 'Revise su correo' : 'Check your email' })).toBeVisible();
   } },
   { name: 'onboarding: code, wrong', path: '/bienvenida', signedIn: false, act: async (page, lang) => {
-    await btn(page, 'Continuar', 'Continue', lang).click();
-    await page.getByRole('button', { name: lang === 'es' ? 'Español' : 'English' }).click();
     await page.locator('input[type="email"]').fill(`a11y-code-${Date.now()}-${lang}@example.com`);
     await page.locator('input[name="adult"]').check();
     await btn(page, 'Enviarme el código', 'Send me the code', lang).click();
@@ -98,6 +89,7 @@ const STATES: State[] = [
     await page.locator('form button[type="submit"], form button').first().click();
     await expect(page.getByRole('alert')).toBeVisible();
   } },
+  { name: 'gate: theme', path: '/inicio/tema' },
   { name: 'gate: AI disclosure', path: '/inicio/ia' },
   { name: 'gate: consent', path: '/inicio/consentimiento', prep: (p) => steps(p, ['disclosed']) },
   { name: 'gate: refused', path: '/inicio/no-acepto', prep: (p) => steps(p, ['disclosed', 'consent_no']) },

@@ -12,7 +12,7 @@ import { landingRoute } from '../core/account';
 import { Shell } from './Shell';
 import { Bienvenida } from './screens/Bienvenida';
 import { Privacidad } from './screens/Privacidad';
-import { InicioIa, InicioConsentimiento, InicioNoAcepto, InicioNombres, InicioEspera } from './screens/Inicio';
+import { InicioTema, InicioIa, InicioConsentimiento, InicioNoAcepto, InicioNombres, InicioEspera } from './screens/Inicio';
 import { CuentaNueva } from './screens/CuentaNueva';
 import { Entrar } from './screens/Entrar';
 import { Enlace } from './screens/Enlace';
@@ -77,6 +77,7 @@ function Screens() {
   else if (r === '/entrar') screen = h(Entrar, null);
   else if (r === '/enlace') screen = h(Enlace, null);
   else if (r === '/plan') screen = h(Plan, null);
+  else if (r === '/inicio/tema') screen = h(InicioTema, null);
   else if (r === '/inicio/ia') screen = h(InicioIa, null);
   else if (r === '/inicio/consentimiento') screen = h(InicioConsentimiento, null);
   else if (r === '/inicio/no-acepto') screen = h(InicioNoAcepto, null);
