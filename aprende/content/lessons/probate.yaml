@@ -37,6 +37,14 @@ steps:
       text: La persona nombrada como albacea en el testamento tiene derecho a ser ese representante.
     en:
       text: The person named as executor in the will has the right to be that representative.
+  - id: probate.1.5
+    kind: explain
+    legal: true
+    source: cc-probate
+    es:
+      text: 'Tener testamento no siempre evita este proceso: los bienes de una persona con testamento también pueden tener que pasar por el tribunal.'
+    en:
+      text: 'Having a will does not always avoid this process: the property of a person with a will may also have to go through the court.'
   - id: probate.1.4
     kind: truefalse
     legal: true

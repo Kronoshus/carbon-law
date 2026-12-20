@@ -25,6 +25,13 @@ steps:
       text: 'Con un poder notarial para asuntos financieros usted nombra a un apoderado: la persona que manejaría su dinero y sus bienes.'
     en:
       text: 'With a financial power of attorney you name an agent: the person who would manage your money and property.'
+  - id: poa.1.6
+    kind: explain
+    legal: false
+    es:
+      text: A usted, la persona que da el poder, se le llama el poderdante.
+    en:
+      text: You, the person who gives the power, are called the principal.
   - id: poa.1.2
     kind: explain
     legal: true

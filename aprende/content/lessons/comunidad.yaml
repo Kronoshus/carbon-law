@@ -61,6 +61,13 @@ steps:
       text: Si se casa después de firmar su testamento y no lo actualiza, su nuevo cónyuge puede recibir su mitad de los bienes comunitarios y una parte de sus bienes propios.
     en:
       text: If you marry after signing your will and do not update it, your new spouse may receive your half of the community property and a share of your separate property.
+  - id: comunidad.2.3
+    kind: explain
+    legal: false
+    es:
+      text: Por eso, si se casa, conviene actualizar su plan con la oficina para que diga lo que usted quiere.
+    en:
+      text: That is why, if you marry, it helps to update your plan with the office so it says what you want.
   - id: comunidad.2.2
     kind: scenario
     legal: true

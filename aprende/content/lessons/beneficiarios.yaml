@@ -29,6 +29,14 @@ steps:
       text: En una cuenta conjunta, el dinero queda normalmente para la otra persona de la cuenta. En una cuenta con beneficiario (P.O.D.), pasa a ese beneficiario.
     en:
       text: In a joint account, the money usually goes to the other person on the account. In an account with a payable-on-death beneficiary, it goes to that beneficiary.
+  - id: beneficiarios.1.4
+    kind: explain
+    legal: true
+    source: cc-legal-documents
+    es:
+      text: Y una casa que está en su fideicomiso en vida pasa a los beneficiarios que usted nombró en el fideicomiso.
+    en:
+      text: And a house that is in your living trust goes to the beneficiaries you named in the trust.
   - id: beneficiarios.1.3
     kind: match
     character: pinata

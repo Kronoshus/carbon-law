@@ -6,6 +6,105 @@ Every legal statement in the five lessons (the four core lessons and «Cuide sus
 
 How to answer: for each item, *approve*, or write the change you want. Items marked (non-legal) are general guidance and copy; please read them too.
 
+## Teach before the quiz (Kevin, 2026-12-20): new and changed items, need the attorney's approval
+
+Kevin: "you actually have to explain these things to people before you quiz them." Every question now comes after short explanations that teach what it asks. 11 legal items are new or changed (below), plus 4 new non-legal explanations. No question and no correct answer changed. Like every item, these load into the live database as new versions published for the demo by `scripts/load-live-content.py` with the approval actor `demo-autopilot` (decision DR-1), which is **not** an attorney approval; before real clients each needs the attorney's approval in the staff admin.
+
+Points to look at first: **trust.4.5** (says «normalmente»/"usually" because § 15401 lets the trust make its own method the only one); **will.4.3** ("the law names only relatives": § 6402 also reaches a predeceased spouse's family, which we count as relatives); **beneficiarios.1.4** (cites the self-help page, which says the successor trustee manages the assets for "beneficiaries you list"); **trust.3.6** (non-legal: the deed is recorded with the county).
+
+- **will.2.2** (changed) — Probate Code § 21117 (read 2026-11-18): at-death transfers are classified: a specific gift is specifically identifiable property; a general gift comes from general assets; a residuary gift is the property that remains after all specific and general gifts are satisfied. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=21117)
+  - Before: ES «En un testamento puede dejar regalos específicos, como un reloj o una cantidad de dinero. Lo que queda después de esos regalos se llama el resto, o residuo.» / EN "In a will you can leave specific gifts, like a watch or an amount of money. What remains after those gifts is called the residue."
+  - ES: En un testamento puede dejar regalos específicos, como un reloj o una cantidad de dinero. Lo que queda después de esos regalos se llama el resto, o residuo. Quienes reciben sus bienes son sus beneficiarios.
+  - EN: In a will you can leave specific gifts, like a watch or an amount of money. What remains after those gifts is called the residue. The people who receive your property are your beneficiaries.
+  - Teaches what the question needs: the match will.2.5 (Beneficiary).
+  - [ ] approve   changes: 
+
+- **will.2.6** (new) — Probate Code § 21109 (read 2026-11-15): a beneficiary who does not survive the transferor, or survive until a later time the instrument requires, does not take. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=21109)
+  - ES: Si la persona a quien usted deja un regalo fallece antes que usted, normalmente ese regalo no le llega.
+  - EN: If the person you leave a gift to dies before you, the gift usually does not reach them.
+  - Teaches what the question needs: true/false will.2.4.
+  - [ ] approve   changes: 
+
+- **will.4.2** (changed) — Probate Code § 6401 (read 2026-11-18): without a will, the surviving spouse takes the decedent's half of the community and quasi-community property, and all, one-half or one-third of the separate property depending on the surviving children, parents and siblings. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=6401)
+  - Before: ES «Si está casado, su cónyuge recibe su mitad de los bienes comunitarios. De sus bienes propios recibe todo, la mitad o un tercio, según los hijos y familiares que usted deje.» / EN "If you are married, your spouse receives your half of the community property. Of your separate property they receive all, half or a third, depending on the children and relatives you leave."
+  - ES: Si está casado, su cónyuge recibe su mitad de los bienes comunitarios. De sus bienes propios recibe todo, la mitad o un tercio, según la familia que usted deje: por ejemplo, la mitad si deja un hijo, y un tercio si deja dos hijos o más.
+  - EN: If you are married, your spouse receives your half of the community property. Of your separate property they receive all, half or a third, depending on the family you leave: for example, half if you leave one child, and a third if you leave two or more children.
+  - Teaches what the question needs: scenario will.4.4 (one third with two children).
+  - [ ] approve   changes: 
+
+- **will.4.3** (changed) — Probate Code § 6402 (read 2026-11-18): the part of an intestate estate not passing to the surviving spouse passes to the decedent's issue; if none, to the parents; if none, to the issue of the parents; then to grandparents and their issue, and so on. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=6402)
+  - Before: ES «Lo que no le toca a su cónyuge va primero a sus hijos; si no hay hijos, a sus padres; y si no, a sus hermanos y otros parientes.» / EN "What does not go to your spouse goes first to your children; if there are none, to your parents; and if not, to your brothers, sisters and other relatives."
+  - ES: Lo que no le toca a su cónyuge va primero a sus hijos; si no hay hijos, a sus padres; y si no, a sus hermanos y otros parientes. La ley solo nombra a parientes, no a amigos.
+  - EN: What does not go to your spouse goes first to your children; if there are none, to your parents; and if not, to your brothers, sisters and other relatives. The law names only relatives, not friends.
+  - Teaches what the question needs: true/false will.4.5 (a friend inherits nothing without a will).
+  - [ ] approve   changes: 
+
+- **will.5.8** (new) — Probate Code § 6110 (read 2026-11-15): a will must be in writing and signed, and witnessed by at least two persons who, present at the same time, witnessed the signing or the testator's acknowledgment and understand the instrument is the testator's will. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=6110)
+  - ES: Hacer un testamento va en este orden: pensar a quién dejar sus bienes, elegir a su albacea y al tutor, firmar con dos testigos y guardar el original en un lugar seguro.
+  - EN: Making a will goes in this order: think about who receives your property, choose your executor and guardian, sign with two witnesses, and keep the original in a safe place.
+  - Teaches what the question needs: order will.5.7 (steps to make a will).
+  - [ ] approve   changes: 
+
+- **trust.1.4** (changed) — Probate Code § 15400 (read 2026-11-16): unless the trust instrument expressly makes the trust irrevocable, the trust is revocable by the settlor. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=15400)
+  - Before: ES «Un fideicomiso en vida normalmente es revocable: mientras usted viva, lo puede cambiar o cancelar.» / EN "A living trust is usually revocable: while you are alive, you can change or cancel it."
+  - ES: Un fideicomiso en vida normalmente es revocable: mientras usted viva, lo puede cambiar o cancelar. En California, un fideicomiso es revocable salvo que diga expresamente que es irrevocable.
+  - EN: A living trust is usually revocable: while you are alive, you can change or cancel it. In California, a trust is revocable unless it expressly says it is irrevocable.
+  - Teaches what the question needs: true/false trust.1.5 (revocable unless it expressly says irrevocable).
+  - [ ] approve   changes: 
+
+- **trust.2.6** (new) — Probate Code § 15205 (read 2026-11-16): a trust other than a charitable trust is created only if there is a beneficiary: one ascertainable with reasonable certainty, or a power in the trustee or another person to select the beneficiaries. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=15205)
+  - ES: Los beneficiarios son las personas que reciben los bienes del fideicomiso, por ejemplo sus hijos. Todo fideicomiso necesita al menos un beneficiario.
+  - EN: The beneficiaries are the people who receive the trust's property, for example your children. Every trust needs at least one beneficiary.
+  - Teaches what the question needs: choice trust.2.4 and match trust.2.5 (beneficiaries).
+  - [ ] approve   changes: 
+
+- **trust.4.5** (new) — Probate Code § 15401 (read 2026-11-16): a revocable trust may be revoked by any method the trust instrument provides, or by a writing other than a will signed by the settlor and delivered to the trustee during the settlor's lifetime, unless the instrument explicitly makes its own method exclusive; with more than one settlor, each may revoke as to the portion that settlor contributed unless the instrument provides otherwise; an attorney-in-fact may modify or revoke a trust only if the trust instrument expressly permits it. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=15401)
+  - ES: Para cancelar su fideicomiso revocable, puede seguir la forma que indique el fideicomiso o, normalmente, firmar un escrito (que no sea un testamento) y entregárselo al fiduciario.
+  - EN: To cancel your revocable trust, you can follow the method the trust gives or, usually, sign a writing (not a will) and deliver it to the trustee.
+  - Teaches what the question needs: choice trust.4.4 (how to cancel a revocable trust).
+  - [ ] approve   changes: 
+
+- **ahcd.5.5** (new) — Probate Code § 4701 (read 2026-11-16): sets out the statutory advance health care directive form, which a person may complete or modify in whole or in part; a different form may be used. [official text](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=4701)
+  - ES: En resumen, los pasos son: elegir a su agente, hablar con esa persona de sus deseos, firmar con testigos o ante notario, y dar copias a su médico y a su agente.
+  - EN: In short, the steps are: choose your agent, talk with them about your wishes, sign with witnesses or before a notary, and give copies to your doctor and your agent.
+  - Teaches what the question needs: order ahcd.5.4 (steps for the directive).
+  - [ ] approve   changes: 
+
+- **probate.1.5** (new) — California Courts self-help, “Guide to property after someone dies” (read 2026-11-18). [page](https://selfhelp.courts.ca.gov/probate)
+  - ES: Tener testamento no siempre evita este proceso: los bienes de una persona con testamento también pueden tener que pasar por el tribunal.
+  - EN: Having a will does not always avoid this process: the property of a person with a will may also have to go through the court.
+  - Teaches what the question needs: true/false probate.1.4 (court even with a will).
+  - [ ] approve   changes: 
+
+- **beneficiarios.1.4** (new) — California Courts self-help, “Wills, estates, and advance care planning” (read 2026-11-18). [page](https://selfhelp.courts.ca.gov/wills-estates-probate/legal-documents)
+  - ES: Y una casa que está en su fideicomiso en vida pasa a los beneficiarios que usted nombró en el fideicomiso.
+  - EN: And a house that is in your living trust goes to the beneficiaries you named in the trust.
+  - Teaches what the question needs: match beneficiarios.1.3 (house in the trust).
+  - [ ] approve   changes: 
+
+Non-legal (general guidance; please read them too):
+
+- **trust.3.6** (new, non-legal) — teaches order trust.3.4
+  - ES: Con su casa, el orden es: primero usted firma el fideicomiso, después firma la escritura de la casa, la escritura se registra en el condado y usted guarda una copia con el fideicomiso.
+  - EN: For your house, the order is: first you sign the trust, then you sign the deed to the house, the deed is recorded with the county, and you keep a copy with the trust.
+  - [ ] approve   changes: 
+
+- **poa.1.6** (new, non-legal) — teaches match poa.3.5 (Principal)
+  - ES: A usted, la persona que da el poder, se le llama el poderdante.
+  - EN: You, the person who gives the power, are called the principal.
+  - [ ] approve   changes: 
+
+- **comunidad.2.3** (new, non-legal) — teaches scenario comunidad.2.2
+  - ES: Por eso, si se casa, conviene actualizar su plan con la oficina para que diga lo que usted quiere.
+  - EN: That is why, if you marry, it helps to update your plan with the office so it says what you want.
+  - [ ] approve   changes: 
+
+- **cita.2.5** (new, non-legal) — teaches order cita.2.4
+  - ES: El día de la firma: usted llega con su identificación, revisa los documentos con el abogado, firma con los testigos y el notario, y se lleva sus originales.
+  - EN: On signing day: you arrive with your ID, review the documents with the attorney, sign with the witnesses and the notary, and take your originals home.
+  - [ ] approve   changes: 
+
+
 ## Changed text after Kevin's wording decisions (Kevin, 2026-12-18): needs the attorney's re-approval
 
 Two legal items changed wording. These replace the versions below. **Attorney Raval has not approved any version of either item yet:** in the live database (checked 2026-12-19) both are at version 1, published with the approval actor `demo-autopilot` on 2026-12-17. That is the demo autopilot (decision DR-1), not an attorney approval, and it stays for the demo only. The text the attorney last saw in this packet is the "before" text below. The new text loads as version 2 and is again published for the demo by `scripts/load-live-content.py` (actor `demo-autopilot`); before real clients it needs his approval in the staff admin.

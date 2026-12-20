@@ -216,6 +216,14 @@ steps:
       text: Dé una copia a su médico, a su agente y a su suplente, y hable con ellos de sus deseos.
     en:
       text: Give a copy to your doctor, your agent and your alternate, and talk with them about your wishes.
+  - id: ahcd.5.5
+    kind: explain
+    legal: true
+    source: pc-4701
+    es:
+      text: 'En resumen, los pasos son: elegir a su agente, hablar con esa persona de sus deseos, firmar con testigos o ante notario, y dar copias a su médico y a su agente.'
+    en:
+      text: 'In short, the steps are: choose your agent, talk with them about your wishes, sign with witnesses or before a notary, and give copies to your doctor and your agent.'
   - id: ahcd.5.4
     kind: order
     character: oso
