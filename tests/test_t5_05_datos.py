@@ -279,3 +279,19 @@ def test_each_character_speaks_with_its_own_persona(stub):
     system = stub.calls[-1]["system"]
     assert "El Oso" in system and "No hay respuestas buenas ni malas" in system
     assert "Never ask about immigration status" in system
+
+
+def test_from_perfil_the_chat_goes_through_every_open_question_in_english(stub):
+    """Kevin, 2026-12-20: Tus datos lives in Perfil (group "all") and follows the app language, not Spanish."""
+    h = client()
+    cleared(h)
+    for q in QUESTIONS:
+        if q["asked_after"] == "will":
+            put(h, q["id"], skipped=True)
+    stub.text = "Thanks."
+    r = c.post("/chat", json={"mode": "intake", "character": "calavera", "group": "all", "lang": "en", "messages": []},
+               headers=h).json()
+    first = next(q for q in QUESTIONS if q["asked_after"] != "will")
+    assert r["next_question"] == {"id": first["id"], "text": first["en"]}
+    system = stub.calls[-1]["system"]
+    assert first["en"] in system and system.endswith('Write every reply in English only. The skip button is labelled "Skip".')

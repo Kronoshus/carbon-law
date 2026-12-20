@@ -109,15 +109,15 @@ def test_the_next_step_follows_the_journey_from_sign_up_to_the_end():
     journey.apply(jid, "conflict_auto", {"result": "clear"})
     journey.apply(jid, "conflict_firm", {"result": "cleared"})
     complete(jid, "lw", "will")
-    assert step(jid) == ("datos", "/datos/will")                       # the questions about the lesson just taken
-    answer_datos(jid, "will")
-    assert step(jid) == ("lesson", "/leccion/lt")                      # no daily limit: the next lesson is open at once
+    assert step(jid) == ("lesson", "/leccion/lt")                      # no daily limit, and no intake yet (Kevin, 2026-12-20)
     complete(jid, "lt", "trust")
-    answer_datos(jid, "trust")
     assert step(jid) == ("documents", "/documentos")
     event(h, "documents_tentative", {"codes": ["will", "trust"]})
-    for lid, unit in (("la", "ahcd"), ("lp", "poa")):
-        complete(jid, lid, unit)
+    complete(jid, "la", "ahcd")
+    assert step(jid) == ("lesson", "/leccion/lp")
+    complete(jid, "lp", "poa")
+    assert step(jid) == ("datos", "/perfil")                           # after the four core lessons: Tus datos, in Perfil
+    for unit in ("will", "trust", "ahcd", "poa", "resumen"):
         answer_datos(jid, unit)
     assert step(jid) == ("confirm", "/resumen")
     event(h, "documents_confirmed", {"codes": ["will", "trust"]})
@@ -229,3 +229,11 @@ def test_the_wording_is_bilingual_and_marked_for_the_attorney():
     for s in guide.PUSHED:
         assert guide.TEXT[s]["es"] and guide.TEXT[s]["en"], s
     assert "attorney approval" in open(guide.__file__, encoding="utf-8").read()
+
+
+def test_the_push_follows_the_language_she_uses_the_app_in(out):
+    """Kevin, 2026-12-20: one language throughout. A device that subscribed in Spanish gets English after Perfil changes it."""
+    h, jid = client(lang="es")
+    assert c.put("/auth/prefs", json={"lang": "en"}, headers=h).status_code == 200
+    assert guide.nudge(jid, clock.now() + datetime.timedelta(days=1)) == 1
+    assert "how the app works" in mine(out, jid)[-1]["body"]

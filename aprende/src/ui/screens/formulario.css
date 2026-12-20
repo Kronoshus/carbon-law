@@ -19,5 +19,4 @@
 .form-summary a, .form-page .note a { color: var(--link); }
 .form-locked { background: color-mix(in oklab, var(--highlight) 22%, var(--card)); }
 .form-saving { min-block-size: 1.5em; font-size: var(--step--1); color: var(--text-soft); }
-.form-card { display: grid; gap: var(--s1); color: var(--text); text-decoration: none; box-shadow: var(--ledge); }
-.form-card strong { color: var(--link); text-decoration: underline; }
+.perfil-datos { display: grid; gap: var(--s3); }

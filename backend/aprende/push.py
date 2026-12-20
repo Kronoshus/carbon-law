@@ -2,6 +2,7 @@
 import json
 import os
 
+import app as backend_app
 import db
 from aprende import clock, motivation
 
@@ -68,14 +69,21 @@ def _deliver(sub, data):
         return 0
 
 
+def _account_lang(journey_id):
+    """The app language on the account (Perfil saves every change); a device's language from when it subscribed is older."""
+    rows = db.query("SELECT user_id FROM journeys WHERE id = ?", (journey_id,))
+    return next((u.get("lang") for u in list(backend_app.users.values()) if rows and u.get("id") == rows[0][0]), None)
+
+
 def send(journey_id, texts, url):
     if not motivation.get_reminder(journey_id).get("enabled"):
         return 0
     rows = db.query("SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE journey_id = ?", (journey_id,))
+    account = _account_lang(journey_id)
     deliveries = 0
     for endpoint, p256dh, auth, lang in rows:
         sub = {"endpoint": endpoint, "p256dh": p256dh, "auth": auth, "lang": lang}
-        t = (texts.get(lang) or texts.get("es") or {})
+        t = (texts.get(account or lang) or texts.get("es") or {})
         payload = json.dumps({"title": t.get("title"), "body": t.get("body"), "url": url})
         status = _deliver(sub, payload)
         if status in (404, 410):                                   # the browser dropped it

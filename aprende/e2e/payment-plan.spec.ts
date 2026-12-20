@@ -34,9 +34,9 @@ test('the client pays the first of 4 quarterly payments; the plan ends itself af
   const quote = (await asClient(c, 'GET', '/payments/quote?codes=will')).body as { total: number; plan: { amount: number; due: string }[] };
   expect(quote.plan.map((p) => p.amount).reduce((a, b) => a + b)).toBe(quote.total);
 
-  await c.go('/plan');                                                   // the price card shows the plan too
-  await expect(page.getByText('O en 4 pagos, uno cada 3 meses, si empieza hoy:')).toBeVisible();
-  await expect(page.locator('.price-plan li')).toHaveCount(4);
+  await c.go('/plan');                                                   // Kevin, 2026-12-20: the plan is offered only on Pago
+  await expect(page.locator('.price .row').first()).toBeVisible();
+  await expect(page.getByText(/4 pagos/)).toHaveCount(0);
 
   await c.go('/pago');
   await expect(page.getByRole('group', { name: '¿Cómo quiere pagar?' })).toBeVisible();
@@ -59,9 +59,6 @@ test('the client pays the first of 4 quarterly payments; the plan ends itself af
   const sessionId = new URLSearchParams(page.url().split('?')[1]).get('session_id')!;
   expect(Object.keys((await journey(c)).facts)).toContain('paid');   // work starts after the first payment
   expect(dbCounts(jid).payments).toBe(1);
-  await c.go('/plan');
-  await expect(page.locator('.price .row').first()).toBeVisible();
-  await expect(page.locator('.price-plan')).toHaveCount(0);             // paid: no plan offered any more
   await c.go('/pago');
 
   const schedules = await fakes(page, '/schedules') as { subscription: string; update: Record<string, string> }[];

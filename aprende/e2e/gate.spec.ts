@@ -44,6 +44,8 @@ test('a clear yes leads to the names, and the names to a neutral wait', async ({
   await page.getByLabel('Nombre completo 1').fill('Ana Torres');
   await page.getByRole('button', { name: 'Agregar otro nombre' }).click();
   await page.getByLabel('Nombre completo 2').fill('Roberto Mendes');      // close to a name on the seed's list
+  const widths = await page.locator('.name-row input').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  expect(widths[0]).toBe(widths[1]);                                       // Kevin, 2026-12-20: every name box the same size
   await axeClean(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('La oficina está revisando los nombres', { exact: false })).toBeVisible();   // a hold looks like any wait

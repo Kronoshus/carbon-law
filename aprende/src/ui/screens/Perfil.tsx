@@ -6,6 +6,8 @@ import { apiFetch, clearToken } from '../../core/api';
 import { installPrompt } from '../../core/pwa';
 import { savePrefs } from '../../core/account';
 import { ThemePicker } from '../ThemePicker';
+import { host, nameKey } from '../../core/character/cast';
+import './formulario.css';
 
 type Reminders = { enabled: boolean; local_time: string | null };
 
@@ -16,6 +18,7 @@ export function Perfil() {
   const [installed, setInstalled] = useState<'none' | 'installed' | 'cancelled'>('none');
   const [supported, setSupported] = useState(false);
   const [captured, setCaptured] = useState(false);
+  const [canDatos, setCanDatos] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +30,7 @@ export function Perfil() {
       setReminders(r);
       if (r.local_time) setTime(r.local_time);
     })();
+    void apiFetch('/journey').then(async (r) => { if (!cancelled && r.ok) setCanDatos(!!(await r.json()).gates?.may_collect_details); });
     setSupported(typeof (Navigator.prototype as any).install === 'function' || !!installPrompt.value);
     const unsub = installPrompt.subscribe((v: any) => { if (v) setCaptured(true); });
     return () => { cancelled = true; unsub(); };
@@ -116,6 +120,14 @@ export function Perfil() {
   return (
     <div class="screen perfil">
       <h1>{t('perfil.title')}</h1>
+      {canDatos ? (
+        <section class="card perfil-datos">
+          <h2>{t('datos.title')}</h2>
+          <p>{t('perfil.datos.body', { name: t(nameKey(host())) })}</p>
+          <a class="btn" href="#/datos/all">{t('perfil.datos.chat', { name: t(nameKey(host())) })}</a>
+          <a class="btn secondary" href="#/formulario">{t('form.open')}</a>
+        </section>
+      ) : null}
       <section class="field">
         <label for="lang">{t('perfil.language')}</label>
         <select id="lang" value={lang.value} onChange={(e) => { setLang((e.target as HTMLSelectElement).value as any); void savePrefs(); }}>

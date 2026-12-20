@@ -30,7 +30,7 @@ no promise, no price, no pressure and no deadline. Say only that the step is wai
 Reply with the reminder text only."""
 
 STEPS = {"disclosure": "a one-minute note on how the app works", "consent": "saying whether the office may keep what they talk about",
-         "names": "giving their family's names for the office's conflict check", "datos": "a few questions about what they learned",
+         "names": "giving their family's names for the office's conflict check", "datos": "answering a few questions for the attorney in \"Your details\" in their profile, now that their four lessons are done",
          "documents": "choosing the documents they are interested in", "lesson": "today's lesson",
          "confirm": "confirming their summary of documents", "agreement": "reading and signing their agreement with the office",
          "pay": "the payment", "review": "reviewing their documents", "signing": "booking their signing appointment"}

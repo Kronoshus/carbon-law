@@ -104,7 +104,7 @@ export function InicioNombres() {
       names.map((n, i) => h('div', { class: 'name-row', key: i },
         h('label', null, t('gate.names.label', { n: i + 1 }),
           h('input', { value: n, autocomplete: 'off', onInput: (e: Event) => set(i, (e.target as HTMLInputElement).value) })),
-        i > 0 ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('gate.names.remove', { name: n.trim() || String(i + 1) }),
+        names.length > 1 ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('gate.names.remove', { name: n.trim() || String(i + 1) }),
           onClick: () => setNames(names.filter((_, k) => k !== i)) }, h(Icon, { name: 'cerrar' })) : null)),
       h('button', { class: 'btn secondary', type: 'button', onClick: () => setNames([...names, '']) }, t('gate.names.add')),
       h('button', { class: 'btn', type: 'submit', disabled: busy || !names.some((n) => n.trim()) }, t('gate.names.send'))),

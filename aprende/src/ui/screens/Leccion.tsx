@@ -46,7 +46,6 @@ export function Leccion({ id }: { id: string }) {
   const [skipAll, setSkipAll] = useState(false);       // the client skipped the rest of this lesson's questions
   const seen = useRef<Promise<unknown>[]>([]);        // "seen" reports still on their way
   const [streak, setStreak] = useState(0);
-  const [mayCollect, setMayCollect] = useState(false);
   const engine = useRef<CharacterEngine | null>(null);
   const [engineTick, setEngineTick] = useState(0);      // a (new) character engine is ready to speak
   const l = lang.value;
@@ -59,7 +58,7 @@ export function Leccion({ id }: { id: string }) {
   const item = state && !finished(state) ? byId.get(state.queue[0]) ?? null : null;
 
   useEffect(() => {
-    setLesson(null); setFailure(null); setState(null); setChoice(null); setFeedback(null); setResult(null); setMayCollect(false);
+    setLesson(null); setFailure(null); setState(null); setChoice(null); setFeedback(null); setResult(null);
     setSkipAll(false); seen.current = [];
     let cancelled = false;
     (async () => {
@@ -99,7 +98,6 @@ export function Leccion({ id }: { id: string }) {
       const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}/complete`, { method: 'POST' });
       const r = (await res.json()) as Result;
       if (r.completed) await platform.storage.remove(posKey(id));
-      try { const jr = await apiFetch('/journey'); if (jr.ok) { const j = await jr.json(); setMayCollect(!!j?.gates?.may_collect_details); } } catch { /* ignore */ }
       setResult(r);
     })();
   }, [state && finished(state)]);
@@ -159,8 +157,7 @@ export function Leccion({ id }: { id: string }) {
       h('section', { class: `celebration card${calm ? ' calm' : ''}`, role: 'status' },
         result.completed
           ? [h('h1', null, t(calm ? 'celebration.calm' : 'celebration.title')),
-             (mayCollect ? h('button', { class: 'btn', type: 'button', onClick: () => navigate(`/datos/${id}`) }, t('datos.start')) : null),
-             h('button', { class: mayCollect ? 'btn secondary' : 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('celebration.back'))]
+             h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('celebration.back'))]
           : [h('p', null, t('result.unseen')),
              h('button', { class: 'btn', type: 'button', onClick: () => {
                setResult(null); setState(skipAll ? dropRemaining(startAt(steps), steps, isQuiz) : startAt(steps)); } }, t('result.review'))])));

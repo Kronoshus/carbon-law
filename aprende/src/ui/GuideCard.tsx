@@ -66,7 +66,7 @@ export function GuideCard() {
       if (!cancelled) { setDismissed(d); setGuide(g); }
     })();
     return () => { cancelled = true; };
-  }, [r]);
+  }, [r, lang.value]);                                  // Perfil can change the language under the card
 
   if (!shown || !guide || dismissed === dismissKey(guide) || (r === '/aprender' && ON_MAP.includes(guide.step))) return null;
 
