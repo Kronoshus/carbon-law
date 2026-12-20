@@ -4,6 +4,7 @@
  *   the office's English document names shown in Spanish (doc.pourover and friends)
  * structural: the desktop rail became links in the top bar (42) · the welcome page redesigned in full (APP-01, 2026-11-25):
  *   the theme's host on its stage beside one promise and the two ways in (screens/bienvenida.css)
+ * audit: 2026-12-20 design QA (hallmark audit + fix): fixed 48 (theme swatches lifted into --swatch-* tokens), 67 (demo badge untracked) · 37 waived in themes.css
  * built: the project · redesign: polish · v2.0.0 */
 /* Memento Mori (the Aprende y Planea app) — design tokens and core components (Phase 1 mockups; the seed of aprende/src/styles in Phase 2).
    Every text pair here was checked for WCAG 2.1 AA contrast (see docs/aprende-design.md, "Colour"). */
@@ -63,6 +64,12 @@
     --radius-control: var(--radius);
     --tap: 3rem;                        /* 48px minimum target */
     --measure: 40rem;                   /* one column width for every signed-in screen, so the title does not jump between tabs */
+    /* the theme picker's swatches (theme-picker.css): every theme's own paper, ink and accent, the same values as themes.css */
+    --swatch-muertos-paper: var(--plum);  --swatch-muertos-ink: var(--rosa);  --swatch-muertos-accent: var(--marigold);
+    --swatch-sol-paper: oklch(97% 0.012 95);  --swatch-sol-ink: oklch(20% 0.014 255);  --swatch-sol-accent: oklch(87% 0.175 96);
+    --swatch-huerto-paper: oklch(41% 0.1 154);  --swatch-huerto-ink: oklch(99% 0.005 90);  --swatch-huerto-accent: oklch(83% 0.115 56);
+    --swatch-vela-paper: oklch(15% 0.012 60);  --swatch-vela-ink: oklch(93% 0.03 85);  --swatch-vela-accent: oklch(74% 0.13 80);
+    --swatch-codice-paper: oklch(94% 0.024 82);  --swatch-codice-ink: oklch(23% 0.025 55);  --swatch-codice-accent: oklch(43% 0.17 268);
   }
 }
 
@@ -87,7 +94,7 @@
          padding: var(--s3) var(--s4); border: var(--stroke) solid var(--outline); border-radius: var(--radius-control);
          font: var(--w-bold) var(--step-0)/1.2 var(--font-ui); letter-spacing: 0.02em; color: var(--accent-ink);
          background: var(--accent); box-shadow: var(--ledge); cursor: pointer; inline-size: 100%; max-inline-size: 100%; text-decoration: none;
-         flex-wrap: wrap; text-align: center;
+         flex-wrap: wrap; text-align: center; text-wrap: balance;
          transition: translate .08s, box-shadow .08s; }
   @media (max-width: 22rem) { .btn { padding-inline: var(--s3); letter-spacing: 0; } }
   .btn:active { translate: 0 3px; box-shadow: var(--ledge-pressed); }

@@ -18,8 +18,8 @@ function Gate({ title, say, character, children }: { title?: string; say?: strin
   return h('div', { class: 'gate' }, h('div', null,
     title ? h('h1', { class: 'gate-title' }, title) : null,
     say || character ? h('div', { class: 'stage-wrap' }, h(CharacterStage, { character: character ?? 'calavera', onEngine: (e: CharacterEngine) => { engine.current = e; speak(); } })) : null,
-    say ? h('div', { class: 'talk' }, h('p', { class: 'bubble', 'aria-live': 'polite' }, say,
-      h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: speak }, h(Icon, { name: 'volumen' })))) : null,
+    say ? h('div', { class: 'talk' }, h('p', { class: 'bubble', 'aria-live': 'polite' },
+      h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: speak }, h(Icon, { name: 'volumen' })), say)) : null,
     h('section', { class: 'gate-body' }, children)));
 }
 

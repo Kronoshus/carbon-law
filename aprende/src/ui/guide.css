@@ -9,3 +9,5 @@
 .guide-close { display: grid; place-items: center; flex: none; inline-size: var(--tap); block-size: var(--tap); border: 0; background: none;
                color: var(--text); cursor: pointer; }
 .guide-close .icon { inline-size: 1.4rem; block-size: 1.4rem; }
+/* from 40rem the screens below have the shell's inset: the card keeps their edges */
+@media (min-width: 40rem) { .guide { max-inline-size: min(var(--measure) - 2 * var(--s4), 100%); } }

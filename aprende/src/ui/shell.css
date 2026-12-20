@@ -4,7 +4,7 @@
           padding: var(--s3) var(--s4); background: var(--paper-texture), var(--paper); border-bottom: var(--stroke) solid var(--outline); }
 .topbar-title { font: var(--w-heavy) var(--step-0)/1 var(--font-display); }
 .demo-badge { margin-inline-end: auto; padding: 0.15em 0.6em; border-radius: 999px; background: var(--text); color: var(--paper);
-              font: var(--w-heavy) var(--step--1)/1.2 var(--font-body); letter-spacing: 0.08em; }
+              font: var(--w-heavy) var(--step--1)/1.2 var(--font-body); }
 .topbar-signout { min-block-size: var(--tap); background: none; border: 0; color: var(--link); font: var(--w-semibold) var(--step--1) var(--font-body); cursor: pointer; }
 .shell-body { flex: 1; display: flex; }
 .shell-main { flex: 1; min-inline-size: 0; padding: var(--s4); padding-block-end: 6rem; }
