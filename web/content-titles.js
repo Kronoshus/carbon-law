@@ -112,6 +112,10 @@ const CONTENT_TITLES = {
 "order",
 "Put the steps in order"
 ],
+"ahcd.5.5": [
+"explain",
+"In short, the steps are: choose your agent, talk with them about your wishes, sign with…"
+],
 "beneficiarios.1.1": [
 "explain",
 "Life insurance, retirement plans and accounts with a beneficiary are paid to whoever you…"
@@ -123,6 +127,10 @@ const CONTENT_TITLES = {
 "beneficiarios.1.3": [
 "match",
 "Match each asset with who receives it"
+],
+"beneficiarios.1.4": [
+"explain",
+"And a house that is in your living trust goes to the beneficiaries you named in the trust."
 ],
 "beneficiarios.2.1": [
 "explain",
@@ -164,6 +172,10 @@ const CONTENT_TITLES = {
 "order",
 "Put the signing-day steps in order"
 ],
+"cita.2.5": [
+"explain",
+"On signing day: you arrive with your ID, review the documents with the attorney, sign…"
+],
 "comunidad.1.1": [
 "explain",
 "When a married person or registered domestic partner dies, half of the community property…"
@@ -187,6 +199,10 @@ const CONTENT_TITLES = {
 "comunidad.2.2": [
 "scenario",
 "What should Luis do?"
+],
+"comunidad.2.3": [
+"explain",
+"That is why, if you marry, it helps to update your plan with the office so it says what…"
 ],
 "final.1.1": [
 "explain",
@@ -280,6 +296,10 @@ const CONTENT_TITLES = {
 "truefalse",
 "Your agent can sign as a witness to the power of attorney."
 ],
+"poa.1.6": [
+"explain",
+"You, the person who gives the power, are called the principal."
+],
 "poa.2.1": [
 "explain",
 "For the power of attorney to keep working if you lose the ability to decide, it must say…"
@@ -348,6 +368,10 @@ const CONTENT_TITLES = {
 "truefalse",
 "An estate may have to go through court even if the person had a will."
 ],
+"probate.1.5": [
+"explain",
+"Having a will does not always avoid this process: the property of a person with a will…"
+],
 "probate.2.1": [
 "explain",
 "Whoever finds the original will must deliver it to the court."
@@ -402,7 +426,7 @@ const CONTENT_TITLES = {
 ],
 "trust.1.4": [
 "explain",
-"A living trust is usually revocable: while you are alive, you can change or cancel it."
+"A living trust is usually revocable: while you are alive, you can change or cancel it. In…"
 ],
 "trust.1.5": [
 "truefalse",
@@ -428,6 +452,10 @@ const CONTENT_TITLES = {
 "match",
 "Match each person with what they do"
 ],
+"trust.2.6": [
+"explain",
+"The beneficiaries are the people who receive the trust's property, for example your…"
+],
 "trust.3.1": [
 "explain",
 "A trust only works with the property inside it. If your house is not transferred to the…"
@@ -448,6 +476,10 @@ const CONTENT_TITLES = {
 "truefalse",
 "Signing the trust is enough; the house goes in by itself."
 ],
+"trust.3.6": [
+"explain",
+"For your house, the order is: first you sign the trust, then you sign the deed to the…"
+],
 "trust.4.1": [
 "explain",
 "Along with the trust you sign a pour-over will: anything left outside the trust passes…"
@@ -463,6 +495,10 @@ const CONTENT_TITLES = {
 "trust.4.4": [
 "choice",
 "How can Ana cancel her revocable trust?"
+],
+"trust.4.5": [
+"explain",
+"To cancel your revocable trust, you can follow the method the trust gives or, usually…"
 ],
 "will.1.0": [
 "explain",
@@ -511,6 +547,10 @@ const CONTENT_TITLES = {
 "will.2.5": [
 "match",
 "Match each word with its meaning"
+],
+"will.2.6": [
+"explain",
+"If the person you leave a gift to dies before you, the gift usually does not reach them."
 ],
 "will.3.1": [
 "explain",
@@ -579,6 +619,10 @@ const CONTENT_TITLES = {
 "will.5.7": [
 "order",
 "Put the steps for making a will in order"
+],
+"will.5.8": [
+"explain",
+"Making a will goes in this order: think about who receives your property, choose your…"
 ]
 },
 "lessons": {

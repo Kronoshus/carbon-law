@@ -46,9 +46,9 @@ steps:
     legal: true
     source: pc-15400
     es:
-      text: 'Un fideicomiso en vida normalmente es revocable: mientras usted viva, lo puede cambiar o cancelar.'
+      text: 'Un fideicomiso en vida normalmente es revocable: mientras usted viva, lo puede cambiar o cancelar. En California, un fideicomiso es revocable salvo que diga expresamente que es irrevocable.'
     en:
-      text: 'A living trust is usually revocable: while you are alive, you can change or cancel it.'
+      text: 'A living trust is usually revocable: while you are alive, you can change or cancel it. In California, a trust is revocable unless it expressly says it is irrevocable.'
   - id: trust.1.5
     kind: truefalse
     legal: true
@@ -87,6 +87,14 @@ steps:
       text: El fiduciario sucesor toma el control cuando usted ya no puede o fallece. Cuando usted fallece, debe avisar a sus beneficiarios y herederos.
     en:
       text: The successor trustee takes over when you no longer can or after you die. When you die, they must notify your beneficiaries and heirs.
+  - id: trust.2.6
+    kind: explain
+    legal: true
+    source: pc-15205
+    es:
+      text: Los beneficiarios son las personas que reciben los bienes del fideicomiso, por ejemplo sus hijos. Todo fideicomiso necesita al menos un beneficiario.
+    en:
+      text: The beneficiaries are the people who receive the trust's property, for example your children. Every trust needs at least one beneficiary.
   - id: trust.2.4
     kind: choice
     legal: true
@@ -160,6 +168,13 @@ steps:
       text: Para sus cuentas, la oficina le dará una lista de pasos. Cada banco tiene su propio formulario.
     en:
       text: For your accounts, the office will give you a list of steps. Each bank has its own form.
+  - id: trust.3.6
+    kind: explain
+    legal: false
+    es:
+      text: 'Con su casa, el orden es: primero usted firma el fideicomiso, después firma la escritura de la casa, la escritura se registra en el condado y usted guarda una copia con el fideicomiso.'
+    en:
+      text: 'For your house, the order is: first you sign the trust, then you sign the deed to the house, the deed is recorded with the county, and you keep a copy with the trust.'
   - id: trust.3.4
     kind: order
     character: pinata
@@ -232,6 +247,14 @@ steps:
       - The pour-over will sends it to the trust
       - The bank keeps it
       explain: The pour-over will passes it to the trust, although it may need the court.
+  - id: trust.4.5
+    kind: explain
+    legal: true
+    source: pc-15401
+    es:
+      text: Para cancelar su fideicomiso revocable, puede seguir la forma que indique el fideicomiso o, normalmente, firmar un escrito (que no sea un testamento) y entregárselo al fiduciario.
+    en:
+      text: To cancel your revocable trust, you can follow the method the trust gives or, usually, sign a writing (not a will) and deliver it to the trustee.
   - id: trust.4.4
     kind: choice
     legal: true

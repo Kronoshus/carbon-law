@@ -109,9 +109,9 @@ steps:
     legal: true
     source: pc-21117
     es:
-      text: En un testamento puede dejar regalos específicos, como un reloj o una cantidad de dinero. Lo que queda después de esos regalos se llama el resto, o residuo.
+      text: En un testamento puede dejar regalos específicos, como un reloj o una cantidad de dinero. Lo que queda después de esos regalos se llama el resto, o residuo. Quienes reciben sus bienes son sus beneficiarios.
     en:
-      text: In a will you can leave specific gifts, like a watch or an amount of money. What remains after those gifts is called the residue.
+      text: In a will you can leave specific gifts, like a watch or an amount of money. What remains after those gifts is called the residue. The people who receive your property are your beneficiaries.
   - id: will.2.3
     kind: choice
     legal: true
@@ -131,6 +131,14 @@ steps:
       - The residue
       - The executor's inheritance
       explain: What remains after the specific gifts is the residue.
+  - id: will.2.6
+    kind: explain
+    legal: true
+    source: pc-21109
+    es:
+      text: Si la persona a quien usted deja un regalo fallece antes que usted, normalmente ese regalo no le llega.
+    en:
+      text: If the person you leave a gift to dies before you, the gift usually does not reach them.
   - id: will.2.4
     kind: truefalse
     legal: true
@@ -248,17 +256,17 @@ steps:
     legal: true
     source: pc-6401
     es:
-      text: Si está casado, su cónyuge recibe su mitad de los bienes comunitarios. De sus bienes propios recibe todo, la mitad o un tercio, según los hijos y familiares que usted deje.
+      text: 'Si está casado, su cónyuge recibe su mitad de los bienes comunitarios. De sus bienes propios recibe todo, la mitad o un tercio, según la familia que usted deje: por ejemplo, la mitad si deja un hijo, y un tercio si deja dos hijos o más.'
     en:
-      text: If you are married, your spouse receives your half of the community property. Of your separate property they receive all, half or a third, depending on the children and relatives you leave.
+      text: 'If you are married, your spouse receives your half of the community property. Of your separate property they receive all, half or a third, depending on the family you leave: for example, half if you leave one child, and a third if you leave two or more children.'
   - id: will.4.3
     kind: explain
     legal: true
     source: pc-6402
     es:
-      text: Lo que no le toca a su cónyuge va primero a sus hijos; si no hay hijos, a sus padres; y si no, a sus hermanos y otros parientes.
+      text: Lo que no le toca a su cónyuge va primero a sus hijos; si no hay hijos, a sus padres; y si no, a sus hermanos y otros parientes. La ley solo nombra a parientes, no a amigos.
     en:
-      text: What does not go to your spouse goes first to your children; if there are none, to your parents; and if not, to your brothers, sisters and other relatives.
+      text: What does not go to your spouse goes first to your children; if there are none, to your parents; and if not, to your brothers, sisters and other relatives. The law names only relatives, not friends.
   - id: will.4.4
     kind: scenario
     legal: true
@@ -358,6 +366,14 @@ steps:
     en:
       statement: A retirement account always passes according to the will.
       explain: False. It usually passes to the beneficiary you named on the account.
+  - id: will.5.8
+    kind: explain
+    legal: true
+    source: pc-6110
+    es:
+      text: 'Hacer un testamento va en este orden: pensar a quién dejar sus bienes, elegir a su albacea y al tutor, firmar con dos testigos y guardar el original en un lugar seguro.'
+    en:
+      text: 'Making a will goes in this order: think about who receives your property, choose your executor and guardian, sign with two witnesses, and keep the original in a safe place.'
   - id: will.5.7
     kind: order
     character: pinata

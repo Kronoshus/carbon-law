@@ -79,6 +79,13 @@ steps:
       text: 'Piense dónde guardará los originales: un lugar seguro que su albacea sepa encontrar.'
     en:
       text: 'Think about where you will keep the originals: a safe place your executor knows how to find.'
+  - id: cita.2.5
+    kind: explain
+    legal: false
+    es:
+      text: 'El día de la firma: usted llega con su identificación, revisa los documentos con el abogado, firma con los testigos y el notario, y se lleva sus originales.'
+    en:
+      text: 'On signing day: you arrive with your ID, review the documents with the attorney, sign with the witnesses and the notary, and take your originals home.'
   - id: cita.2.4
     kind: order
     character: pinata

@@ -64,13 +64,13 @@ test('questions are optional, explanations are not: skip one, then the rest, and
   await expect(page.getByRole('heading', { name: /escrito totalmente a mano/ })).toBeVisible();   // no feedback sheet, no comeback
   await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
 
-  for (let i = 0; i < 13; i++) {                                            // every explanation left still has to be seen
+  for (let i = 0; i < 15; i++) {                                            // every explanation left still has to be seen
     await expect(page.locator('.bubble')).toBeVisible();
     await expect(page.getByRole('radio')).toHaveCount(0);
     await cont(page).click();
   }
   await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
-  await expect(page.getByLabel('Avance de la lección')).toHaveAttribute('value', '29');
+  await expect(page.getByLabel('Avance de la lección')).toHaveAttribute('value', '31');
   const done = await page.evaluate(async () => {                         // the server agrees: the lesson is done
     const r = await fetch('/learn/map', { headers: { Authorization: `Bearer ${localStorage.getItem('aprende_token')}` } });
     return (await r.json()).units.flatMap((u: { lessons: { id: string; status: string }[] }) => u.lessons).find((l: { id: string }) => l.id === 'will').status;
@@ -88,7 +88,7 @@ test('a skip-all choice survives a reload', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('.bubble')).toContainText('El albacea es la persona de confianza');
-  for (let i = 0; i < 12; i++) { await expect(page.getByRole('radio')).toHaveCount(0); await cont(page).click(); }
+  for (let i = 0; i < 14; i++) { await expect(page.getByRole('radio')).toHaveCount(0); await cont(page).click(); }
   await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
 });
 
@@ -101,7 +101,7 @@ test('a finished lesson stays finished and can be redone, without earning petals
   await expect(page.locator('.feedback')).toContainText('+10');
   await cont(page).click();
   await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
-  for (let i = 0; i < 13; i++) await cont(page).click();
+  for (let i = 0; i < 15; i++) await cont(page).click();
   await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver al mapa' }).click();
 
@@ -124,7 +124,7 @@ test('a finished lesson stays finished and can be redone, without earning petals
   await page.getByRole('button', { name: 'Saltar esta pregunta' }).click(); // skipping still works
   for (let i = 0; i < 3; i++) await cont(page).click();                     // will.1.6, will.2.1, will.2.2
   await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
-  for (let i = 0; i < 10; i++) await cont(page).click();
+  for (let i = 0; i < 12; i++) await cont(page).click();
   await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver al mapa' }).click();
   await expect(petals).toContainText('170');
