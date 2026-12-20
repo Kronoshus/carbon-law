@@ -106,13 +106,13 @@ const STATES: State[] = [
   { name: 'map', path: '/aprender', prep: cleared },
   { name: 'lesson: explanation', path: '/leccion/will', prep: cleared },
   { name: 'lesson: question with feedback', path: '/leccion/will', prep: cleared, act: async (page, lang) => {
-    await btn(page, 'Continuar', 'Continue', lang).click();                    // the first explanations share one screen
+    for (let i = 0; i < 2; i++) await btn(page, 'Continuar', 'Continue', lang).click();   // the first explanations, two to a screen
     await page.getByRole('radio').first().check();
     await btn(page, 'Comprobar', 'Check', lang).click();
     await expect(page.locator('.feedback')).toBeVisible();
   } },
   { name: 'lesson: skip-all warning', path: '/leccion/will', prep: cleared, act: async (page, lang) => {
-    await btn(page, 'Continuar', 'Continue', lang).click();
+    for (let i = 0; i < 2; i++) await btn(page, 'Continuar', 'Continue', lang).click();
     await btn(page, 'Saltar todas las preguntas de esta lección', 'Skip all questions in this lesson', lang).click();
     await expect(page.getByRole('dialog')).toBeVisible();
   } },
