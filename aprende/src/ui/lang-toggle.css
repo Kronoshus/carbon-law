@@ -1,1 +1,1 @@
-.lang-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.lang-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-block-end: var(--s2); }   /* clear of the heading under it, past the 4px ledge */

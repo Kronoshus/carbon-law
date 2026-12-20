@@ -191,6 +191,7 @@ export function Leccion({ id }: { id: string }) {
     item.kind === 'explain' ? h('h1', { class: 'visually-hidden' }, lesson.title) : null,
     lesson.done ? h('p', { class: 'lesson-note redo-note' }, h(Icon, { name: 'repetir' }), t('leccion.redoNote')) : null,
     h('div', { class: 'stage-wrap' }, h(CharacterStage, { character, state: charState, onEngine: (e) => { engine.current = e; setEngineTick((n) => n + 1); } })),
+    h('div', { class: 'lesson-side' },
     h('nav', { class: 'lesson-nav', 'aria-label': t('leccion.nav') },
       h('button', { class: 'btn quiet', type: 'button', disabled: path.at === 0, onClick: () => go(back(path)) },
         h('span', { 'aria-hidden': 'true' }, '‹ '), t('leccion.back')),
@@ -198,8 +199,8 @@ export function Leccion({ id }: { id: string }) {
         t('leccion.forward'), h('span', { 'aria-hidden': 'true' }, ' ›'))),
     item.kind === 'explain'           // a question is on screen as its heading; only explanations need the bubble
       ? h('div', { class: 'talk' }, h('div', { class: 'bubble', 'aria-live': 'polite' },
-          h('div', { class: 'lines' }, items.map((it) => h('p', { key: it.id }, spoken(it)))),
-          h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: () => say(items.map(spoken)) }, h(Icon, { name: 'volumen' }))))
+          h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: () => say(items.map(spoken)) }, h(Icon, { name: 'volumen' })),
+          h('div', { class: 'lines' }, items.map((it) => h('p', { key: it.id }, spoken(it))))))
       : null,
     !SUPPORTED.has(item.kind)
       ? h('section', { class: 'q' }, h('p', { class: 'lesson-note' }, t('leccion.soon')), h('button', { class: 'btn secondary', type: 'button', onClick: proceed }, t('leccion.skip')))
@@ -226,7 +227,7 @@ export function Leccion({ id }: { id: string }) {
             h('button', { class: 'btn secondary', type: 'button', onClick: () => confirmSkip.current?.close() }, t('leccion.skipAllNo')),
             h('button', { class: 'btn', type: 'button', onClick: () => void skipRest() }, t('leccion.skipAllYes'))))
       : null,
-    feedback && h(FeedbackSheet, { feedback: fresh ? feedback : { ...feedback, petals: 0 }, onNext: proceed })));
+    feedback && h(FeedbackSheet, { feedback: fresh ? feedback : { ...feedback, petals: 0 }, onNext: proceed }))));
 }
 
 function Frame({ title, children }: { title: string; children?: ComponentChildren }) {
@@ -259,7 +260,16 @@ function Question({ item, choice, setChoice, locked, correct, onCheck }: {
 
 function FeedbackSheet({ feedback, onNext }: { feedback: Feedback; onNext: () => void }) {
   const s = feedback.source;
-  return h('section', { class: `feedback ${feedback.correct ? 'correct' : 'wrong'}`, role: 'status' },
+  const ref = useRef<HTMLElement>(null);
+  // on a phone the sheet is fixed over the page's foot: scroll the marked answer up into view above it
+  useLayoutEffect(() => {
+    const sheet = ref.current;
+    const answer = sheet?.parentElement?.querySelector('.q fieldset, .q .match, .q .order');
+    if (!sheet || !answer || getComputedStyle(sheet).position !== 'fixed') return;
+    const hidden = answer.getBoundingClientRect().bottom - (window.innerHeight - sheet.offsetHeight) + 12;
+    if (hidden > 0) window.scrollBy(0, hidden);
+  }, []);
+  return h('section', { ref, class: `feedback ${feedback.correct ? 'correct' : 'wrong'}`, role: 'status' },
     h('h2', null, h(Icon, { name: feedback.correct ? 'check' : 'pendiente' }), t(feedback.correct ? 'feedback.correct' : 'feedback.wrong')),
     feedback.explain ? h('p', null, feedback.explain) : null,
     h('p', { class: 'source' },

@@ -1,5 +1,5 @@
-/* The theme cards. A swatch shows ANOTHER theme's paper, ink and accent, so it names that theme's colours (the same values
-   as tokens.css / themes.css); everything else uses the current role tokens. */
+/* The theme cards. A swatch shows ANOTHER theme's paper, ink and accent, so it names that theme's colours (the --swatch-* tokens
+   in tokens.css); everything else uses the current role tokens. */
 .theme-choice { grid-template-columns: minmax(0, 1fr); }
 .theme-option { min-inline-size: 0; border: var(--stroke) solid var(--outline); border-radius: var(--radius); background: var(--card); }
 .theme-option:has(input:checked) { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -8,9 +8,9 @@
 .theme-swatch i { background: var(--sw-paper); }
 .theme-swatch i:nth-child(2) { background: var(--sw-ink); }
 .theme-swatch i:nth-child(3) { background: var(--sw-accent); }
-.theme-swatch[data-swatch="muertos"] { --sw-paper: #2E1640; --sw-ink: #FF4F9A; --sw-accent: #FF8C1A; }
-.theme-swatch[data-swatch="sol"] { --sw-paper: oklch(97% 0.012 95); --sw-ink: oklch(20% 0.014 255); --sw-accent: oklch(87% 0.175 96); }
-.theme-swatch[data-swatch="huerto"] { --sw-paper: oklch(41% 0.1 154); --sw-ink: oklch(99% 0.005 90); --sw-accent: oklch(83% 0.115 56); }
-.theme-swatch[data-swatch="vela"] { --sw-paper: oklch(15% 0.012 60); --sw-ink: oklch(93% 0.03 85); --sw-accent: oklch(74% 0.13 80); }
-.theme-swatch[data-swatch="codice"] { --sw-paper: oklch(94% 0.024 82); --sw-ink: oklch(23% 0.025 55); --sw-accent: oklch(43% 0.17 268); }
+.theme-swatch[data-swatch="muertos"] { --sw-paper: var(--swatch-muertos-paper); --sw-ink: var(--swatch-muertos-ink); --sw-accent: var(--swatch-muertos-accent); }
+.theme-swatch[data-swatch="sol"] { --sw-paper: var(--swatch-sol-paper); --sw-ink: var(--swatch-sol-ink); --sw-accent: var(--swatch-sol-accent); }
+.theme-swatch[data-swatch="huerto"] { --sw-paper: var(--swatch-huerto-paper); --sw-ink: var(--swatch-huerto-ink); --sw-accent: var(--swatch-huerto-accent); }
+.theme-swatch[data-swatch="vela"] { --sw-paper: var(--swatch-vela-paper); --sw-ink: var(--swatch-vela-ink); --sw-accent: var(--swatch-vela-accent); }
+.theme-swatch[data-swatch="codice"] { --sw-paper: var(--swatch-codice-paper); --sw-ink: var(--swatch-codice-ink); --sw-accent: var(--swatch-codice-accent); }
 .theme-option > span:last-child { min-inline-size: 0; }

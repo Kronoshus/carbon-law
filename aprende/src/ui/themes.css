@@ -1,5 +1,5 @@
-/* Hallmark · waive 37: nine families are declared across five themes; a screen only ever uses its theme's two
- * deal: manual (Memento Mori, by keyword) · themes: vela = spore (head-torch), codice = vellum (parchment; oxblood reversed at night),
+/* Hallmark · waive 37 · nine families declared across five themes, each screen loads only its theme's two · every client picks one of five looks in Perfil, each with its own faces */
+/* deal: manual (Memento Mori, by keyword) · themes: vela = spore (head-torch), codice = vellum (parchment; oxblood reversed at night),
  *   sol = hum (dealt 2/3, seed memento-mori-happy-warm-4fb6), huerto = squeeze · scope: app · v2.0.0 */
 /* Memento Mori themes. Día de Muertos is the default and lives in tokens.css; each theme here re-points the role tokens
    (and fonts, radius, stroke, ledge) on <html data-theme="…">. Components never name a theme.

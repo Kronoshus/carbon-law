@@ -2,6 +2,7 @@
 .datos { min-block-size: 100dvh; background: var(--paper-texture), var(--paper); padding-block: var(--s2) var(--s6); }
 .datos-body, .datos-page { padding: var(--s3) var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; max-inline-size: min(var(--measure), 100%); margin-inline: auto; }
 .datos-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.datos-head .chip { flex: none; white-space: nowrap; }
 .transcript { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .transcript li { padding: var(--s2) var(--s3); border-radius: var(--radius); border: var(--stroke) solid var(--outline); max-inline-size: 88%; }
 .transcript .them { background: var(--card); }
@@ -35,3 +36,5 @@
 .signed-list span { font-weight: var(--w-bold); }
 .signed-list .btn, .funding .btn { inline-size: auto; }
 .funding { display: grid; gap: var(--s2); justify-items: start; }
+/* the stage as wide as the column under it */
+.datos .stage-wrap { inline-size: min(100% - 2 * var(--s4), var(--measure) - 2 * var(--s4)); }
