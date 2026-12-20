@@ -4,7 +4,7 @@ import { t, lang } from '../../core/i18n';
 import { apiFetch } from '../../core/api';
 import { platform } from '../../platform';
 import { navigate } from '../../core/router';
-import { startAt, clear, retryLater, finished, dropRemaining, without, type QueueState } from '../../core/lesson/queue';
+import { plan, startAt, next, back, retryLater, dropQuestions, progress, finished, type Path } from '../../core/lesson/queue';
 import type { CharacterEngine } from '../../core/character/engine';
 import type { CharacterId } from '../../core/character/cast';
 import type { CharacterState } from '../../core/character/states';
@@ -26,6 +26,8 @@ interface Lesson { id: string; title: string; character: Character; sensitive: b
 /** An answer as the server grades it: option index, true/false, match pairs, or step keys in order. */
 type Answer = number | boolean | Record<string, string> | string[];
 interface Feedback { correct: boolean; explain: string | null; source: { kind: string; cite: string; url: string } | null; petals: number }
+/** A question answered during this visit: shown as answered when the client comes back to it. */
+interface Answered { choice: Answer; feedback: Feedback }
 
 /** Questions are optional (the client may skip them); explanations are the lesson and must be seen (the server checks). */
 const QUIZ = new Set(['choice', 'scenario', 'truefalse', 'match', 'order', 'listen']);
@@ -39,27 +41,34 @@ const spoken = (it: Item) => it.text ?? it.statement ?? it.prompt ?? '';
 export function Leccion({ id }: { id: string }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [failure, setFailure] = useState<'locked' | 'error' | null>(null);
-  const [state, setState] = useState<QueueState | null>(null);
+  const [path, setPath] = useState<Path | null>(null);
+  const [answered, setAnswered] = useState<Record<number, Answered>>({});   // by screen index
   const [choice, setChoice] = useState<Answer | null>(null);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const [skipAll, setSkipAll] = useState(false);       // the client skipped the rest of this lesson's questions
+  const [skipAll, setSkipAll] = useState(false);       // the client skipped the rest of this lesson's questions: the character stays quiet
+  const [askSkipAll, setAskSkipAll] = useState(false);
   const seen = useRef<Promise<unknown>[]>([]);        // "seen" reports still on their way
   const [streak, setStreak] = useState(0);
   const engine = useRef<CharacterEngine | null>(null);
   const [engineTick, setEngineTick] = useState(0);      // a (new) character engine is ready to speak
+  const talk = useRef(0);                               // bumps to stop a run of lines the character is saying
+  const confirmSkip = useRef<HTMLDialogElement>(null);
   const l = lang.value;
 
   const steps = useMemo(() => lesson?.steps.map((s) => s.items.map((it) => it.id)) ?? [], [lesson]);
   const byId = useMemo(() => new Map(lesson?.steps.flatMap((s) => s.items).map((it) => [it.id, it]) ?? []), [lesson]);
   const isQuiz = (itemId: string) => QUIZ.has(byId.get(itemId)?.kind ?? '');
-  const play = useMemo(() => (skipAll ? without(steps, isQuiz) : steps), [steps, skipAll]);
   const total = steps.reduce((n, s) => n + s.length, 0);
-  const item = state && !finished(state) ? byId.get(state.queue[0]) ?? null : null;
+  const screen = path && !finished(path) ? path.screens[path.at] : null;
+  const items = screen ? screen.items.map((i) => byId.get(i)).filter((it): it is Item => !!it) : [];
+  const item = items[0] ?? null;
+  const fresh = !!path && path.at === path.reached;    // the furthest screen, not one the client went back to
+  const done = path ? answered[path.at] ?? null : null;
+  const feedback = done?.feedback ?? null;
 
   useEffect(() => {
-    setLesson(null); setFailure(null); setState(null); setChoice(null); setFeedback(null); setResult(null);
-    setSkipAll(false); seen.current = [];
+    setLesson(null); setFailure(null); setPath(null); setAnswered({}); setChoice(null); setResult(null);
+    setSkipAll(false); setAskSkipAll(false); seen.current = [];
     let cancelled = false;
     (async () => {
       const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}?lang=${l}`);
@@ -69,30 +78,40 @@ export function Leccion({ id }: { id: string }) {
       const saved = await platform.storage.get(posKey(id));
       const pos: { step: number; item?: string; skipAll?: boolean } = saved ? JSON.parse(saved) : { step: 0 };
       if (cancelled) return;
-      const all = data.steps.map((s) => s.items.map((it) => it.id));
-      const quiz = new Set(data.steps.flatMap((s) => s.items).filter((it) => QUIZ.has(it.kind)).map((it) => it.id));
-      const at = startAt(all, pos.step, pos.item);
+      const all = new Map(data.steps.flatMap((s) => s.items).map((it) => [it.id, it]));
+      const text = (i: string) => { const it = all.get(i); return it?.kind === 'explain' ? spoken(it) : null; };
+      const at = startAt(plan(data.steps.map((s) => s.items.map((it) => it.id)), text), pos.step, pos.item);
       setLesson(data);
       setSkipAll(!!pos.skipAll);
-      setState(pos.skipAll ? dropRemaining(at, all, (i) => quiz.has(i)) : at);
+      setPath(pos.skipAll ? dropQuestions(at, (i) => QUIZ.has(all.get(i)?.kind ?? '')) : at);
       const p = await apiFetch('/progress');
       if (p.ok && !cancelled) setStreak(((await p.json()) as { streak: { count: number } }).streak.count);
     })();
     return () => { cancelled = true; };
   }, [id, l]);
 
-  useLayoutEffect(() => {                         // remember where the client is, before the screen paints (a reload right after keeps it)
-    if (state && item) void platform.storage.set(posKey(id), JSON.stringify({ step: state.step, item: item.id, skipAll }));
-  }, [item?.id, skipAll]);
+  const furthest = path && !finished(path) ? path.screens[path.reached] ?? null : null;
+  useLayoutEffect(() => {                         // remember the furthest screen, before the screen paints (a reload right after keeps it)
+    if (furthest) void platform.storage.set(posKey(id), JSON.stringify({ step: furthest.step, item: furthest.items[0], skipAll }));
+  }, [furthest, skipAll]);
 
-  useEffect(() => {                               // say the item aloud (once, even when the character changes)
-    if (!item || !engine.current) return;
-    engine.current.cancel();
-    void engine.current.speak(spoken(item), l);
-  }, [item?.id, engineTick]);
+  /** Say these lines one after another; a new call, or `hush`, stops the rest. */
+  const say = (lines: string[]) => {
+    const eng = engine.current, run = ++talk.current;
+    eng?.cancel();
+    if (!eng) return;
+    void (async () => { for (const line of lines) { if (talk.current !== run) return; await eng.speak(line, l); } })();
+  };
+  const hush = () => { talk.current++; engine.current?.cancel(); };
+
+  useEffect(() => {                               // say the screen aloud (once, even when the character changes); never after a skip-all
+    if (screen && !skipAll) say(items.map(spoken)); else hush();
+  }, [screen, engineTick]);
+
+  useEffect(() => { if (askSkipAll) confirmSkip.current?.showModal(); }, [askSkipAll]);
 
   useEffect(() => {
-    if (!state || !finished(state) || result) return;
+    if (!path || !finished(path) || result) return;
     (async () => {
       await Promise.all(seen.current);
       const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}/complete`, { method: 'POST' });
@@ -100,46 +119,47 @@ export function Leccion({ id }: { id: string }) {
       if (r.completed) await platform.storage.remove(posKey(id));
       setResult(r);
     })();
-  }, [state && finished(state)]);
+  }, [path && finished(path)]);
 
-  const next = () => {
-    if (!state) return;
-    setState(feedback && !feedback.correct ? retryLater(state) : clear(state, play));
-    setFeedback(null);
-    setChoice(null);
+  const go = (p: Path) => { setPath(p); setChoice(null); };
+
+  const proceed = () => {                          // Continuar: a wrong answer on the furthest screen comes back later
+    if (!path) return;
+    go(fresh && feedback && !feedback.correct ? retryLater(path) : next(path));
   };
 
-  const seeAndNext = () => {                       // an explanation is done: tell the server (completion checks it), move on
-    if (item) seen.current.push(apiFetch(`/learn/items/${encodeURIComponent(item.id)}/seen`, { method: 'POST' }).catch(() => null));
-    next();
+  const seeAndNext = () => {                       // explanations are done: tell the server (completion checks it), move on
+    if (fresh) for (const it of items) seen.current.push(apiFetch(`/learn/items/${encodeURIComponent(it.id)}/seen`, { method: 'POST' }).catch(() => null));
+    proceed();
   };
 
   const skip = async () => {
-    if (!state || !item) return;
+    if (!path || !item) return;
+    hush();
     const res = await apiFetch(`/learn/items/${encodeURIComponent(item.id)}/skip`, { method: 'POST' });
-    if (!res.ok) return;
-    setState(clear(state, play));
-    setChoice(null);
+    if (res.ok) go(next(path));
   };
 
   const skipRest = async () => {
-    if (!state) return;
+    confirmSkip.current?.close();
+    if (!path) return;
+    hush();
     const res = await apiFetch(`/learn/lessons/${encodeURIComponent(id)}/skip-quizzes`, { method: 'POST' });
     if (!res.ok) return;
     setSkipAll(true);
-    setState(dropRemaining(state, steps, isQuiz));
-    setChoice(null);
+    go(dropQuestions(path, isQuiz));
   };
 
   const check = async () => {
-    if (!item || choice === null) return;
-    const res = await apiFetch('/learn/attempts', { method: 'POST', json: { item_id: item.id, answer: choice, lang: l } });
-    if (res.ok) setFeedback((await res.json()) as Feedback);
+    if (!path || !item || choice === null) return;
+    const at = path.at, answer = choice;
+    const res = await apiFetch('/learn/attempts', { method: 'POST', json: { item_id: item.id, answer, lang: l } });
+    if (res.ok) { const fb = (await res.json()) as Feedback; setAnswered((a) => ({ ...a, [at]: { choice: answer, feedback: fb } })); }
   };
 
   if (failure) return h(Frame, { title: t(failure === 'locked' ? 'leccion.locked' : 'leccion.error') }, h('p', { class: 'lesson-note', role: 'alert' }, t(failure === 'locked' ? 'leccion.locked' : 'leccion.error')),
     h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('celebration.back')));
-  if (!lesson || !state) return h(Frame, { title: '' }, h('p', { class: 'lesson-note', role: 'status' }, t('leccion.loading')));
+  if (!lesson || !path) return h(Frame, { title: '' }, h('p', { class: 'lesson-note', role: 'status' }, t('leccion.loading')));
 
   const calm = lesson.sensitive || !!item?.sensitive;
   const character = item?.character ?? lesson.character;
@@ -148,7 +168,7 @@ export function Leccion({ id }: { id: string }) {
 
   const bar = h('header', { class: 'lessonbar' },
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('leccion.exit'), onClick: () => navigate('/aprender') }, h(Icon, { name: 'cerrar' })),
-    h('progress', { class: 'lesson', max: total, value: state.cleared, 'aria-label': t('leccion.progress') }),
+    h('progress', { class: 'lesson', max: total, value: progress(path, total), 'aria-label': t('leccion.progress') }),
     h('span', { class: 'chip' }, h(Icon, { name: 'vela' }), String(streak)));
 
   if (result) {
@@ -160,36 +180,53 @@ export function Leccion({ id }: { id: string }) {
              h('button', { class: 'btn', type: 'button', onClick: () => navigate('/aprender') }, t('celebration.back'))]
           : [h('p', null, t('result.unseen')),
              h('button', { class: 'btn', type: 'button', onClick: () => {
-               setResult(null); setState(skipAll ? dropRemaining(startAt(steps), steps, isQuiz) : startAt(steps)); } }, t('result.review'))])));
+               const top = startAt(path.screens);
+               setResult(null); setAnswered({}); go(skipAll ? dropQuestions(top, isQuiz) : top); } }, t('result.review'))])));
   }
   if (!item) return null;
 
+  const shown = done?.choice ?? choice;
+  const key = String(path.at);                    // a question met again (a retry, or after going back) starts from its own state
   return h('div', { class: 'lesson-player' }, bar, h('main', null,
     item.kind === 'explain' ? h('h1', { class: 'visually-hidden' }, lesson.title) : null,
     lesson.done ? h('p', { class: 'lesson-note redo-note' }, h(Icon, { name: 'repetir' }), t('leccion.redoNote')) : null,
     h('div', { class: 'stage-wrap' }, h(CharacterStage, { character, state: charState, onEngine: (e) => { engine.current = e; setEngineTick((n) => n + 1); } })),
+    h('nav', { class: 'lesson-nav', 'aria-label': t('leccion.nav') },
+      h('button', { class: 'btn quiet', type: 'button', disabled: path.at === 0, onClick: () => go(back(path)) },
+        h('span', { 'aria-hidden': 'true' }, '‹ '), t('leccion.back')),
+      h('button', { class: 'btn quiet', type: 'button', disabled: fresh, onClick: () => go(next(path)) },
+        t('leccion.forward'), h('span', { 'aria-hidden': 'true' }, ' ›'))),
     item.kind === 'explain'           // a question is on screen as its heading; only explanations need the bubble
-      ? h('div', { class: 'talk' }, h('p', { class: 'bubble', 'aria-live': 'polite' }, spoken(item),
-          h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: () => { engine.current?.cancel(); void engine.current?.speak(spoken(item), l); } }, h(Icon, { name: 'volumen' }))))
+      ? h('div', { class: 'talk' }, h('div', { class: 'bubble', 'aria-live': 'polite' },
+          h('div', { class: 'lines' }, items.map((it) => h('p', { key: it.id }, spoken(it)))),
+          h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: () => say(items.map(spoken)) }, h(Icon, { name: 'volumen' }))))
       : null,
     !SUPPORTED.has(item.kind)
-      ? h('section', { class: 'q' }, h('p', { class: 'lesson-note' }, t('leccion.soon')), h('button', { class: 'btn secondary', type: 'button', onClick: next }, t('leccion.skip')))
+      ? h('section', { class: 'q' }, h('p', { class: 'lesson-note' }, t('leccion.soon')), h('button', { class: 'btn secondary', type: 'button', onClick: proceed }, t('leccion.skip')))
       : item.kind === 'explain'
         ? h('section', { class: 'q' }, h('button', { class: 'btn', type: 'button', onClick: seeAndNext }, t('leccion.continue')))
         : item.kind === 'match'
-          ? h(MatchExercise, { key: item.id, item, onAnswer: setChoice, locked: !!feedback, onCheck: check })
+          ? h(MatchExercise, { key, item, initial: done?.choice as Record<string, string> | undefined, onAnswer: setChoice, locked: !!feedback, onCheck: check })
           : item.kind === 'order'
-            ? h(OrderExercise, { key: item.id, item, onAnswer: setChoice, locked: !!feedback, onCheck: check })
+            ? h(OrderExercise, { key, item, initial: done?.choice as string[] | undefined, onAnswer: setChoice, locked: !!feedback, onCheck: check })
             : item.kind === 'listen'
-              ? h(ListenExercise, { key: item.id, item, answer: typeof choice === 'number' ? choice : null, onAnswer: setChoice, locked: !!feedback,
-                  correct: feedback?.correct ?? null, onCheck: check, onPlay: () => { engine.current?.cancel(); void engine.current?.speak(item.say ?? '', l); } })
-              : h(Question, { key: item.id, item, choice: typeof choice === 'number' || typeof choice === 'boolean' ? choice : null, setChoice, locked: !!feedback, correct: feedback?.correct ?? null, onCheck: check }),
-    QUIZ.has(item.kind) && !feedback
+              ? h(ListenExercise, { key, item, answer: typeof shown === 'number' ? shown : null, onAnswer: setChoice, locked: !!feedback,
+                  correct: feedback?.correct ?? null, onCheck: check, onPlay: () => say([item.say ?? '']) })
+              : h(Question, { key, item, choice: typeof shown === 'number' || typeof shown === 'boolean' ? shown : null, setChoice, locked: !!feedback, correct: feedback?.correct ?? null, onCheck: check }),
+    QUIZ.has(item.kind) && fresh && !feedback
       ? h('div', { class: 'skip-row' },
           h('button', { class: 'btn quiet', type: 'button', onClick: skip }, t('leccion.skipQuestion')),
-          h('button', { class: 'btn quiet', type: 'button', onClick: skipRest }, t('leccion.skipAll')))
+          h('button', { class: 'btn quiet', type: 'button', onClick: () => setAskSkipAll(true) }, t('leccion.skipAll')))
       : null,
-    feedback && h(FeedbackSheet, { feedback, onNext: next })));
+    askSkipAll
+      ? h('dialog', { ref: confirmSkip, class: 'confirm', 'aria-labelledby': 'skip-all-title', onClose: () => setAskSkipAll(false) },
+          h('h2', { id: 'skip-all-title' }, t('leccion.skipAllAsk')),
+          h('p', null, t('leccion.skipAllLater')),
+          h('div', { class: 'composer-actions' },
+            h('button', { class: 'btn secondary', type: 'button', onClick: () => confirmSkip.current?.close() }, t('leccion.skipAllNo')),
+            h('button', { class: 'btn', type: 'button', onClick: () => void skipRest() }, t('leccion.skipAllYes'))))
+      : null,
+    feedback && h(FeedbackSheet, { feedback: fresh ? feedback : { ...feedback, petals: 0 }, onNext: proceed })));
 }
 
 function Frame({ title, children }: { title: string; children?: ComponentChildren }) {

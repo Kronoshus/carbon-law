@@ -11,6 +11,10 @@ export interface Voice { es: string[]; en: string[]; pitch: number; rate: number
 
 export const VOICES: Partial<Record<CharacterId, Voice>> = hostVoices;
 
+/** Every character speaks this much slower than its own rate (the device default for characters without an entry):
+ *  clients found the voices too fast (Kevin, 2026-12-20). The staff preview (web/characters.js) uses the same factor. */
+export const PACE = 0.85;
+
 /** es-US first, then es-MX, then any other Spanish (en-US, then any English). */
 const LOCALES = { es: ['es-US', 'es-MX'], en: ['en-US'] };
 
@@ -38,6 +42,7 @@ export function utterance(text: string, id: CharacterId, lang: 'es' | 'en'): Spe
   const voice = pickVoice(window.speechSynthesis.getVoices(), id, lang);
   if (voice) { u.voice = voice; u.lang = voice.lang.replace('_', '-'); }
   const want = VOICES[id];
-  if (want) { u.pitch = want.pitch; u.rate = want.rate; }
+  if (want) u.pitch = want.pitch;
+  u.rate = (want?.rate ?? 1) * PACE;
   return u;
 }

@@ -126,7 +126,8 @@
         utt.lang = lang === "en" ? "en-US" : "es-MX";
         const voice = hostVoice(c.id, lang);
         if (voice) { utt.voice = voice; utt.lang = voice.lang.replace("_", "-"); }
-        if (VOICES[c.id]) { utt.pitch = VOICES[c.id].pitch; utt.rate = VOICES[c.id].rate; }
+        if (VOICES[c.id]) utt.pitch = VOICES[c.id].pitch;
+        utt.rate = (VOICES[c.id]?.rate ?? 1) * 0.85;          // the app's PACE (aprende/src/core/character/voice.ts)
         window.speechSynthesis.speak(utt);
       });
       art.appendChild(previewBtn);

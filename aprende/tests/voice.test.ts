@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { pickVoice } from '../src/core/character/voice';
+import { describe, expect, it, vi } from 'vitest';
+import { pickVoice, utterance, PACE } from '../src/core/character/voice';
 
 const v = (name: string, lang: string) => ({ name, lang }) as SpeechSynthesisVoice;
 const MAC = [v('Mónica', 'es-ES'), v('Jorge', 'es-ES'), v('Paulina', 'es-MX'), v('Juan', 'es-MX'), v('Samantha', 'en-US'), v('Daniel', 'en-GB')];
@@ -25,5 +25,16 @@ describe('each theme host has its own device voice', () => {
   it('leaves the other characters on the device default', () => {
     expect(pickVoice(MAC, 'calavera', 'es')).toBeNull();
     expect(pickVoice(MAC, 'oso', 'es')).toBeNull();
+  });
+});
+
+describe('the voices are slower than the device default (Kevin, 2026-12-20)', () => {
+  it('every character speaks at PACE times its own rate', () => {
+    vi.stubGlobal('SpeechSynthesisUtterance', class { rate = 1; pitch = 1; lang = ''; voice = null; constructor(public text: string) {} });
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [] });
+    expect(PACE).toBeLessThan(0.9);
+    expect(utterance('hola', 'calavera', 'es').rate).toBeCloseTo(PACE);
+    expect(utterance('hola', 'tortuga', 'es').rate).toBeCloseTo(0.84 * PACE);
+    vi.unstubAllGlobals();
   });
 });

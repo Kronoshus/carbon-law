@@ -1,18 +1,34 @@
 /* Lesson player (design doc §7.2, docs/aprende/screens/leccion.html) */
-.lesson-player { min-block-size: 100dvh; background: var(--paper-texture), var(--paper); padding-block-end: 14rem; overflow-wrap: break-word; }
+/* the player is one screen tall and the character's stage takes the space the words and buttons leave; with the
+   feedback sheet open the stage gives up room for it, so the marked answer stays in view above the sheet */
+.lesson-player { display: flex; flex-direction: column; min-block-size: 100dvh; background: var(--paper-texture), var(--paper); overflow-wrap: break-word; }
+.lesson-player:has(.feedback) { padding-block-end: 24rem; }
+.lesson-player:has(.feedback) .stage-wrap { flex-grow: 0; }
 .lessonbar { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
 .lessonbar .chip .icon { inline-size: 1.2rem; block-size: 1.2rem; }
 .icon-btn { display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); flex: none; border: 0; background: none;
             color: var(--text); padding: 0; cursor: pointer; }
 .icon-btn .icon { inline-size: 1.6rem; block-size: 1.6rem; }
-/* the stage keeps its 2:1 crop but never takes more than about half a laptop screen, so the words and the action stay in view */
 .stage-wrap { inline-size: min(100% - 2 * var(--s4), 48rem, 90dvh); margin-inline: auto; }
-.lesson-player main { max-inline-size: 48rem; margin-inline: auto; }
-.stage-wrap .character-stage { aspect-ratio: 16 / 8; max-inline-size: none; }
-.stage-wrap .character-canvas, .stage-wrap .character-still { position: absolute; inset-inline: 0; inset-block-start: -28%;
-                                                            block-size: auto; aspect-ratio: 1; }      /* a head-and-shoulders crop */
+.lesson-player main { inline-size: 100%; max-inline-size: 48rem; margin-inline: auto; }
+.stage-wrap .character-stage { aspect-ratio: 16 / 8; max-inline-size: none; container-type: size; }
+/* The character is drawn in a square that covers the stage (as wide or as tall as the stage). A short stage shows a band
+   around the face (its middle is about 55 % down the square), never past the square's edges. */
+.stage-wrap .character-canvas, .stage-wrap .character-still {
+  --side: max(100cqw, 100cqh);
+  position: absolute; inline-size: var(--side); block-size: var(--side); inset-inline-start: calc(50cqw - var(--side) / 2);
+  inset-block-start: clamp(100cqh - var(--side), 50cqh - .55 * var(--side), 0px); }
+.lesson-player main:has(> .stage-wrap) { flex: 1; display: flex; flex-direction: column; container-type: inline-size; }
+.lesson-player .stage-wrap { flex: 1 1 0; display: flex; flex-direction: column; min-block-size: 12rem;
+                             max-block-size: min(70dvh, 40rem, (100cqi - 2 * var(--s4)) * 1.2); }   /* never much taller than wide */
+.lesson-player .stage-wrap .character-stage { flex: 1; aspect-ratio: auto; }
+/* back to an earlier screen, forward again up to the furthest one reached */
+.lesson-nav { display: flex; justify-content: space-between; padding: var(--s1) var(--s3) 0; }
+.lesson-nav .btn { min-block-size: var(--tap); }
+.lesson-nav .btn:disabled { opacity: .4; cursor: not-allowed; }
 .talk { padding: var(--s3) var(--s4) 0; }
 .talk .bubble { display: flex; align-items: center; gap: var(--s2); padding-block: var(--s2); }
+.talk .lines { display: grid; gap: var(--s2); }
 .talk .listen { margin-inline-start: auto; }
 .q { padding: var(--s3) var(--s4); display: grid; gap: var(--s3); align-content: start; }
 .q h1 { font-size: var(--step-1); }
