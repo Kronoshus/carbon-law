@@ -3,19 +3,21 @@ import { useRef, useState } from 'preact/hooks';
 import { navigate } from '../../core/router';
 import { t, lang } from '../../core/i18n';
 import { apiFetch } from '../../core/api';
-import { classifyConsent } from '../../core/consent';
+import { savePrefs } from '../../core/account';
+import { host, type CharacterId } from '../../core/character/cast';
 import { CharacterStage } from '../CharacterStage';
+import { ThemePicker } from '../ThemePicker';
 import type { CharacterEngine } from '../../core/character/engine';
 import { Icon } from '../Icons';
 import './gate.css';
 
-/** Day 1 before any lesson: disclosure → consent → names (spec 6.1, steps 2-4). Full screen, no tabs: one thing at a time. */
-function Gate({ title, say, children }: { title?: string; say?: string; children?: ComponentChildren }) {
+/** Day 1 before any lesson: the look → disclosure → consent → names (spec 6.1, steps 2-4). Full screen, no tabs: one thing at a time. */
+function Gate({ title, say, character, children }: { title?: string; say?: string; character?: CharacterId; children?: ComponentChildren }) {
   const engine = useRef<CharacterEngine | null>(null);
   const speak = () => { if (say) { engine.current?.cancel(); void engine.current?.speak(say, lang.value); } };
   return h('div', { class: 'gate' }, h('div', null,
     title ? h('h1', { class: 'gate-title' }, title) : null,
-    say ? h('div', { class: 'stage-wrap' }, h(CharacterStage, { character: 'calavera', onEngine: (e: CharacterEngine) => { engine.current = e; speak(); } })) : null,
+    say || character ? h('div', { class: 'stage-wrap' }, h(CharacterStage, { character: character ?? 'calavera', onEngine: (e: CharacterEngine) => { engine.current = e; speak(); } })) : null,
     say ? h('div', { class: 'talk' }, h('p', { class: 'bubble', 'aria-live': 'polite' }, say,
       h('button', { class: 'icon-btn listen', type: 'button', 'aria-label': t('leccion.replay'), onClick: speak }, h(Icon, { name: 'volumen' })))) : null,
     h('section', { class: 'gate-body' }, children)));
@@ -37,6 +39,16 @@ function useSave() {
   return { busy, save, error };
 }
 
+/** A new client's first screen after signing in (Kevin, 2026-12-20): the five looks, live, with the look's own host. */
+export function InicioTema() {
+  const [busy, setBusy] = useState(false);
+  return h(Gate, { title: t('onb.theme.title'), character: host() },
+    h('p', { class: 'note' }, t('onb.theme.note')),
+    h(ThemePicker, { legend: 'onb.theme.legend' }),
+    h('button', { class: 'btn', type: 'button', disabled: busy,
+      onClick: async () => { setBusy(true); await savePrefs(); navigate('/inicio/ia'); } }, t('onb.next')));
+}
+
 export function InicioIa() {
   const { busy, save, error } = useSave();
   return h(Gate, { title: t('gate.disclosure.title'), say: `${t('gate.disclosure.calavera')} ${t('gate.disclosure.human')}` },
@@ -46,31 +58,18 @@ export function InicioIa() {
 }
 
 export function InicioConsentimiento() {
-  const [text, setText] = useState('');
-  const [askedAgain, setAskedAgain] = useState(false);
   const { busy, save, error } = useSave();
   const answer = (a: 'yes' | 'no') => save(async () => {
     await record('consent', { answer: a });
     navigate(a === 'yes' ? '/inicio/nombres' : '/inicio/no-acepto');
   });
-  const submit = (e: Event) => {
-    e.preventDefault();
-    const a = classifyConsent(text);
-    if (a) return answer(a);
-    if (askedAgain) return answer('no');          // unclear twice counts as no; it can be changed later
-    setAskedAgain(true); setText('');
-  };
-  return h(Gate, { say: askedAgain ? t('gate.consent.again') : t('gate.consent.title') },
+  return h(Gate, { say: t('gate.consent.title') },
     h('h1', { class: 'visually-hidden' }, t('gate.consent.title')),   // the bubble above asks it (and La Calavera says it); the heading names the screen
     h('p', null, t('gate.consent.body')),
     h('p', { class: 'note' }, t('gate.consent.keep'), ' ', h('a', { href: '#/privacidad' }, t('privacy.link'))),   // draft: the firm writes the data promise (#52)
     h('div', { class: 'gate-choice' },
       h('button', { class: 'btn secondary', type: 'button', disabled: busy, onClick: () => answer('yes') }, t('gate.consent.yes')),
       h('button', { class: 'btn secondary', type: 'button', disabled: busy, onClick: () => answer('no') }, t('gate.consent.no'))),
-    h('form', { class: 'gate-form', onSubmit: submit },
-      h('label', null, t('gate.consent.label'),
-        h('input', { value: text, autocomplete: 'off', onInput: (e: Event) => setText((e.target as HTMLInputElement).value) })),
-      h('button', { class: 'btn', type: 'submit', disabled: busy || !text.trim() }, t('gate.consent.send'))),
     error);
 }
 

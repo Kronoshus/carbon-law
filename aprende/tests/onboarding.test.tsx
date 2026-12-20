@@ -44,8 +44,6 @@ beforeEach(() => {
 });
 
 async function toCodeScreen(root: HTMLElement) {
-  await act(() => button(root, 'Continuar').click());
-  await act(() => button(root, 'Español').click());
   const input = root.querySelector('input[type="email"]') as HTMLInputElement;
   await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });
@@ -61,22 +59,24 @@ async function typeCode(root: HTMLElement, value: string) {
 }
 
 describe('onboarding (Bienvenida)', () => {
-  it('a live theme first (all five), then the language, then an email with the 18+ attestation asks for a link with both choices', async () => {
-    respond({ '/auth/link': [202, { ok: true }] });
+  it('the sign-in comes first: no look step; Español | English switches the page at once and that choice is kept after sign-in', async () => {
+    respond({
+      '/auth/link': [202, { ok: true }],
+      '/auth/code/verify': [200, { token: 'session-3', user: { lang: 'es', theme: 'vela' }, created: false }],
+      '/auth/prefs': [200, {}],
+      '/journey': [200, { facts: { ai_disclosed: 'x' }, conflict: 'pending' }],
+    });
     const root = mount(h(Bienvenida, null));
-    expect(root.textContent).toContain('Paso 1 de 3');
-    expect([...root.querySelectorAll('input[name="theme"]')].map((i) => (i as HTMLInputElement).value))
-      .toEqual(['muertos', 'sol', 'huerto', 'vela', 'codice']);
-    const vela = root.querySelector('input[value="vela"]') as HTMLInputElement;
-    await act(() => { vela.click(); });
-    expect(theme.value).toBe('vela');
-    expect(document.documentElement.dataset.theme).toBe('vela');               // the whole app, at once
-    await act(() => button(root, 'Continuar').click());
+    expect(root.querySelector('h2')!.textContent).toBe('Entre o cree su cuenta');
+    expect(root.querySelectorAll('input[name="theme"]')).toHaveLength(0);
+    expect(theme.value).toBe('muertos');
 
     await act(() => button(root, 'English').click());
     expect(lang.value).toBe('en');
     expect(document.documentElement.lang).toBe('en');
-    expect(root.textContent).toContain('Step 3 of 3');
+    expect(localStorage.getItem('aprende_lang')).toBe('en');
+    expect(root.querySelector('h2')!.textContent).toBe('Sign in or create your account');
+    expect(button(root, 'English').getAttribute('aria-pressed')).toBe('true');
 
     const input = root.querySelector('input[type="email"]') as HTMLInputElement;
     await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -89,16 +89,22 @@ describe('onboarding (Bienvenida)', () => {
     await act(() => button(root, 'Send me the code').click());
     await flush();
     const [[, init]] = linkCalls();
-    expect(JSON.parse(init.body)).toEqual({ email: 'ana@example.com', adult: true, lang: 'en', theme: 'vela', signin: false });
+    expect(JSON.parse(init.body)).toEqual({ email: 'ana@example.com', adult: true, lang: 'en', theme: 'muertos', signin: true });
     expect(root.textContent).toContain('Check your email');
     expect(root.querySelector('a[href="#/entrar"]')).not.toBeNull();             // password sign-in stays one tap away
+
+    const code = root.querySelector('input[name="code"]') as HTMLInputElement;   // the account says Spanish; the tap here wins
+    await act(() => { code.value = '482913'; code.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(() => button(root, 'Sign in').click());
+    await flush();
+    expect([lang.value, theme.value]).toEqual(['en', 'vela']);
+    const prefs = fetchMock.mock.calls.find(([u]) => u === '/auth/prefs')!;
+    expect(JSON.parse(prefs[1].body)).toEqual({ lang: 'en', theme: 'vela' });
   });
 
   it('too many requests says to wait, in the chosen language', async () => {
     respond({ '/auth/link': [429, { detail: 'too_many_requests' }] });
     const root = mount(h(Bienvenida, null));
-    await act(() => button(root, 'Continuar').click());
-    await act(() => button(root, 'Español').click());
     const input = root.querySelector('input[type="email"]') as HTMLInputElement;
     await act(() => { input.value = 'ana@example.com'; input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(() => { (root.querySelector('input[name="adult"]') as HTMLInputElement).click(); });
@@ -126,7 +132,7 @@ describe('the 6-digit code on the screen that asked for it', () => {
     expect(JSON.parse(call[1].body)).toEqual({ email: 'ana@example.com', code: '482913' });
     expect(store[TOKEN_KEY]).toBe('session-2');
     expect([lang.value, theme.value]).toEqual(['en', 'vela']);
-    expect(window.location.hash).toBe('#/inicio/ia');
+    expect(window.location.hash).toBe('#/inicio/tema');                          // a new client picks the look next
     expect(localStorage.getItem('aprende_signin_pending')).toBeNull();
   });
 
@@ -168,7 +174,7 @@ describe('the 6-digit code on the screen that asked for it', () => {
     const pending = JSON.parse(localStorage.getItem('aprende_signin_pending')!);
     localStorage.setItem('aprende_signin_pending', JSON.stringify({ ...pending, at: Date.now() - 16 * 60_000 }));
     root = mount(h(Bienvenida, null));
-    expect(root.textContent).toContain('Paso 1 de 3');
+    expect(root.querySelector('h2')!.textContent).toBe('Entre o cree su cuenta');
   });
 });
 
@@ -187,7 +193,7 @@ describe('the sign-in link page (Enlace)', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ token: 'abcdefghijklmnopqrstuvwxyz_0123456789-ABC' });
     expect(store[TOKEN_KEY]).toBe('session-1');
     expect([lang.value, theme.value]).toEqual(['en', 'sol']);
-    expect(window.location.hash).toBe('#/inicio/ia');                           // a new client meets the day-1 gates
+    expect(window.location.hash).toBe('#/inicio/tema');                         // a new client picks the look, then the day-1 gates
   });
 
   it('a used or expired link says so and offers a new one', async () => {

@@ -23,9 +23,8 @@ async function journey(page: Page) {
   });
 }
 
-async function answer(page: Page, text: string) {
-  await page.getByLabel('Su respuesta, con sus palabras').fill(text);
-  await page.getByRole('button', { name: 'Responder' }).click();
+async function answer(page: Page, label: 'Sí, acepto' | 'No acepto') {
+  await page.getByRole('button', { name: label, exact: true }).click();
 }
 
 async function toConsent(page: Page) {
@@ -39,6 +38,7 @@ async function toConsent(page: Page) {
 
 test('a clear yes leads to the names, and the names to a neutral wait', async ({ page }) => {
   await toConsent(page);
+  await expect(page.getByRole('textbox')).toHaveCount(0);                // a choice of two buttons, no free-text answer
   await answer(page, 'Sí, acepto');
   await expect(page.getByRole('heading', { name: '¿Quiénes son las personas de su familia?' })).toBeVisible();
   await page.getByLabel('Nombre completo 1').fill('Ana Torres');
@@ -55,9 +55,9 @@ test('a clear yes leads to the names, and the names to a neutral wait', async ({
   expect(JSON.stringify(j)).not.toMatch(/possible|M[eé]ndez|Mendes|no_list/);
 });
 
-test('"No, no acepto" is a refusal: learning only, and it can be changed', async ({ page }) => {
+test('"No acepto" is a refusal: learning only, and it can be changed', async ({ page }) => {
   await toConsent(page);
-  await answer(page, 'No, no acepto');
+  await answer(page, 'No acepto');
   await expect(page.getByRole('heading', { name: 'Está bien. No guardamos nada.' })).toBeVisible();
   expect((await journey(page)).facts.consent_answer).toBe('no');
   await axeClean(page);
@@ -68,7 +68,7 @@ test('"No, no acepto" is a refusal: learning only, and it can be changed', async
 
 test('declining is not a dead end: a person at the office does the interview, through the chat', async ({ page }) => {
   await toConsent(page);
-  await answer(page, 'No, no acepto');
+  await answer(page, 'No acepto');
   await expect(page.getByRole('heading', { name: 'Está bien. No guardamos nada.' })).toBeVisible();
   await expect(page.getByText('una persona de la oficina puede hacer la entrevista con usted', { exact: false })).toBeVisible();
   const person = page.getByRole('button', { name: 'Escribir a una persona de la oficina' });
@@ -84,16 +84,4 @@ test('declining is not a dead end: a person at the office does the interview, th
   await expect(page).toHaveURL(/#\/inicio\/no-acepto$/);
   await person.click();                                                  // it opens again
   await expect(chat).toBeVisible();
-});
-
-test('an unclear answer is asked once more, and unclear twice counts as no', async ({ page }) => {
-  await toConsent(page);
-  await answer(page, 'mmm');
-  await expect(page.getByText('Perdone, no le entendí', { exact: false })).toBeVisible();
-  expect((await journey(page)).facts.consent).toBeUndefined();          // nothing recorded yet
-  await answer(page, 'tal vez');
-  await expect(page.getByRole('heading', { name: 'Está bien. No guardamos nada.' })).toBeVisible();
-  expect((await journey(page)).facts.consent_answer).toBe('no');
-  await page.getByRole('button', { name: 'Ir a las lecciones' }).click();
-  await expect(page).toHaveURL(/#\/aprender/);
 });

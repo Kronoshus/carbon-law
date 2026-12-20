@@ -9,7 +9,6 @@ os.environ.setdefault("DATABASE_URL", "")
 os.environ.setdefault("CARBON_DB_PATH", tempfile.mktemp(suffix=".db"))
 sys.path.insert(0, "backend")
 
-import pytest
 from fastapi.testclient import TestClient
 
 import app as backend
@@ -48,20 +47,8 @@ def state(h):
     assert r.status_code == 200, r.text
     return r.json()
 
-from aprende.consent import classify
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PHRASES = json.load(open(os.path.join(HERE, "fixtures", "consent_phrases.json"), encoding="utf-8"))
-EXPECT = {"yes": "yes", "no": "no", "unclear": None}
-
-
-@pytest.mark.parametrize("kind,text", [(k, t) for k, ts in PHRASES.items() for t in ts])
-def test_consent_phrase_table(kind, text):
-    assert classify(text) == EXPECT[kind], text
-
-
-def test_a_refusal_wins_over_a_yes_word_in_the_same_answer():
-    assert classify("No, no acepto") == "no"     # the prototype's original bug: "acepto" was read as yes
 
 
 def test_the_consent_event_keeps_only_the_answer():

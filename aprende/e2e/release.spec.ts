@@ -81,7 +81,7 @@ test('a refusal to record keeps nothing, and the lessons still work', async ({ p
   await moveTo(c, laTime(await nextWeekday(3)));
   const calls = await modelCalls();
   await signUp(c, 'Luis Torres');
-  await disclosureAndConsent(c, 'No, no acepto');
+  await disclosureAndConsent(c, 'No acepto');
   await expect(page.getByRole('heading', { name: 'Está bien. No guardamos nada.' })).toBeVisible();
   const jid = (await journey(c)).id;
   await test.step('The server refuses names, details and chat', async () => {

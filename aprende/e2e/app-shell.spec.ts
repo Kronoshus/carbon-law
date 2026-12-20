@@ -55,10 +55,10 @@ test('auth guard redirects unauthed to bienvenida', async ({ page }) => {
 test('signed-in user opening entrar goes to landing', async ({ page }) => {
   await signUp(page, `ana-${Date.now()}-in@example.com`);
   await page.goto('/#/entrar');
-  await expect(page).toHaveURL(/#\/(inicio\/ia|aprender)/);
+  await expect(page).toHaveURL(/#\/(inicio\/tema|aprender)/);
 });
 
-test('sign-in existing client without ai_disclosed lands on inicio/ia', async ({ page }) => {
+test('sign-in existing client without ai_disclosed lands on the theme step (inicio/tema)', async ({ page }) => {
   const email = `ana-${Date.now()}-back@example.com`;
   await signUp(page, email);
   await page.getByRole('button', { name: /Cerrar sesión/i }).click();
@@ -66,7 +66,7 @@ test('sign-in existing client without ai_disclosed lands on inicio/ia', async ({
   await page.getByLabel(/Correo/i).fill(email);
   await page.getByLabel(/Contraseña/i).fill('long-secure-password');
   await page.getByRole('button', { name: /Entrar/i }).click();
-  await expect(page).toHaveURL(/#\/inicio\/ia/);
+  await expect(page).toHaveURL(/#\/inicio\/tema/);
 });
 
 test('English sign-up labels and html lang', async ({ page }) => {

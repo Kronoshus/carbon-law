@@ -3,6 +3,7 @@ import { navigate } from '../../core/router';
 import { t } from '../../core/i18n';
 import { apiFetch, setToken } from '../../core/api';
 import { applyAccountPrefs, landingRoute } from '../../core/account';
+import { LangToggle } from '../LangToggle';
 
 export function Entrar() {
   const [email, setEmail] = useState('');
@@ -33,6 +34,7 @@ export function Entrar() {
 
   return (
     <main class="screen entrar">
+      <LangToggle />
       <h1>{t('entrar.title')}</h1>
       <form onSubmit={onSubmit} autocomplete="on">
         <label class="field">
@@ -46,7 +48,7 @@ export function Entrar() {
         {error ? <p id="signin-error" class="error" role="alert">{error}</p> : null}
         <button class="btn" type="submit" disabled={submitting}>{t('entrar.submit')}</button>
       </form>
-      <p class="note">{t('entrar.link')} <a href="#/bienvenida?entrar=1">{t('entrar.linkAction')}</a></p>
+      <p class="note">{t('entrar.link')} <a href="#/bienvenida">{t('entrar.linkAction')}</a></p>
     </main>
   );
 }
