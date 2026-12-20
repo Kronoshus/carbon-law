@@ -18,11 +18,11 @@ export function toggle(pairs: Pairs, left: string | null, right: string | null):
   return { pairs, pending: left };
 }
 
-export function MatchExercise({ item, onAnswer, locked, onCheck }: {
-  item: { id: string; prompt?: string; left?: Tile[]; right?: Tile[] }; onAnswer: (a: Pairs | null) => void; locked: boolean; onCheck: () => void;
+export function MatchExercise({ item, initial, onAnswer, locked, onCheck }: {
+  item: { id: string; prompt?: string; left?: Tile[]; right?: Tile[] }; initial?: Pairs; onAnswer: (a: Pairs | null) => void; locked: boolean; onCheck: () => void;
 }) {
   const left = item.left ?? [], right = item.right ?? [];
-  const [pairs, setPairs] = useState<Pairs>({});
+  const [pairs, setPairs] = useState<Pairs>(initial ?? {});
   const [pending, setPending] = useState<string | null>(null);
   const order = left.filter((l) => l.key in pairs).map((l) => l.key);       // pair numbers follow the left column
   const number = (leftKey: string | undefined) => (leftKey ? order.indexOf(leftKey) + 1 : 0);

@@ -169,6 +169,7 @@ export class CharacterEngine {
   }
 
   unmount(): void {
+    this.cancel();                                      // a character that leaves the screen stops talking
     this.unmounted = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.rafId = 0;
@@ -331,7 +332,7 @@ export class CharacterEngine {
     let at = 0; let since = performance.now();
     u.onboundary = (e: SpeechSynthesisEvent) => { at = e.charIndex; since = performance.now(); };
     const lip = setInterval(() => {
-      const [open, r] = vis(text[at + Math.floor((performance.now() - since) / 70)]);
+      const [open, r] = vis(text[at + Math.floor((performance.now() - since) * u.rate / 70)]);
       this.mouth = 0.42 * open; this.round = r;
     }, 40);
     await new Promise<void>((res) => {

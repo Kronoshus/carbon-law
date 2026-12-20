@@ -14,11 +14,11 @@ export function move(keys: string[], index: number, by: -1 | 1): string[] {
 
 /** Put the steps in order with Subir / Bajar on each row (keyboard and switch access; no drag needed). The order as
  *  served is already an answer, so the client may check it without moving anything. */
-export function OrderExercise({ item, onAnswer, locked, onCheck }: {
-  item: { id: string; prompt?: string; steps?: Step[] }; onAnswer: (a: string[]) => void; locked: boolean; onCheck: () => void;
+export function OrderExercise({ item, initial, onAnswer, locked, onCheck }: {
+  item: { id: string; prompt?: string; steps?: Step[] }; initial?: string[]; onAnswer: (a: string[]) => void; locked: boolean; onCheck: () => void;
 }) {
   const steps = item.steps ?? [];
-  const [keys, setKeys] = useState(() => steps.map((s) => s.key));
+  const [keys, setKeys] = useState(() => initial ?? steps.map((s) => s.key));
   useEffect(() => onAnswer(keys), [keys]);
   const text = new Map(steps.map((s) => [s.key, s.text]));
   return h('section', { class: 'q', 'aria-labelledby': `q-${item.id}` },

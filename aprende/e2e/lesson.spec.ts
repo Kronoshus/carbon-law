@@ -12,13 +12,32 @@ async function signUp(page: Page) {
 }
 
 const cont = (page: Page) => page.getByRole('button', { name: 'Continuar' });
+const question = (page: Page) => page.locator('h1[id^="q-"]');
+const celebration = (page: Page) => page.getByRole('heading', { name: '¡Lección completada!' });
 
-test('the will lesson: explain, a wrong answer that comes back, sources, resume', async ({ page }) => {
+/** Continue through explanation screens until the next question (or the end); none of them has a question on it. */
+async function continueTo(page: Page, until: (page: Page) => ReturnType<Page['locator']>) {
+  for (let i = 0; i < 40; i++) {
+    await expect(until(page).or(page.locator('.bubble')).first()).toBeVisible();
+    if (await until(page).isVisible()) break;
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await cont(page).click();
+  }
+  await expect(until(page)).toBeVisible();
+}
+
+async function skipAllQuestions(page: Page) {
+  await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Saltar todas', exact: true }).click();
+}
+
+test('the will lesson: explanations together, a wrong answer that comes back, sources, resume', async ({ page }) => {
   await signUp(page);
   await page.goto('/#/leccion/will');
   await expect(page.locator('.bubble')).toContainText('Un testamento no es solo para quien tiene mucho');
+  expect(await page.locator('.bubble p').count()).toBeGreaterThan(1);       // the explanations in a row: one screen, one Continuar
   await expect(page.getByLabel('Avance de la lección')).toHaveAttribute('value', '0');
-  for (let i = 0; i < 4; i++) await cont(page).click();                     // four explanations
+  await continueTo(page, question);
 
   await expect(page.getByRole('heading', { name: /Cuántos testigos/ })).toBeVisible();
   await page.getByRole('radio', { name: 'Ninguno' }).check();
@@ -36,7 +55,7 @@ test('the will lesson: explain, a wrong answer that comes back, sources, resume'
   await expect(sheet).toContainText('+10');
   await cont(page).click();
   await expect(sheet).toBeHidden();                                         // two different "Continuar" buttons: one at a time
-  await cont(page).click();                                                 // will.1.6 explanation
+  await continueTo(page, question);                                         // will.1.6 explanation
 
   await expect(page.getByRole('heading', { name: /Cuántos testigos/ })).toBeVisible();     // the wrong one came back
   await page.waitForLoadState('networkidle');                              // her place is saved
@@ -50,27 +69,71 @@ test('the will lesson: explain, a wrong answer that comes back, sources, resume'
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
 
-test('questions are optional, explanations are not: skip one, then the rest, and the lesson still completes', async ({ page }) => {
+test('back and forward: earlier screens can be seen again, an answered question shows its answer and is not answered twice', async ({ page }) => {
+  await signUp(page);
+  const attempts: string[] = [];
+  page.on('request', (r) => { if (r.url().endsWith('/learn/attempts')) attempts.push(r.url()); });
+  await page.goto('/#/leccion/will');
+  const backBtn = page.getByRole('button', { name: 'Atrás' }), fwd = page.getByRole('button', { name: 'Adelante' });
+  await expect(backBtn).toBeDisabled();
+  await expect(fwd).toBeDisabled();                                         // never past the furthest screen reached
+  await continueTo(page, question);
+  await page.getByRole('radio', { name: 'Ninguno' }).check();
+  await page.getByRole('button', { name: 'Comprobar' }).click();
+  await expect(page.locator('.feedback')).toContainText('+10');
+  await cont(page).click();
+  await expect(page.getByRole('heading', { name: /escrito totalmente a mano/ })).toBeVisible();
+
+  await backBtn.click();                                                    // the answered question, as she left it
+  await expect(page.getByRole('heading', { name: /Cuántos testigos/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Ninguno' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Ninguno' })).toBeDisabled();
+  await expect(page.locator('.feedback')).toContainText('Casi');
+  await expect(page.locator('.feedback .gain')).toHaveCount(0);             // the petals were counted once
+  await expect(page.getByRole('button', { name: 'Saltar esta pregunta' })).toHaveCount(0);
+  while (await backBtn.isEnabled()) await backBtn.click();                  // back to the first explanations
+  await expect(page.locator('.bubble')).toContainText('Un testamento no es solo para quien tiene mucho');
+  while (!(await question(page).isVisible())) await fwd.click();
+  await expect(page.getByRole('heading', { name: /Cuántos testigos/ })).toBeVisible();
+  await cont(page).click();                                                 // Continuar on a question seen again moves forward
+  await expect(page.getByRole('heading', { name: /escrito totalmente a mano/ })).toBeVisible();
+  await expect(fwd).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Cierto' })).not.toBeChecked();
+  expect(attempts).toHaveLength(1);
+});
+
+test('questions are optional, explanations are not: skip one, then the rest after a warning, and the lesson still completes', async ({ page }) => {
+  await page.addInitScript(() => {                                          // what the character says, without a real voice
+    const w = window as unknown as { __said: string[] };
+    w.__said = [];
+    speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { w.__said.push(u.text); setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 30); };
+  });
+  const said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said.length);
   await signUp(page);
   await page.goto('/#/leccion/will');
   await expect(page.locator('.bubble')).toContainText('Un testamento no es solo para quien tiene mucho');
   await expect(page.getByRole('button', { name: 'Saltar esta pregunta' })).toHaveCount(0);      // never on an explanation
-  for (let i = 0; i < 4; i++) await cont(page).click();
+  await continueTo(page, question);
 
   await expect(page.getByRole('heading', { name: /Cuántos testigos/ })).toBeVisible();
   const axe = await new AxeBuilder({ page }).exclude('canvas').analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   await page.getByRole('button', { name: 'Saltar esta pregunta' }).click();
   await expect(page.getByRole('heading', { name: /escrito totalmente a mano/ })).toBeVisible();   // no feedback sheet, no comeback
-  await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
 
-  for (let i = 0; i < 15; i++) {                                            // every explanation left still has to be seen
-    await expect(page.locator('.bubble')).toBeVisible();
-    await expect(page.getByRole('radio')).toHaveCount(0);
-    await cont(page).click();
-  }
-  await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
+  await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
+  const warning = page.getByRole('dialog');
+  await expect(warning).toContainText('¿Saltar todas las preguntas de esta lección?');
+  await warning.getByRole('button', { name: 'Cancelar' }).click();          // she changed her mind: nothing was skipped
+  await expect(warning).toBeHidden();
+  await expect(page.getByRole('heading', { name: /escrito totalmente a mano/ })).toBeVisible();
+  await expect.poll(said, { timeout: 30000 }).toBeGreaterThan(0);           // the character has been talking
+  await skipAllQuestions(page);
+
+  const before = await said();
+  await continueTo(page, celebration);                                      // every explanation left still has to be seen
   await expect(page.getByLabel('Avance de la lección')).toHaveAttribute('value', '31');
+  expect(await said()).toBe(before);                                        // after skipping, the character stays quiet
   const done = await page.evaluate(async () => {                         // the server agrees: the lesson is done
     const r = await fetch('/learn/map', { headers: { Authorization: `Bearer ${localStorage.getItem('aprende_token')}` } });
     return (await r.json()).units.flatMap((u: { lessons: { id: string; status: string }[] }) => u.lessons).find((l: { id: string }) => l.id === 'will').status;
@@ -81,28 +144,26 @@ test('questions are optional, explanations are not: skip one, then the rest, and
 test('a skip-all choice survives a reload', async ({ page }) => {
   await signUp(page);
   await page.goto('/#/leccion/will');
-  for (let i = 0; i < 4; i++) await cont(page).click();
-  await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
+  await continueTo(page, question);
+  await skipAllQuestions(page);
   await expect(page.locator('.bubble')).toContainText('Usted puede cambiar o anular su testamento');
   await cont(page).click();
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('.bubble')).toContainText('El albacea es la persona de confianza');
-  for (let i = 0; i < 14; i++) { await expect(page.getByRole('radio')).toHaveCount(0); await cont(page).click(); }
-  await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
+  await continueTo(page, celebration);
 });
 
 test('a finished lesson stays finished and can be redone, without earning petals again', async ({ page }) => {
   await signUp(page);
   await page.goto('/#/leccion/will');
-  for (let i = 0; i < 4; i++) await cont(page).click();
+  await continueTo(page, question);
   await page.getByRole('radio', { name: 'Ninguno' }).check();               // wrong, and still +10
   await page.getByRole('button', { name: 'Comprobar' }).click();
   await expect(page.locator('.feedback')).toContainText('+10');
   await cont(page).click();
-  await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
-  for (let i = 0; i < 15; i++) await cont(page).click();
-  await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
+  await skipAllQuestions(page);
+  await continueTo(page, celebration);
   await page.getByRole('button', { name: 'Volver al mapa' }).click();
 
   const petals = page.locator('.map-chips .chip').last();
@@ -115,17 +176,17 @@ test('a finished lesson stays finished and can be redone, without earning petals
 
   await expect(page.getByText('Está repitiendo esta lección')).toBeVisible();
   await expect(page.locator('.bubble')).toContainText('Un testamento no es solo para quien tiene mucho');   // from the top
-  for (let i = 0; i < 4; i++) await cont(page).click();
+  await continueTo(page, question);
   await page.getByRole('radio', { name: 'Dos, presentes al mismo tiempo' }).check();
   await page.getByRole('button', { name: 'Comprobar' }).click();
   await expect(page.locator('.feedback')).toContainText('¡Muy bien!');
   await expect(page.locator('.feedback .gain')).toHaveCount(0);             // no petals on a redo
   await cont(page).click();
   await page.getByRole('button', { name: 'Saltar esta pregunta' }).click(); // skipping still works
-  for (let i = 0; i < 3; i++) await cont(page).click();                     // will.1.6, will.2.1, will.2.2
-  await page.getByRole('button', { name: 'Saltar todas las preguntas de esta lección' }).click();
-  for (let i = 0; i < 12; i++) await cont(page).click();
-  await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
+  await expect(page.locator('.bubble')).toContainText('Usted puede cambiar o anular su testamento');
+  await continueTo(page, question);                                         // will.1.6, then will.2.1 and will.2.2 together
+  await skipAllQuestions(page);
+  await continueTo(page, celebration);
   await page.getByRole('button', { name: 'Volver al mapa' }).click();
   await expect(petals).toContainText('170');
   await expect(page.getByRole('link', { name: /El testamento.*Repetir/ })).toBeVisible();

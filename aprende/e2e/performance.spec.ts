@@ -88,7 +88,7 @@ test('INP on the lesson player stays under 200 ms on a 4× slower CPU', async ({
   await expect(cont).toBeVisible({ timeout: 30000 });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });                // Moto G Power–class
-  for (let i = 0; i < 4; i++) await cont.click();                               // four explanations
+  for (let i = 0; i < 2; i++) await cont.click();                               // the first explanations, two to a screen
   await page.getByRole('radio').first().check();
   await page.getByRole('button', { name: 'Comprobar' }).click();
   await expect(page.locator('.feedback')).toBeVisible();
