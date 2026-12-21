@@ -6,7 +6,7 @@ import { platform } from '../../platform';
 import { navigate } from '../../core/router';
 import { plan, startAt, next, back, retryLater, dropQuestions, progress, finished, type Path } from '../../core/lesson/queue';
 import type { CharacterEngine } from '../../core/character/engine';
-import type { CharacterId } from '../../core/character/cast';
+import { cast, type CharacterId } from '../../core/character/cast';
 import type { CharacterState } from '../../core/character/states';
 import { CharacterStage } from '../CharacterStage';
 import { MatchExercise } from '../exercises/Match';
@@ -55,6 +55,7 @@ export function Leccion({ id }: { id: string }) {
   const [streak, setStreak] = useState(0);
   const engine = useRef<CharacterEngine | null>(null);
   const [engineTick, setEngineTick] = useState(0);      // a (new) character engine is ready to speak
+  const said = useRef<unknown>(null);                  // the screen the character last said aloud
   const talk = useRef(0);                               // bumps to stop a run of lines the character is saying
   const confirmSkip = useRef<HTMLDialogElement>(null);
   const l = lang.value;
@@ -108,8 +109,12 @@ export function Leccion({ id }: { id: string }) {
   };
   const hush = () => { talk.current++; engine.current?.cancel(); };
 
-  useEffect(() => {                               // say the screen aloud (once, even when the character changes); never after a skip-all
-    if (screen && !skipAll) say(items.map(spoken)); else hush();
+  useEffect(() => {                               // say each screen once, in the voice of the character on it; never after a skip-all
+    if (!screen || skipAll) { said.current = null; hush(); return; }
+    const host = cast(item?.character ?? lesson?.character ?? 'calavera');
+    if (said.current === screen || engine.current?.characterId !== host) return;   // wait for the new character's engine
+    said.current = screen;
+    say(items.map(spoken));
   }, [screen, engineTick]);
 
   useEffect(() => { if (askSkipAll) confirmSkip.current?.showModal(); }, [askSkipAll]);
