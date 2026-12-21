@@ -1,6 +1,8 @@
 import { h } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../core/i18n';
+import { Icon } from '../Icons';
+import { Mark } from './Mark';
 
 type Step = { key: string; text: string };
 
@@ -24,10 +26,15 @@ export function OrderExercise({ item, initial, onAnswer, locked, onCheck }: {
   return h('section', { class: 'q', 'aria-labelledby': `q-${item.id}` },
     h('span', { class: 'kind' }, t('leccion.kind.order')),
     h('h1', { id: `q-${item.id}` }, item.prompt),
-    h('ol', { class: 'order' }, keys.map((k, i) => h('li', { class: 'order-row', key: k },
-      h('span', { class: 'order-no', 'aria-hidden': 'true' }, String(i + 1)),
-      h('span', { class: 'order-text' }, text.get(k)),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('leccion.up', { step: text.get(k) ?? '' }), disabled: locked || i === 0, onClick: () => setKeys(move(keys, i, -1)) }, '↑'),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('leccion.down', { step: text.get(k) ?? '' }), disabled: locked || i === keys.length - 1, onClick: () => setKeys(move(keys, i, 1)) }, '↓')))),
+    // once checked, each step shows whether it is in its place (steps are authored in order: key n belongs at place n + 1)
+    h('ol', { class: 'order' }, keys.map((k, i) => {
+      const g = locked ? (k === String(i) ? 'correct' : 'wrong') : null;
+      return h('li', { class: `order-row${g ? ' ' + g : ''}`, key: k },
+        h('span', { class: 'order-no', 'aria-hidden': 'true' }, String(i + 1)),
+        h('span', { class: 'order-text' }, text.get(k), g === 'wrong' ? h('span', { class: 'order-fix' }, t('leccion.belongs', { n: Number(k) + 1 })) : null),
+        g ? h(Mark, { grade: g })
+          : [h('button', { type: 'button', class: 'move-btn', 'aria-label': t('leccion.up', { step: text.get(k) ?? '' }), disabled: i === 0, onClick: () => setKeys(move(keys, i, -1)) }, h(Icon, { name: 'arriba' })),
+             h('button', { type: 'button', class: 'move-btn', 'aria-label': t('leccion.down', { step: text.get(k) ?? '' }), disabled: i === keys.length - 1, onClick: () => setKeys(move(keys, i, 1)) }, h(Icon, { name: 'abajo' }))]);
+    })),
     locked ? null : h('button', { class: 'btn', type: 'button', onClick: onCheck }, t('leccion.check')));
 }

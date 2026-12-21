@@ -6,7 +6,7 @@ GET  /learn/lessons/{id}?lang=es    -> {"id", "title", "character", "sensitive",
      Item never contains the answer. choice/scenario/listen: options in authored order. truefalse: statement.
      match: {"left": [{"key", "text"}], "right": [{"key", "text"}] (shuffled)}; order: {"steps": [{"key", "text"}] (shuffled)}.
      key = the authored position as a string ("0", "1", ...).
-POST /learn/attempts {"item_id", "answer"} -> {"correct", "explain", "source": {"kind","cite","url"} | null}
+POST /learn/attempts {"item_id", "answer"} -> {"correct", "answer" (the right option; null for match/order), "explain", "source": {"kind","cite","url"} | null}
      answer: choice/scenario/listen int; truefalse bool; match {left_key: right_key}; order [keys in order]; explain items: no attempts (422)
 POST /learn/items/{id}/seen         -> {"seen": true}; explain items only (questions: 422). Lessons are mandatory.
 POST /learn/items/{id}/skip         -> {"skipped": true, "petals"}; questions only (explain: 422). Quizzes are optional.
@@ -128,9 +128,10 @@ def test_locked_lesson_cannot_be_opened_or_answered(clock):
 def test_attempt_grading_and_feedback(clock):
     h = client()
     r = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 2}, headers=h).json()
-    assert r["correct"] is True and r["explain"] == "Dos."
+    assert r["correct"] is True and r["answer"] == 2 and r["explain"] == "Dos."
     assert r["source"]["cite"] == "6110" and "leginfo" in r["source"]["url"]
-    assert c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 0}, headers=h).json()["correct"] is False
+    wrong = c.post("/learn/attempts", json={"item_id": "lw.1.2", "answer": 0}, headers=h).json()
+    assert wrong["correct"] is False and wrong["answer"] == 2
     assert c.post("/learn/attempts", json={"item_id": "lw.1.3", "answer": False}, headers=h).json()["source"] is None
     assert c.post("/learn/attempts", json={"item_id": "lw.1.4", "answer": {"0": "0", "1": "1", "2": "2"}}, headers=h).json()["correct"] is True
     assert c.post("/learn/attempts", json={"item_id": "lw.1.4", "answer": {"0": "1", "1": "0", "2": "2"}}, headers=h).json()["correct"] is False

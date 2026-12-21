@@ -34,6 +34,7 @@
     --highlight: var(--gold);                                    /* the chosen answer, today's step, the price card */
     --ok: var(--teal);  --ok-deep: var(--teal-deep);  --on-ok: var(--plum);
     --wrong: var(--rosa);  --wrong-deep: var(--rosa-deep);
+    --correct: var(--green);  --on-correct: var(--plum);  --on-wrong: var(--plum);   /* a checked answer: right is always a green, wrong a red */
     --focus: light-dark(var(--purple), #D6B4FF);
     --pair-1: var(--teal);  --pair-2: var(--rosa);  --pair-3: var(--gold);  --pair-4: var(--purple);
     --band: var(--night);  --on-band: var(--on-night);  --on-band-soft: var(--on-night-soft);   /* the map's section banners */

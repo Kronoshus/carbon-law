@@ -96,7 +96,7 @@ steps:
       - Revisar los documentos con el abogado
       - Firmar con testigos y notario
       - Llevarse sus originales
-      explain: ¡Todo listo para firmar!
+      explain: Así va el día de la firma, paso a paso.
     en:
       prompt: Put the signing-day steps in order
       steps:
@@ -104,4 +104,4 @@ steps:
       - Review the documents with the attorney
       - Sign with witnesses and notary
       - Take your originals home
-      explain: Ready to sign!
+      explain: That is the signing day, step by step.

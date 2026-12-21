@@ -91,7 +91,7 @@ steps:
         - Directiva
       - - Apoderado
         - Poder para finanzas
-      explain: ¡Muy bien! Cada persona sabe dónde buscar.
+      explain: Así cada persona sabe dónde buscar.
     en:
       prompt: Match each person with the document they need
       pairs:
@@ -103,7 +103,7 @@ steps:
         - Directive
       - - Agent
         - Financial power of attorney
-      explain: Well done! Everyone knows where to look.
+      explain: That way everyone knows where to look.
 - id: final.3
   title:
     es: Termine de fondear y revise beneficiarios
