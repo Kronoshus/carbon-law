@@ -197,3 +197,47 @@ test('a locked lesson says so', async ({ page }) => {
   await page.goto('/#/leccion/trust');
   await expect(page.getByRole('alert')).toContainText('todavía no está abierta');
 });
+
+/** A voice that keeps talking until it is cancelled; what it was asked to say is in window.__said. */
+async function recordVoice(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __said: string[] };
+    w.__said = [];
+    let now: SpeechSynthesisUtterance | null = null;
+    speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { w.__said.push(u.text); now = u; };
+    speechSynthesis.cancel = () => { const u = now; now = null; u?.onend?.(new Event('end') as SpeechSynthesisEvent); };
+  });
+  return () => page.evaluate(() => (window as unknown as { __said: string[] }).__said);
+}
+
+test('each screen is said once when the host changes to the Piñata and back', async ({ page }) => {
+  await page.addInitScript(() => {                                          // a voice that finishes each line after 0.4 s
+    const w = window as unknown as { __said: string[] };
+    w.__said = [];
+    speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { w.__said.push(u.text); setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 400); };
+  });
+  const said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said);
+  await signUp(page);
+  await page.evaluate(() => localStorage.setItem('aprende.lesson.will', JSON.stringify({ step: 1, item: 'will.2.4' })));
+  await page.goto('/#/leccion/will');                                       // La Calavera's question, just before the Piñata's game
+  const prompt = 'Una cada palabra con su significado';
+  await page.getByRole('button', { name: 'Saltar esta pregunta' }).click();
+  await expect(page.getByRole('heading', { name: prompt })).toBeVisible();
+  await expect.poll(async () => (await said()).includes(prompt), { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(3000);                                          // the Piñata's own voice is ready by now
+  await page.getByRole('button', { name: 'Saltar esta pregunta' }).click();  // back to La Calavera
+  await expect.poll(async () => (await said()).some((s) => s.startsWith('En su testamento puede nombrar a un tutor')), { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(3000);
+  const lines = await said();
+  expect(lines.filter((s, i) => lines.indexOf(s) !== i)).toEqual([]);       // no line twice
+});
+
+test('leaving the lesson stops the voice: the rest of the screen is not said', async ({ page }) => {
+  const said = await recordVoice(page);
+  await signUp(page);
+  await page.goto('/#/leccion/will');
+  await expect.poll(async () => (await said()).length, { timeout: 10_000 }).toBe(1);   // the first of the screen's lines
+  await page.getByRole('button', { name: /Salir de la lección/ }).click();
+  await page.waitForTimeout(1500);
+  expect(await said()).toHaveLength(1);
+});

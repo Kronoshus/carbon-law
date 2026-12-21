@@ -324,7 +324,7 @@ export class CharacterEngine {
   }
 
   async speak(text: string, lang: 'es' | 'en' = 'es'): Promise<void> {
-    if (!text.trim()) return;
+    if (!text.trim() || this.unmounted || document.hidden) return;   // not from a character that left the screen, nor in a hidden tab
     this.setState('talking');
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
     if (!synth) { this.setState('idle'); this.mouth = this.round = 0; return; }
