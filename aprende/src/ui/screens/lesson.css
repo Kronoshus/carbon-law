@@ -37,7 +37,7 @@
 .q h1 { font-size: var(--step-1); }
 .q .story { font-style: italic; color: var(--text-soft); }
 .lesson-player .kind { font: var(--w-semibold) var(--step--1)/1.2 var(--font-body); color: var(--text-soft); }
-.q fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s2); }
+.q fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }   /* rows never wider than the screen (200 % text) */
 /* answer rows: the whole row is the control, so the native radio is hidden here (and only here) */
 .lesson-player .option { position: relative; cursor: pointer; text-wrap: balance; }
 .lesson-player .option input { position: absolute; opacity: 0; }
