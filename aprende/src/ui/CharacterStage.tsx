@@ -17,8 +17,7 @@ export interface CharacterStageProps {
 
 const BASE = import.meta.env.BASE_URL;
 
-/** A character on its night backdrop (the GLB carries the backdrop). Without WebGL: the still image on the JPEG backdrop.
- *  The label "AI program, not the attorney" is always on the stage. */
+/** A character on its night backdrop (the GLB carries the backdrop). Without WebGL: the still image on the JPEG backdrop. */
 export function CharacterStage({ character: written, state = 'idle', costume = null, onEngine }: CharacterStageProps) {
   const character = cast(written);
   const [fallback, setFallback] = useState(false);
@@ -90,6 +89,5 @@ export function CharacterStage({ character: written, state = 'idle', costume = n
       : h('div', { class: 'character-still', style: { backgroundImage: `url(${backdropUrl(character)})` } },
           h('img', { src: `${BASE}characters/${character}.png`, alt: '', width: 240, height: 240 })),
     fallback ? null : h('canvas', { ref: canvasRef, class: 'character-canvas', hidden: !ready }),
-    h('figcaption', { class: 'character-label' }, t('character.aiLabel')),
   );
 }

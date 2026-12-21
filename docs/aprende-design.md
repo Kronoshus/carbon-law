@@ -88,9 +88,10 @@ Each exists in `tokens.css` or is specified for Phase 2 (T2-03, T4-07). States f
 | Button (primary / secondary / quiet) | marigold + plum text; full width in sheets |
 | Icon button | 48 px, always an `aria-label` |
 | Chip | streak, petals, "modo de prueba", day |
-| Top bar / lesson bar / bottom tabs | tabs: Aprender · Mi plan · Preguntas · Perfil |
+| Top bar / lesson bar / bottom tabs | tabs: Aprender · Mi plan · Preguntas · Perfil; the person chat is a round sticker icon at the top bar's end on every signed-in screen, with its unread badge (KS-1) |
+| Milestone | a journey step done (paid, booked, approved, signed): the host's square stage, a headline, the next step, one primary button, in a centred card (KS-3) |
 | Card, Bubble | the bubble always shows what the character says (captions are not optional) |
-| Character stage | three.js canvas on the night surface, "Programa de IA · no es el abogado" label always on it, a `<noscript>`/no-WebGL fallback still image |
+| Character stage | three.js canvas on the night surface (no label on it: Kevin, 2026-12-21, KS-2), a `<noscript>`/no-WebGL fallback still image |
 | Lesson progress | native `<progress>` fully restyled (guide `progress`) |
 | Option (choice) | whole row is the target; key letter; correct shows icon + text |
 | Feedback sheet | bottom sheet; source line; "Información general, no asesoría legal" |
@@ -130,7 +131,7 @@ Also rendered: the dark theme (`mapa-dark.png`) and the Chrome side panel at 360
 ![Lesson](aprende/screens/leccion.png)
 
 - **Lesson bar:** exit (keeps progress), the lesson progress, today's candle.
-- **Stage:** La Calavera on his backdrop, with the permanent label "Programa de IA · no es el abogado".
+- **Stage:** La Calavera on his backdrop.
 - **Bubble:** what he is saying, word for word, with a replay button.
 - **Item:** one question; three whole-row options; the chosen answer shows teal, a check icon and the text "(correcta)" for screen readers.
 - **Feedback sheet:** the rule in one sentence, its source (*Código de Sucesiones de California, sección 6110* — a section on the prototype's verified list), "Información general, no asesoría legal", petals earned, Continuar.

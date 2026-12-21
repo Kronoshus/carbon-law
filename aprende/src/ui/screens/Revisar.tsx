@@ -7,6 +7,7 @@ import { navigate } from '../../core/router';
 import { demo, askDemo } from '../DemoBadge';
 import { documentName } from '../../core/documents';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
+import { Milestone } from '../Milestone';
 import './datos.css';
 import './revisar.css';
 import { host, nameKey } from '../../core/character/cast';
@@ -115,9 +116,9 @@ export function Revisar() {
 
   return h('section', { class: 'screen datos-page' },
     h('h1', null, t('revisar.title')),
-    h('p', null, t(demo.value ? 'revisar.body.demo' : 'revisar.body', { name: t(nameKey(host())) })),
-    docs.map((d) => h(DocCard, { key: d.id, d, editing, setEditing, changeType, setChangeType, note, setNote, sending, failed: failedId === d.id, speak, decideOk, sendChange })),
-    allOk ? h('div', { class: 'revisar-all' },
-      h('p', null, t('revisar.all')),
-      h('button', { class: 'btn', type: 'button', onClick: () => navigate('/cita?kind=signing') }, t('revisar.book'))) : null);
+    allOk ? h(Milestone, { title: t('revisar.done.title'),
+      action: h('button', { class: 'btn', type: 'button', onClick: () => navigate('/cita?kind=signing') }, t('revisar.book')) },
+      h('p', null, t('revisar.all')))
+      : h('p', null, t(demo.value ? 'revisar.body.demo' : 'revisar.body', { name: t(nameKey(host())) })),
+    docs.map((d) => h(DocCard, { key: d.id, d, editing, setEditing, changeType, setChangeType, note, setNote, sending, failed: failedId === d.id, speak, decideOk, sendChange })));
 }

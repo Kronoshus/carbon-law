@@ -35,8 +35,8 @@ function chatAsked(): boolean {
   return typeof window !== 'undefined' && /[?&]chat=1\b/.test(window.location.hash);
 }
 
-/** "Talk to a person": a button on every signed-in screen and a chat with the firm's staff (people, not the app's characters). */
-export function PersonChat({ aboveTabs }: { aboveTabs: boolean }) {
+/** "Talk to a person": an icon button in the top bar of every signed-in screen and a chat with the firm's staff (people, not the app's characters). */
+export function PersonChat() {
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLOListElement>(null);
   const [open, setOpen] = useState(false);
@@ -104,15 +104,13 @@ export function PersonChat({ aboveTabs }: { aboveTabs: boolean }) {
   const unread = thread?.unread ?? 0;
   const hours = hoursLines(OFFICE.hours, locale, t('persona.through'));        // the firm's office hours, not the booking hours
 
+  const label = unread ? `${t('persona.open')} (${t('persona.unread', { count: unread })})` : t('persona.open');
   return h('div', { class: 'person-chat' },
-    h('button', {
-      type: 'button', class: 'person-chat-fab' + (aboveTabs ? ' above-tabs' : ''), onClick: () => setOpen(true),
-      'aria-haspopup': 'dialog', 'aria-label': unread ? `${t('persona.open')} (${t('persona.unread', { count: unread })})` : t('persona.open'),
-    },
+    h('button', { type: 'button', class: 'person-chat-open', onClick: () => setOpen(true), 'aria-haspopup': 'dialog', 'aria-label': label, title: label },
     h(Icon, { name: 'persona' }),
     unread ? h('span', { class: 'person-chat-badge', 'aria-hidden': 'true' }, String(unread)) : null),
     h('dialog', { ref: dialog, class: 'person-chat-panel', 'aria-labelledby': 'person-chat-title', onClose: closed },
-      h('header', { class: 'person-chat-head' },
+      h('div', { class: 'person-chat-head' },
         h('h2', { id: 'person-chat-title' }, t('persona.title')),
         h('button', { type: 'button', class: 'person-chat-close', onClick: () => dialog.current?.close(), 'aria-label': t('persona.close') },
           h(Icon, { name: 'cerrar' }))),

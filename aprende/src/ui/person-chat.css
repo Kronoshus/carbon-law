@@ -1,14 +1,9 @@
-/* "Talk to a person": the round button on the side of every signed-in screen, and the chat with the firm as a side sheet. */
-.person-chat-fab { position: fixed; z-index: 2; inset-inline-end: var(--s4); inset-block-end: calc(var(--s4) + env(safe-area-inset-bottom));
-  display: grid; place-items: center; inline-size: 3.5rem; block-size: 3.5rem; padding: 0; cursor: pointer;
+/* "Talk to a person": a round sticker icon in the top bar of every signed-in screen, and the chat with the firm as a side sheet. */
+.person-chat-open { position: relative; display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); flex: none; padding: 0; cursor: pointer;
   border: var(--stroke) solid var(--outline); border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: var(--ledge); }
-.person-chat-fab:active { translate: 0 3px; box-shadow: var(--ledge-pressed); }
-.person-chat-fab .icon { inline-size: 2rem; block-size: 2rem; }
-/* above the bottom tabs on phones; the tabs move into the top bar from 64em */
-.person-chat-fab.above-tabs { inset-block-end: calc(3.75rem + var(--s4) + env(safe-area-inset-bottom)); }
-@media (max-width: 63.99em) { .shell:has(.person-chat-fab.above-tabs) .shell-main { padding-block-end: 10rem; } }   /* the end of a screen scrolls clear of the button */
-@media (min-width: 64em) { .person-chat-fab.above-tabs { inset-block-end: var(--s5); } }
-.person-chat-badge { position: absolute; inset-block-start: -0.4rem; inset-inline-end: -0.4rem; min-inline-size: 1.5rem; block-size: 1.5rem;
+.person-chat-open:active { translate: 0 3px; box-shadow: var(--ledge-pressed); }
+.person-chat-open .icon { inline-size: 1.6rem; block-size: 1.6rem; }
+.person-chat-badge { position: absolute; inset-block-start: -0.25rem; inset-inline-end: -0.5rem; min-inline-size: 1.4rem; block-size: 1.4rem;
   display: grid; place-items: center; padding-inline: var(--s1); border-radius: var(--pill); border: var(--stroke) solid var(--outline);
   background: var(--card); color: var(--text); font: var(--w-bold) var(--step--1)/1 var(--font-body); }
 

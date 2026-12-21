@@ -49,9 +49,9 @@ describe('PersonChat', () => {
   it('shows unread replies on the button, then the human thread, and sends a message', async () => {
     const box = document.createElement('div');
     document.body.appendChild(box);
-    render(h(PersonChat, { aboveTabs: true }), box);
+    render(h(PersonChat, null), box);
     await until(() => !!box.querySelector('.person-chat-badge'));
-    const fab = box.querySelector<HTMLButtonElement>('.person-chat-fab')!;
+    const fab = box.querySelector<HTMLButtonElement>('.person-chat-open')!;
     expect(fab.getAttribute('aria-label')).toContain('1 mensaje nuevo');
     expect(box.querySelector('.person-chat-badge')?.textContent).toBe('1');
 
