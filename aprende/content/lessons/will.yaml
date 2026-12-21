@@ -64,14 +64,14 @@ steps:
       - Ninguno
       - Uno, si es notario
       - Dos, presentes al mismo tiempo
-      explain: 'Así es: dos testigos, juntos, cuando usted firma o reconoce su firma.'
+      explain: 'Se necesitan dos testigos, juntos, cuando usted firma o reconoce su firma.'
     en:
       prompt: How many witnesses does a will that is not handwritten need?
       options:
       - None
       - One, if a notary
       - Two, present at the same time
-      explain: 'That''s right: two witnesses, together, when you sign or acknowledge your signature.'
+      explain: 'It needs two witnesses, together, when you sign or acknowledge your signature.'
   - id: will.1.5
     kind: truefalse
     legal: true
