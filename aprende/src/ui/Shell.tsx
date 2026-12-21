@@ -34,6 +34,7 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
       <header class="topbar">
         <span class="topbar-title">{t('top.title')}</span>
         <DemoBadge />
+        <div class="topbar-end">
         {bare ? (
           <button type="button" class="topbar-signout" onClick={() => void signOut()}>
             {t('top.signout')}
@@ -52,6 +53,8 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
             ))}
           </nav>
         )}
+        <PersonChat />
+        </div>
       </header>
       {bare ? <main class="shell-main">{children}</main> : <>
       <div class="shell-body">
@@ -70,7 +73,6 @@ export function Shell({ children, bare = false }: { children?: ComponentChildren
         ))}
       </nav>
       </>}
-      <PersonChat aboveTabs={!bare} />
     </div>
   );
 }

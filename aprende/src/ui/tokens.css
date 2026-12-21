@@ -25,8 +25,8 @@
     /* text-safe deep shades for text on paper */
     --marigold-deep: #C2410C;  --teal-deep: light-dark(#0B7A70, #5EE0D3);  --rosa-deep: light-dark(#B8205F, #FF8FBF);  --link: light-dark(#7B2CBF, #D6B4FF);
     --danger: light-dark(#9B1C31, #FF9AA8);             /* error text on paper (night: 9:1 on the night paper) */
-    /* ink on the night surfaces (banners, the character label), and the paper of a document shown as a letter */
-    --on-night: #FFF9F2;  --on-night-soft: #E9DDF7;  --label-scrim: rgb(28 16 48 / .78);
+    /* ink on the night surfaces (banners), and the paper of a document shown as a letter */
+    --on-night: #FFF9F2;  --on-night-soft: #E9DDF7;
     --letter-paper: #FFFDF8;  --letter-ink: #1D1424;
     --scrim: rgb(46 22 64 / .45);  --sheet-shadow: rgb(46 22 64 / .18);
     /* roles: components use these, never the fiesta names; a theme (themes.css) re-points them */

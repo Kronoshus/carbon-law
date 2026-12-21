@@ -1,0 +1,5 @@
+/* A step of the journey done (Milestone.tsx): the host's whole square above a centred headline, the next step and its button. */
+.milestone { display: grid; justify-items: center; gap: var(--s3); text-align: center; text-wrap: balance; }
+.milestone .character-stage { inline-size: min(100%, 14rem); }
+.milestone h2 { font-size: var(--step-2); }
+.milestone-actions { display: grid; gap: var(--s2); inline-size: 100%; }

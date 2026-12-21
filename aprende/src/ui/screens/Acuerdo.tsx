@@ -4,6 +4,7 @@ import { t, lang } from '../../core/i18n';
 import { apiFetch } from '../../core/api';
 import { navigate } from '../../core/router';
 import { demo, askDemo } from '../DemoBadge';
+import { Milestone } from '../Milestone';
 import './datos.css';
 import './acuerdo.css';
 
@@ -57,23 +58,28 @@ export function Acuerdo() {
     return h('section', { class: 'screen datos-page' }, h('h1', null, t('acuerdo.title')),
       waiting ? [h('p', { key: 'w' }, t('acuerdo.wait')), h('a', { key: 'a', class: 'btn', href: '#/aprender' }, t('empty.today'))] : null);
   }
-  const action = letter.attorney_signed_at
-    ? h('div', { class: 'resumen-actions' },
-        h('p', { class: 'confirmed', role: 'status' }, t(demo.value ? 'acuerdo.both.demo' : 'acuerdo.both')),
-        h('button', { class: 'btn secondary', type: 'button', onClick: () => void download() }, t('acuerdo.download')),
-        h('button', { class: 'btn', type: 'button', onClick: () => navigate('/pago') }, t('acuerdo.pay')))
+  const signed = letter.attorney_signed_at
+    ? h(Milestone, { title: t('acuerdo.both.title'), action: [
+        h('button', { key: 'p', class: 'btn', type: 'button', onClick: () => navigate('/pago') }, t('acuerdo.pay')),
+        h('button', { key: 'd', class: 'btn secondary', type: 'button', onClick: () => void download() }, t('acuerdo.download'))] },
+        h('p', { class: 'confirmed' }, t(demo.value ? 'acuerdo.both.demo' : 'acuerdo.both')),
+        h('p', null, t('acuerdo.both.next')))
     : letter.client_signed_at
-      ? h('p', { class: 'confirmed', role: 'status' }, t('acuerdo.signed'))
-      : h('form', { class: 'composer sign-form', onSubmit: sign },
-          h('label', { for: 'acuerdo-name' }, t('acuerdo.name')),
-          h('input', { id: 'acuerdo-name', autocomplete: 'name', value: name, onInput: (e: Event) => setName((e.currentTarget as HTMLInputElement).value) }),
-          h('label', { class: 'option' }, h('input', { type: 'checkbox', checked: accept,
-            onChange: (e: Event) => setAccept((e.currentTarget as HTMLInputElement).checked) }), t('acuerdo.accept')),
-          h('button', { class: 'btn', type: 'submit', disabled: !name.trim() || !accept }, t('acuerdo.sign')));
+      ? h(Milestone, { title: t('acuerdo.signed.title'), action: h('a', { class: 'btn', href: '#/aprender' }, t('celebration.back')) },
+          h('p', { class: 'confirmed' }, t('acuerdo.signed')))
+      : null;
+  const form = signed ? null
+    : h('form', { class: 'composer sign-form', onSubmit: sign },
+        h('label', { for: 'acuerdo-name' }, t('acuerdo.name')),
+        h('input', { id: 'acuerdo-name', autocomplete: 'name', value: name, onInput: (e: Event) => setName((e.currentTarget as HTMLInputElement).value) }),
+        h('label', { class: 'option' }, h('input', { type: 'checkbox', checked: accept,
+          onChange: (e: Event) => setAccept((e.currentTarget as HTMLInputElement).checked) }), t('acuerdo.accept')),
+        h('button', { class: 'btn', type: 'submit', disabled: !name.trim() || !accept }, t('acuerdo.sign')));
   return h('section', { class: 'screen datos-page' },
     h('h1', null, t('acuerdo.title')),
-    h('p', null, t('acuerdo.intro')),
+    signed,
+    h('p', null, t(letter.client_signed_at ? 'acuerdo.intro.signed' : 'acuerdo.intro')),
     h(Markdown, { text: letter.text }),
     note ? h('p', { class: 'gate-error', role: 'alert' }, t(note === 'changed' ? 'acuerdo.changed' : 'datos.error')) : null,
-    action);
+    form);
 }

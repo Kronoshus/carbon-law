@@ -5,6 +5,7 @@ import type { I18nKey } from '../../core/i18n-keys';
 import { apiFetch } from '../../core/api';
 import { OFFICE, OFFICES, officeAddress, officeById, officeMap, officeTel } from '../../core/office';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
+import { Milestone } from '../Milestone';
 import './datos.css';
 import './cita.css';
 
@@ -87,15 +88,15 @@ export function Cita() {
   const errors = note ? h('p', { class: 'gate-error', role: 'alert' }, t(note === 'taken' ? 'cita.taken' : note === 'office' ? 'cita.office.required' : 'datos.error')) : null;
   if (booking && !changing) {
     return h('section', { class: 'screen datos-page' }, head,
-      h('p', { class: 'confirmed', role: 'status' }, t('cita.booked', { when: `${day(booking.start)}, ${time(booking.start)}` })),
-      kind === 'signing' ? h('p', { class: 'place' }, t('cita.place.signing'), ' ',
-        h('a', { href: officeMap(officeById(booking.office)), target: '_blank', rel: 'noopener noreferrer' }, officeAddress(officeById(booking.office)))) : null,
+      h(Milestone, { title: t('cita.booked.title'), action: h('a', { class: 'btn', href: '#/aprender' }, t('celebration.back')) },
+        h('p', { class: 'confirmed' }, t('cita.booked', { when: `${day(booking.start)}, ${time(booking.start)}` })),
+        kind === 'signing' ? h('p', { class: 'place' }, t('cita.place.signing'), ' ',
+          h('a', { href: officeMap(officeById(booking.office)), target: '_blank', rel: 'noopener noreferrer' }, officeAddress(officeById(booking.office)))) : null,
+        late ? h('p', null, t('cita.late'), ' ', h('a', { href: officeTel }, OFFICE.phone)) : h('p', null, t('cita.booked.note'))),
       errors,
-      late ? h('p', null, t('cita.late'), ' ', h('a', { href: officeTel }, OFFICE.phone)) : [
-        h('p', { key: 'n' }, t('cita.booked.note')),
-        h('div', { key: 'a', class: 'resumen-actions' },
-          h('button', { class: 'btn secondary', type: 'button', onClick: () => setChanging(true) }, t('cita.reschedule')),
-          h('button', { class: 'btn secondary', type: 'button', onClick: () => setCancelling(true) }, t('cita.cancel')))], ask);
+      late ? null : h('div', { class: 'resumen-actions' },
+        h('button', { class: 'btn secondary', type: 'button', onClick: () => setChanging(true) }, t('cita.reschedule')),
+        h('button', { class: 'btn secondary', type: 'button', onClick: () => setCancelling(true) }, t('cita.cancel'))), ask);
   }
   const days = [...new Set(slots.map((s) => s.local.slice(0, 10)))];
   const near = suggested ? OFFICES.find((o) => o.id === suggested) : undefined;

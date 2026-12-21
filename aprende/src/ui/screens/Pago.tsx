@@ -7,6 +7,7 @@ import { platform } from '../../platform';
 import { OFFICE, officeTel } from '../../core/office';
 import { LoadFailed, problemOf, type LoadProblem } from '../LoadFailed';
 import { PlanPayments, type Installment } from '../PriceCard';
+import { Milestone } from '../Milestone';
 import './datos.css';
 import './acuerdo.css';
 import './pago.css';
@@ -255,9 +256,9 @@ function Paid() {
   }, []);
   return h('section', { class: 'screen datos-page' },
     h('h1', null, t('pago.paid.title')),
-    h('p', { class: 'confirmed', role: 'status' }, t('pago.done')),
-    plan ? h(PlanStatus, { plan }) : null,
-    h('a', { class: 'btn', href: '#/plan' }, t('plan.title')));
+    h(Milestone, { title: t('pago.paid.headline'), action: h('a', { class: 'btn', href: '#/plan' }, t('plan.title')) },
+      h('p', null, t('pago.done'))),
+    plan ? h(PlanStatus, { plan }) : null);
 }
 
 /** The plan's payments, paid or to come. A payment Stripe could not collect: what happened and the office's phone. */
