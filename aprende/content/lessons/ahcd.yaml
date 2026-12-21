@@ -230,18 +230,18 @@ steps:
     legal: true
     source: pc-4701
     es:
-      prompt: Ordene los pasos
+      prompt: Ordene los pasos de una directiva anticipada
       steps:
       - Elegir a su agente
       - Hablar con esa persona de sus deseos
       - Firmar con testigos o ante notario
       - Dar copias a su médico y a su agente
-      explain: Muy bien. Lo más importante es la conversación con su agente.
+      explain: Lo más importante es la conversación con su agente.
     en:
-      prompt: Put the steps in order
+      prompt: Put the steps for an advance directive in order
       steps:
       - Choose your agent
       - Talk with them about your wishes
       - Sign with witnesses or before a notary
       - Give copies to your doctor and your agent
-      explain: Well done. The most important part is the conversation with your agent.
+      explain: The most important part is the conversation with your agent.

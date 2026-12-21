@@ -12,7 +12,9 @@ import { CharacterStage } from '../CharacterStage';
 import { MatchExercise } from '../exercises/Match';
 import { OrderExercise } from '../exercises/Order';
 import { ListenExercise } from '../exercises/Listen';
+import { Mark, grade } from '../exercises/Mark';
 import { Icon } from '../Icons';
+import type { I18nKey } from '../../core/i18n-keys';
 import './lesson.css';
 
 type Character = CharacterId;
@@ -25,9 +27,11 @@ interface Item {
 interface Lesson { id: string; title: string; character: Character; sensitive: boolean; done: boolean; steps: { id: string; title: string; items: Item[] }[] }
 /** An answer as the server grades it: option index, true/false, match pairs, or step keys in order. */
 type Answer = number | boolean | Record<string, string> | string[];
-interface Feedback { correct: boolean; explain: string | null; source: { kind: string; cite: string; url: string } | null; petals: number }
-/** A question answered during this visit: shown as answered when the client comes back to it. */
-interface Answered { choice: Answer; feedback: Feedback }
+/** `answer` is the right option of a choice, scenario, listen or true/false question (match and order keys already carry it). */
+interface Feedback { correct: boolean; answer?: number | boolean; explain: string | null; source: { kind: string; cite: string; url: string } | null; petals: number }
+/** A question answered during this visit: shown as answered when the client comes back to it. `cheer` picks the title of a right answer. */
+interface Answered { choice: Answer; feedback: Feedback; cheer: number }
+const CHEERS = 5;                                    // feedback.cheer.0 … 4: the titles of a right answer, in turn
 
 /** Questions are optional (the client may skip them); explanations are the lesson and must be seen (the server checks). */
 const QUIZ = new Set(['choice', 'scenario', 'truefalse', 'match', 'order', 'listen']);
@@ -154,7 +158,10 @@ export function Leccion({ id }: { id: string }) {
     if (!path || !item || choice === null) return;
     const at = path.at, answer = choice;
     const res = await apiFetch('/learn/attempts', { method: 'POST', json: { item_id: item.id, answer, lang: l } });
-    if (res.ok) { const fb = (await res.json()) as Feedback; setAnswered((a) => ({ ...a, [at]: { choice: answer, feedback: fb } })); }
+    if (res.ok) {
+      const fb = (await res.json()) as Feedback;
+      setAnswered((a) => ({ ...a, [at]: { choice: answer, feedback: fb, cheer: Object.values(a).filter((x) => x.feedback.correct).length % CHEERS } }));
+    }
   };
 
   if (failure) return h(Frame, { title: t(failure === 'locked' ? 'leccion.locked' : 'leccion.error') }, h('p', { class: 'lesson-note', role: 'alert' }, t(failure === 'locked' ? 'leccion.locked' : 'leccion.error')),
@@ -212,8 +219,8 @@ export function Leccion({ id }: { id: string }) {
             ? h(OrderExercise, { key, item, initial: done?.choice as string[] | undefined, onAnswer: setChoice, locked: !!feedback, onCheck: check })
             : item.kind === 'listen'
               ? h(ListenExercise, { key, item, answer: typeof shown === 'number' ? shown : null, onAnswer: setChoice, locked: !!feedback,
-                  correct: feedback?.correct ?? null, onCheck: check, onPlay: () => say([item.say ?? '']) })
-              : h(Question, { key, item, choice: typeof shown === 'number' || typeof shown === 'boolean' ? shown : null, setChoice, locked: !!feedback, correct: feedback?.correct ?? null, onCheck: check }),
+                  right: feedback?.answer ?? null, onCheck: check, onPlay: () => say([item.say ?? '']) })
+              : h(Question, { key, item, choice: typeof shown === 'number' || typeof shown === 'boolean' ? shown : null, setChoice, locked: !!feedback, right: feedback?.answer ?? null, onCheck: check }),
     QUIZ.has(item.kind) && fresh && !feedback
       ? h('div', { class: 'skip-row' },
           h('button', { class: 'btn quiet', type: 'button', onClick: skip }, t('leccion.skipQuestion')),
@@ -227,15 +234,15 @@ export function Leccion({ id }: { id: string }) {
             h('button', { class: 'btn secondary', type: 'button', onClick: () => confirmSkip.current?.close() }, t('leccion.skipAllNo')),
             h('button', { class: 'btn', type: 'button', onClick: () => void skipRest() }, t('leccion.skipAllYes'))))
       : null,
-    feedback && h(FeedbackSheet, { feedback: fresh ? feedback : { ...feedback, petals: 0 }, onNext: proceed }))));
+    done && h(FeedbackSheet, { feedback: fresh ? done.feedback : { ...done.feedback, petals: 0 }, cheer: done.cheer, onNext: proceed }))));
 }
 
 function Frame({ title, children }: { title: string; children?: ComponentChildren }) {
   return h('div', { class: 'lesson-player' }, h('main', { class: 'screen' }, title ? h('h1', null, title) : null, children));
 }
 
-function Question({ item, choice, setChoice, locked, correct, onCheck }: {
-  item: Item; choice: number | boolean | null; setChoice: (v: number | boolean) => void; locked: boolean; correct: boolean | null; onCheck: () => void;
+function Question({ item, choice, setChoice, locked, right, onCheck }: {
+  item: Item; choice: number | boolean | null; setChoice: (v: number | boolean) => void; locked: boolean; right: number | boolean | null; onCheck: () => void;
 }) {
   const options: [string, number | boolean][] = item.kind === 'truefalse'
     ? [[t('leccion.true'), true], [t('leccion.false'), false]]
@@ -248,17 +255,15 @@ function Question({ item, choice, setChoice, locked, correct, onCheck }: {
     h('fieldset', { disabled: locked },
       h('legend', { class: 'visually-hidden' }, t(heading)),
       options.map(([text, value], i) => {
-        const picked = choice === value;
-        const mark = locked && picked ? (correct ? ' correct' : ' wrong') : '';
-        return h('label', { class: `option${mark}`, key: String(value) },
+        const picked = choice === value, g = grade(locked, value, picked, right);
+        return h('label', { class: `option${g ? ' ' + g : ''}`, key: String(value) },
           h('input', { type: 'radio', name: `r-${item.id}`, checked: picked, onChange: () => setChoice(value) }),
-          h('span', { class: 'key', 'aria-hidden': 'true' }, String.fromCharCode(65 + i)), text,
-          locked && picked && correct ? h('span', { class: 'visually-hidden' }, ' ' + t('leccion.correctMark')) : null);
+          h('span', { class: 'key', 'aria-hidden': 'true' }, String.fromCharCode(65 + i)), h('span', { class: 'option-text' }, text), h(Mark, { grade: g }));
       })),
     locked ? null : h('button', { class: 'btn', type: 'submit', disabled: choice === null }, t('leccion.check')));
 }
 
-function FeedbackSheet({ feedback, onNext }: { feedback: Feedback; onNext: () => void }) {
+function FeedbackSheet({ feedback, cheer, onNext }: { feedback: Feedback; cheer: number; onNext: () => void }) {
   const s = feedback.source;
   const ref = useRef<HTMLElement>(null);
   // on a phone the sheet is fixed over the page's foot: scroll the marked answer up into view above it
@@ -270,7 +275,7 @@ function FeedbackSheet({ feedback, onNext }: { feedback: Feedback; onNext: () =>
     if (hidden > 0) window.scrollBy(0, hidden);
   }, []);
   return h('section', { ref, class: `feedback ${feedback.correct ? 'correct' : 'wrong'}`, role: 'status' },
-    h('h2', null, h(Icon, { name: feedback.correct ? 'check' : 'pendiente' }), t(feedback.correct ? 'feedback.correct' : 'feedback.wrong')),
+    h('h2', null, h(Icon, { name: feedback.correct ? 'check' : 'pendiente' }), t(feedback.correct ? `feedback.cheer.${cheer}` as I18nKey : 'feedback.wrong')),
     feedback.explain ? h('p', null, feedback.explain) : null,
     h('p', { class: 'source' },
       s ? [t('feedback.sourceLabel'), ' ', h('a', { href: s.url, target: '_blank', rel: 'noopener' },

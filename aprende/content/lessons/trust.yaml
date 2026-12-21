@@ -128,7 +128,7 @@ steps:
         - Toma el control después
       - - Beneficiario
         - Recibe los bienes
-      explain: ¡Excelente! Ya conoce a todas las personas de un fideicomiso.
+      explain: Estas son todas las personas de un fideicomiso.
     en:
       prompt: Match each person with what they do
       pairs:
@@ -140,7 +140,7 @@ steps:
         - Takes over later
       - - Beneficiary
         - Receives the property
-      explain: Excellent! You know everyone in a trust now.
+      explain: These are all the people in a trust.
 - id: trust.3
   title:
     es: Poner sus bienes en el fideicomiso
@@ -185,7 +185,7 @@ steps:
       - Firmar la escritura de la casa
       - Registrar la escritura en el condado
       - Guardar una copia con el fideicomiso
-      explain: ¡Muy bien! Primero el fideicomiso, después la escritura.
+      explain: Primero el fideicomiso, después la escritura.
     en:
       prompt: Put the steps for funding a trust with your house in order
       steps:
@@ -193,7 +193,7 @@ steps:
       - Sign the deed to the house
       - Record the deed with the county
       - Keep a copy with the trust
-      explain: Well done! First the trust, then the deed.
+      explain: First the trust, then the deed.
   - id: trust.3.5
     kind: truefalse
     legal: true

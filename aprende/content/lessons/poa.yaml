@@ -171,7 +171,7 @@ steps:
         - Sigue valiendo si usted pierde la capacidad
       - - Condicional
         - Empieza solo si usted ya no puede decidir
-      explain: ¡Perfecto! Ya domina estas palabras.
+      explain: Estas son las cuatro palabras clave de un poder.
     en:
       prompt: Match each word with its meaning
       pairs:
@@ -183,7 +183,7 @@ steps:
         - Keeps working if you lose capacity
       - - Springing
         - Starts only if you can no longer decide
-      explain: Perfect! You've mastered these words.
+      explain: These are the four key words of a power of attorney.
 - id: poa.4
   title:
     es: Por qué el banco lo pide

@@ -32,9 +32,15 @@ test('match pairs (Piñata), by click', async ({ page }) => {
     await page.getByRole('button', { name: new RegExp(`^(pareja \\d )?${a}$`) }).click();
     await page.getByRole('button', { name: new RegExp(`^(pareja \\d )?${b}$`) }).click();
   }
+  const tiles = page.locator('.match .tile');                         // left column first, then the right: row i lines up
+  for (let i = 0; i < pairs.length; i++) {
+    const [a, b] = [await tiles.nth(i).boundingBox(), await tiles.nth(i + pairs.length).boundingBox()];
+    expect([Math.round(b!.y), Math.round(b!.height)]).toEqual([Math.round(a!.y), Math.round(a!.height)]);
+  }
   await axeClean(page);
   await check.click();
   await expect(page.locator('.feedback')).toContainText('¡Muy bien!');
+  await expect(page.locator('.match .tile.correct')).toHaveCount(2 * pairs.length);
 });
 
 test('put the steps in order, by keyboard only', async ({ page }) => {
@@ -57,4 +63,26 @@ test('put the steps in order, by keyboard only', async ({ page }) => {
   await page.getByRole('button', { name: 'Comprobar' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.feedback')).toContainText('¡Muy bien!');
+  await expect(page.locator('.order-row.correct')).toHaveCount(want.length);
+});
+
+test('a checked answer is marked (a wrong pick red, the right option green), also after Atrás; the stage keeps its height', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await signUp(page);
+  await page.evaluate(() => localStorage.setItem('aprende.lesson.will', JSON.stringify({ step: 0, item: 'will.1.4' })));
+  await page.goto('/#/leccion/will');
+  const stage = async () => Math.round((await page.locator('.stage-wrap').boundingBox())!.height);
+  const height = await stage();
+  await page.getByRole('radio', { name: 'Ninguno' }).check();
+  await page.getByRole('button', { name: 'Comprobar' }).click();
+  const marked = async () => {
+    await expect(page.locator('.option.wrong')).toHaveText(/Ninguno.*\(incorrecta\)/);
+    await expect(page.locator('.option.correct')).toHaveText(/Dos, presentes al mismo tiempo.*\(correcta\)/);
+  };
+  await marked();
+  expect(await stage()).toBe(height);
+  await page.getByRole('button', { name: /Atrás/ }).click();
+  expect(await stage()).toBe(height);                                 // an explanation: the same stage
+  await page.getByRole('button', { name: /Adelante/ }).click();
+  await marked();
 });

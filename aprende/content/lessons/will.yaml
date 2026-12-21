@@ -64,14 +64,14 @@ steps:
       - Ninguno
       - Uno, si es notario
       - Dos, presentes al mismo tiempo
-      explain: 'Así es: dos testigos, juntos, cuando usted firma o reconoce su firma.'
+      explain: 'Se necesitan dos testigos, juntos, cuando usted firma o reconoce su firma.'
     en:
       prompt: How many witnesses does a will that is not handwritten need?
       options:
       - None
       - One, if a notary
       - Two, present at the same time
-      explain: 'That''s right: two witnesses, together, when you sign or acknowledge your signature.'
+      explain: 'It needs two witnesses, together, when you sign or acknowledge your signature.'
   - id: will.1.5
     kind: truefalse
     legal: true
@@ -164,7 +164,7 @@ steps:
         - Recibe sus bienes
       - - Resto
         - Lo que queda después de los regalos
-      explain: ¡Muy bien! Ya conoce las palabras principales.
+      explain: Estas son las palabras principales.
     en:
       prompt: Match each word with its meaning
       pairs:
@@ -176,7 +176,7 @@ steps:
         - Receives your property
       - - Residue
         - What remains after the gifts
-      explain: Well done! You know the main words now.
+      explain: These are the main words.
 - id: will.3
   title:
     es: Tutores para sus hijos menores
@@ -386,7 +386,7 @@ steps:
       - Elegir a su albacea y al tutor
       - Firmar con dos testigos
       - Guardar el original en un lugar seguro
-      explain: ¡Así se hace! Con la oficina, el abogado revisa todo antes de firmar.
+      explain: Con la oficina, el abogado revisa todo antes de firmar.
     en:
       prompt: Put the steps for making a will in order
       steps:
@@ -394,4 +394,4 @@ steps:
       - Choose your executor and guardian
       - Sign with two witnesses
       - Keep the original in a safe place
-      explain: That's how it's done! With the office, the attorney reviews everything before you sign.
+      explain: With the office, the attorney reviews everything before you sign.

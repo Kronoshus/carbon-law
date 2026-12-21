@@ -1,9 +1,8 @@
 /* Lesson player (design doc §7.2, docs/aprende/screens/leccion.html) */
-/* the player is one screen tall and the character's stage takes the space the words and buttons leave; with the
-   feedback sheet open the stage gives up room for it, so the marked answer stays in view above the sheet */
+/* the player is one screen tall; the character's stage keeps one height for the whole lesson (it does not follow the
+   words), and with the feedback sheet open the page scrolls the marked answer up above the sheet */
 .lesson-player { display: flex; flex-direction: column; min-block-size: 100dvh; background: var(--paper-texture), var(--paper); overflow-wrap: break-word; }
 .lesson-player:has(.feedback) { padding-block-end: 24rem; }
-.lesson-player:has(.feedback) .stage-wrap { flex-grow: 0; }
 .lessonbar { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
 .lessonbar .chip .icon { inline-size: 1.2rem; block-size: 1.2rem; }
 .icon-btn { display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); flex: none; border: 0; background: none;
@@ -19,8 +18,8 @@
   position: absolute; inline-size: var(--side); block-size: var(--side); inset-inline-start: calc(50cqw - var(--side) / 2);
   inset-block-start: clamp(100cqh - var(--side), 50cqh - .55 * var(--side), 0px); }
 .lesson-player main:has(> .stage-wrap) { flex: 1; display: flex; flex-direction: column; container-type: inline-size; }
-.lesson-player .stage-wrap { flex: 1 1 0; display: flex; flex-direction: column; min-block-size: 12rem;
-                             max-block-size: min(70dvh, 40rem, (100cqi - 2 * var(--s4)) * 1.2); }   /* never much taller than wide */
+.lesson-player .stage-wrap { flex: none; display: flex; flex-direction: column;     /* svh: the browser's bar coming and going does not move it */
+                             block-size: clamp(12rem, 30svh, (100cqi - 2 * var(--s4)) * .75); }
 .lesson-player .stage-wrap .character-stage { flex: 1; aspect-ratio: auto; }
 .lesson-side { display: contents; }    /* on a phone its parts sit in the player's column; from 64em they are the column beside the stage */
 .lesson-player main > .character-stage { inline-size: auto; margin-inline: max(var(--s4), (100% - 32rem) / 2); }   /* the end of a lesson: the character centred above its card, inset like it */
@@ -38,13 +37,25 @@
 .q h1 { font-size: var(--step-1); }
 .q .story { font-style: italic; color: var(--text-soft); }
 .lesson-player .kind { font: var(--w-semibold) var(--step--1)/1.2 var(--font-body); color: var(--text-soft); }
-.q fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s2); }
+.q fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }   /* rows never wider than the screen (200 % text) */
 /* answer rows: the whole row is the control, so the native radio is hidden here (and only here) */
 .lesson-player .option { position: relative; cursor: pointer; text-wrap: balance; }
 .lesson-player .option input { position: absolute; opacity: 0; }
 .lesson-player .option:has(input:checked) { background: color-mix(in oklab, var(--highlight) 30%, var(--card)); }
 .lesson-player .option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
-.lesson-player .option.wrong { background: color-mix(in oklab, var(--wrong) 22%, var(--card)); }
+/* a checked answer: green and a check when right, red and a cross when wrong; a wrong choice also shows the right option.
+   The lesson's "right" is the theme's green (--correct), so the feedback sheet and its check are green too. */
+.lesson-player :is(.q, .feedback) { --ok: var(--correct); --on-ok: var(--on-correct); }
+.lesson-player .q :is(.option, .tile, .order-row).correct { background: color-mix(in oklab, var(--correct) 35%, var(--card)); }
+.lesson-player .q :is(.option, .tile, .order-row).wrong { background: color-mix(in oklab, var(--wrong) 22%, var(--card)); }
+.lesson-player .q .option.wrong .key { background: var(--wrong); color: var(--on-wrong); }
+.option-text, .tile-text { flex: 1; min-inline-size: 0; }
+.mark { display: inline-flex; flex: none; }
+.mark .icon { inline-size: 1.6rem; block-size: 1.6rem; }
+/* a tile is narrow: its mark sits on the corner like a sticker, so the words keep the tile's width */
+.tile { position: relative; }
+.tile .mark { position: absolute; inset-block-start: calc(-1 * var(--s2)); inset-inline-end: calc(-1 * var(--s2)); }
+.tile .mark .icon { inline-size: 1.5rem; block-size: 1.5rem; }
 .feedback { position: fixed; inset: auto 0 0 0; z-index: 3; box-shadow: 0 -6px 18px var(--sheet-shadow); gap: var(--s2); padding-block: var(--s3);
             padding-inline: max(var(--s4), (100% - 48rem) / 2); }
 .feedback.wrong { background: color-mix(in oklab, var(--wrong) 18%, var(--paper)); }
@@ -62,9 +73,10 @@
 /* questions are optional: a quiet way past one, or past all that remain */
 .skip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); padding: 0 var(--s4) var(--s3); }
 
-/* match (Piñata's game): two columns of tiles; a pair shares a number and a colour */
-.match { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
-.match-col { display: grid; gap: var(--s2); align-content: start; }
+/* match (Piñata's game): two columns of tiles in one grid, so the two tiles of a row are always the same height;
+   a pair shares a number and a colour */
+.match { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: var(--s2); }
+.match-col { display: contents; }
 .tile { text-wrap: balance; display: flex; align-items: center; gap: var(--s2); min-block-size: var(--tap); padding: var(--s2) var(--s3); text-align: start;
         border: var(--stroke) solid var(--outline); border-radius: var(--radius); background: var(--card); color: var(--text);
         box-shadow: var(--ledge); font: var(--w-semibold) var(--step-0)/1.25 var(--font-body); cursor: pointer; }
@@ -75,14 +87,21 @@
 .tile[data-pair="4"] { background: color-mix(in oklab, var(--pair-4) 18%, var(--card)); }
 .pair-no { display: grid; place-items: center; inline-size: 1.6rem; block-size: 1.6rem; flex: none; border-radius: 50%;
            background: var(--text); color: var(--paper); font: var(--w-heavy) var(--step--1)/1 var(--font-ui); }
-/* order: rows with up/down buttons */
+/* order: rows with up/down buttons (sticker keys, a full tap target each) */
 .order { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .order-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s1) var(--s1) var(--s3); background: var(--card);
              border: var(--stroke) solid var(--outline); border-radius: var(--radius); box-shadow: var(--ledge); }
 .order-no { font: var(--w-heavy) var(--step-0)/1 var(--font-ui); color: var(--text-soft); }
 .order-text { flex: 1; font-weight: var(--w-semibold); text-wrap: balance; }
-.order-row .icon-btn { font-size: var(--step-1); }
-.order-row .icon-btn:disabled { opacity: .35; color: var(--text-soft); cursor: not-allowed; }
+.order-fix { display: block; font: var(--w-medium) var(--step--1)/1.3 var(--font-body); color: var(--text-soft); }
+.move-btn { display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); flex: none; padding: 0; cursor: pointer;
+            border: var(--stroke) solid var(--outline); border-radius: var(--radius-control); background: var(--paper-2); color: var(--text);
+            box-shadow: var(--ledge-pressed); }
+.move-btn .icon { inline-size: 1.4rem; block-size: 1.4rem; }
+.move-btn:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
+.move-btn:disabled { opacity: .35; cursor: not-allowed; }
+@media (hover: hover) { .move-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--highlight) 30%, var(--card)); } }
+.order-row .mark { inline-size: var(--tap); justify-content: center; }
 .listen-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
 .listen-actions .btn { inline-size: auto; }
 
@@ -94,8 +113,8 @@
   .lesson-player main:has(> .stage-wrap) { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 38rem); justify-content: center;
     align-items: start; column-gap: var(--s6); max-inline-size: 72rem; padding: var(--s2) var(--s4) var(--s6); }
   .lesson-player main > .redo-note { grid-column: 1 / -1; }
-  .lesson-player .stage-wrap, .lesson-player:has(.feedback) .stage-wrap { grid-column: 1; position: sticky; inset-block-start: var(--s4); justify-self: end;
-    inline-size: min(100%, 100dvh - 9rem); min-block-size: 0; max-block-size: none; margin: 0; }
+  .lesson-player .stage-wrap { grid-column: 1; position: sticky; inset-block-start: var(--s4); justify-self: end;
+    inline-size: min(100%, 100dvh - 9rem); block-size: auto; margin: 0; }
   .lesson-player .stage-wrap .character-stage { flex: none; aspect-ratio: 1; }
   .lesson-side { grid-column: 2; display: flex; flex-direction: column; min-inline-size: 0; }
   .lesson-nav { padding: 0; }   /* the quiet buttons' own padding puts their words on the column's edge */

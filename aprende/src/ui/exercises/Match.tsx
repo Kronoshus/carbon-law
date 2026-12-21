@@ -1,6 +1,7 @@
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n';
+import { Mark, type Grade } from './Mark';
 
 type Tile = { key: string; text: string };
 export type Pairs = Record<string, string>;      // left key -> right key: exactly the answer the server grades
@@ -31,17 +32,20 @@ export function MatchExercise({ item, initial, onAnswer, locked, onCheck }: {
     setPairs(next.pairs); setPending(next.pending);
     onAnswer(Object.keys(next.pairs).length === left.length ? next.pairs : null);
   };
-  const tile = (tl: Tile, n: number, pressed: boolean, onClick: () => void) =>
-    h('button', { type: 'button', class: 'tile', 'data-pair': n || undefined, 'aria-pressed': pressed, disabled: locked, onClick, key: tl.key },
-      n ? h('span', { class: 'pair-no', 'aria-label': t('leccion.pairNo', { n }) }, String(n)) : null, tl.text);
+  // once checked, each tile shows whether its pair is right (pairs are authored in order: a left key goes with the same right key)
+  const tile = (tl: Tile, n: number, pressed: boolean, partner: string | undefined, onClick: () => void) => {
+    const g: Grade | null = locked ? (partner === tl.key ? 'correct' : 'wrong') : null;
+    return h('button', { type: 'button', class: `tile${g ? ' ' + g : ''}`, 'data-pair': n || undefined, 'aria-pressed': pressed, disabled: locked, onClick, key: tl.key },
+      n ? h('span', { class: 'pair-no', 'aria-label': t('leccion.pairNo', { n }) }, String(n)) : null, h('span', { class: 'tile-text' }, tl.text), h(Mark, { grade: g }));
+  };
   return h('section', { class: 'q', 'aria-labelledby': `q-${item.id}` },
     h('span', { class: 'kind' }, t('leccion.kind.match')),
     h('h1', { id: `q-${item.id}` }, item.prompt),
-    h('div', { class: 'match' },
-      h('div', { class: 'match-col' }, left.map((l) => tile(l, number(l.key in pairs ? l.key : undefined), pending === l.key || l.key in pairs, () => choose(l.key, null)))),
+    h('div', { class: 'match', style: { '--rows': left.length } },     // one grid: the tiles of a row share its height
+      h('div', { class: 'match-col' }, left.map((l) => tile(l, number(l.key in pairs ? l.key : undefined), pending === l.key || l.key in pairs, pairs[l.key], () => choose(l.key, null)))),
       h('div', { class: 'match-col' }, right.map((r) => {
         const owner = Object.keys(pairs).find((k) => pairs[k] === r.key);
-        return tile(r, number(owner), !!owner, () => choose(null, r.key));
+        return tile(r, number(owner), !!owner, owner, () => choose(null, r.key));
       }))),
     locked ? null : h('button', { class: 'btn', type: 'button', disabled: Object.keys(pairs).length !== left.length, onClick: onCheck }, t('leccion.check')));
 }

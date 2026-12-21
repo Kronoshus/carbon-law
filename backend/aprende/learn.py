@@ -173,7 +173,9 @@ def submit_attempt(journey, item_id, answer, lang="es"):
                           {"item_id": item_id, "correct": correct, "attempt": attempt}, conn=conn)
         awarded = _item_petals(conn, journey["id"], item, at)
     rows = db.query("SELECT kind, cite, url FROM content_sources WHERE id = ?", (item["source_id"],)) if item["source_id"] else []
-    return {"correct": correct, "explain": json.loads(item[lang]).get("explain"),
+    # the right option of a one-answer question, so the client can show it beside a wrong pick (match and order keys carry it)
+    right = json.loads(item["answer"]) if item["kind"] in ("choice", "scenario", "listen", "truefalse") else None
+    return {"correct": correct, "answer": right, "explain": json.loads(item[lang]).get("explain"),
             "source": dict(zip(("kind", "cite", "url"), rows[0])) if rows else None,
             "petals": awarded}
 

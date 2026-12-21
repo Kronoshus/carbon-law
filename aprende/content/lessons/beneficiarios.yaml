@@ -49,7 +49,7 @@ steps:
         - La otra persona de la cuenta
       - - Casa en el fideicomiso
         - Los beneficiarios del fideicomiso
-      explain: ¡Muy bien! Por eso conviene revisar cada formulario.
+      explain: Por eso conviene revisar cada formulario.
     en:
       prompt: Match each asset with who receives it
       pairs:
@@ -59,7 +59,7 @@ steps:
         - The other person on the account
       - - House in the trust
         - The trust's beneficiaries
-      explain: Well done! That is why it helps to check every form.
+      explain: That is why it helps to check every form.
 - id: beneficiarios.2
   title:
     es: Después de un divorcio

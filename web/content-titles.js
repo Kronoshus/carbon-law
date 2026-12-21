@@ -110,7 +110,7 @@ const CONTENT_TITLES = {
 ],
 "ahcd.5.4": [
 "order",
-"Put the steps in order"
+"Put the steps for an advance directive in order"
 ],
 "ahcd.5.5": [
 "explain",
