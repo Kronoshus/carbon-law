@@ -15,10 +15,12 @@ TOKEN=$(curl -sf "$API/auth/signup" -H 'Content-Type: application/json' \
   -d "{\"name\":\"Ana Torres\",\"email\":\"ana-sim-$RANDOM@example.com\",\"password\":\"long-secure-password\",\"adult\":true,\"source\":\"aprende\"}" \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
 
-# the newest iPhone and iPad simulators this Xcode has
+# an iPhone with a notch or Dynamic Island (not an SE) and an iPad, from the newest iOS this Xcode has
 pick() { xcrun simctl list devices available -j | python3 -c "
 import json, sys
-devs = [d for rt, ds in json.load(sys.stdin)['devices'].items() if 'iOS' in rt for d in ds if d['name'].startswith('$1')]
+devs = [d for rt, ds in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in rt for d in ds
+        if d['name'].startswith('$1') and 'SE' not in d['name']]
+devs.sort(key=lambda d: ('Pro' in d['name'] and 'Max' not in d['name'], ))
 print(devs[-1]['udid'])"; }
 
 shoot() {   # device-label udid screen-name url [token]
@@ -26,7 +28,7 @@ shoot() {   # device-label udid screen-name url [token]
   local args=(-url "$url")
   [ -n "$token" ] && args+=(-token "$token")
   xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" "${args[@]}" >/dev/null
-  sleep 12                                   # the page, its fonts and the 3D character
+  sleep 15                                   # the page, its fonts and the 3D character
   xcrun simctl io "$udid" screenshot "$OUT/$label-$name.png" >/dev/null
   echo "$OUT/$label-$name.png"
 }
@@ -38,6 +40,8 @@ for kind in iPhone iPad; do
   xcrun simctl bootstatus "$udid" -b >/dev/null
   xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 || true
   xcrun simctl install "$udid" build/MementoMori.app
+  shoot "$label" "$udid" 0-warmup "$WEB/#/bienvenida"   # the first load compiles the web app in the dev server
+  sleep 15
   shoot "$label" "$udid" 1-bienvenida "$WEB/#/bienvenida"
   shoot "$label" "$udid" 2-inicio "$WEB/#/inicio/ia" "$TOKEN"
   shoot "$label" "$udid" 3-leccion "$WEB/#/leccion/will" "$TOKEN"
