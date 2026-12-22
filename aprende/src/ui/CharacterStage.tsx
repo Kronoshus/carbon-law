@@ -40,7 +40,7 @@ export function CharacterStage({ character: written, state = 'idle', costume = n
       engineRef.current = eng;
       const ok = await eng.mount(canvasRef.current).catch(() => false);
       if (cancelled) return;
-      if (!ok) setFallback(true);
+      if (!ok) { setFallback(true); onEngine?.(eng); }   // the still image still speaks (no WebGL, e.g. iPhone Lockdown Mode)
       else {
         setReady(true);
         eng.setState(state); eng.setCostume(costume); onEngine?.(eng);

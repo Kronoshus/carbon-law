@@ -3,8 +3,10 @@ import { setPlatform } from '../../platform';
 import { webPlatform } from './platform';
 import { App } from '../../ui/App';
 import { installPrompt } from '../../core/pwa';
+import { unlockSpeech } from '../../core/character/voice';
 
 setPlatform(webPlatform);
+unlockSpeech();
 render(h(App, null), document.getElementById('app')!);
 
 if ('serviceWorker' in navigator) {

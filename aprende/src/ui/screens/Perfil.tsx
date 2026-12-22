@@ -3,8 +3,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { navigate } from '../../core/router';
 import { t, lang, setLang } from '../../core/i18n';
 import { apiFetch, clearToken } from '../../core/api';
-import { installPrompt } from '../../core/pwa';
+import { installPrompt, isIos, isStandalone } from '../../core/pwa';
 import { savePrefs } from '../../core/account';
+import type { I18nKey } from '../../core/i18n-keys';
 import { ThemePicker } from '../ThemePicker';
 import { host, nameKey } from '../../core/character/cast';
 import './formulario.css';
@@ -37,9 +38,14 @@ export function Perfil() {
   }, []);
 
   const showInstall = supported || captured || !!installPrompt.value;
+  // iPhone and iPad: no install button (Safari has none); web push only in the app added to the home screen, iOS 16.4+
+  const ios = isIos();
+  const iosPush: I18nKey | null = !ios ? null : !isStandalone() ? 'perfil.reminderIosHome' : 'PushManager' in window ? null : 'perfil.reminderIosUpdate';
 
   async function toggleReminder(next: boolean) {
     if (next) {
+      // asked inside the tap: Safari only shows the question then, and here it would come after two requests
+      const asked = 'PushManager' in window && 'Notification' in window ? Notification.requestPermission() : null;
       const res = await apiFetch('/progress/reminders', { method: 'PUT', json: { enabled: true, local_time: time } });
       if (!res.ok) return;
       const r = await res.json();
@@ -48,8 +54,8 @@ export function Perfil() {
       const keyRes = await apiFetch('/progress/push-key');
       const keyData = keyRes.ok ? await keyRes.json() : { public_key: null };
       const pub = keyData.public_key;
-      if (pub && 'PushManager' in window) {
-        const perm = await Notification.requestPermission();
+      if (pub && asked) {
+        const perm = await asked;
         if (perm === 'granted') {
           try {
             const reg = await (navigator as any).serviceWorker.ready;
@@ -146,10 +152,17 @@ export function Perfil() {
           <input type="time" value={time} onInput={(e) => onTimeChange((e.target as HTMLInputElement).value)} />
         </label>
         <p>{t('perfil.reminderNote')}</p>
+        {iosPush ? <p class="note">{t(iosPush)}</p> : null}
         {denied ? <p role="status">{t('perfil.reminderDenied')}</p> : null}
       </section>
       {showInstall ? (
         <button class="btn secondary" type="button" onClick={() => void onInstall()}>{t('perfil.install')}</button>
+      ) : null}
+      {ios && !isStandalone() ? (
+        <section class="card perfil-ios">
+          <h2>{t('perfil.iosInstall.title')}</h2>
+          <p>{t('perfil.iosInstall.body')}</p>
+        </section>
       ) : null}
       {installed === 'installed' ? <p role="status">{t('perfil.installed')}</p> : null}
       {installed === 'cancelled' ? <p role="status">{t('perfil.installCancelled')}</p> : null}

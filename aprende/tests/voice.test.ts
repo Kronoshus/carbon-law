@@ -38,3 +38,31 @@ describe('the voices are slower than the device default (Kevin, 2026-12-20)', ()
     vi.unstubAllGlobals();
   });
 });
+
+describe('iPhone and iPad: Spanish in a Spanish voice (IOS-3)', () => {
+  const IPHONE = [v('Eddy (Spanish (Mexico))', 'es-MX'), v('Flo (Spanish (Mexico))', 'es-MX'), v('Paulina', 'es-MX'), v('Mónica', 'es-ES'), v('Samantha', 'en-US')];
+  const stub = (voices: SpeechSynthesisVoice[]) => {
+    vi.stubGlobal('SpeechSynthesisUtterance', class { rate = 1; pitch = 1; lang = ''; voice: SpeechSynthesisVoice | null = null; constructor(public text: string) {} });
+    vi.stubGlobal('speechSynthesis', { getVoices: () => voices });
+  };
+
+  it('a character on the device default gets es-MX when the device has no es-US voice, never a novelty voice', () => {
+    stub(IPHONE);
+    const u = utterance('hola', 'calavera', 'es');
+    expect(u.voice?.name).toBe('Paulina');
+    expect(u.lang).toBe('es-MX');
+    vi.unstubAllGlobals();
+  });
+
+  it('where an es-US voice exists, the browser still picks it by language', () => {
+    stub(ANDROID);
+    const u = utterance('hola', 'calavera', 'es');
+    expect(u.voice).toBeNull();
+    expect(u.lang).toBe('es-US');
+    vi.unstubAllGlobals();
+  });
+
+  it('a named host voice skips the novelty voices too', () => {
+    expect(pickVoice([v('Eddy (Spanish (Mexico))', 'es-MX'), v('Juan', 'es-MX')], 'girasol', 'es')?.name).toBe('Juan');
+  });
+});

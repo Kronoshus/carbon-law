@@ -9,6 +9,7 @@ import { host } from '../../core/character/cast';
 import { CharacterStage } from '../CharacterStage';
 import { LangToggle } from '../LangToggle';
 import { DemoBadge } from '../DemoBadge';
+import { isIos, isStandalone } from '../../core/pwa';
 import './bienvenida.css';
 
 type Step = 'email' | 'sent';
@@ -139,6 +140,7 @@ export function Bienvenida() {
           <button type="submit" class="btn" disabled={sending}>{t('onb.code.submit')}</button>
         </form>
         <p class="note">{t('onb.sent.note')}</p>
+        {isIos() && isStandalone() ? <p class="note">{t('onb.code.homeScreen')}</p> : null}
         {resent ? <p role="status">{t('onb.sent.again')}</p> : null}
         <div class="onb-nav">
           <button type="button" class="btn quiet" onClick={() => { setError(null); setPending(null); setStep('email'); }}>{t('onb.sent.change')}</button>

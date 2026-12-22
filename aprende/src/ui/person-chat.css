@@ -13,7 +13,7 @@
 .person-chat-panel[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .person-chat-panel::backdrop { background: var(--scrim); }
 .person-chat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
-  padding: var(--s3) var(--s4); border-block-end: var(--stroke) solid var(--outline); }
+  padding: calc(var(--s3) + env(safe-area-inset-top)) max(var(--s4), env(safe-area-inset-right)) var(--s3) var(--s4); border-block-end: var(--stroke) solid var(--outline); }
 .person-chat-head h2 { font-size: var(--step-1); }
 .person-chat-close { display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); flex: none; padding: 0; cursor: pointer;
   background: none; border: 0; color: var(--text); }
