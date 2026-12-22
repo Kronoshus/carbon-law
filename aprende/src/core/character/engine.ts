@@ -3,6 +3,7 @@ import { theme } from '../theme';
 import { backdropUrl } from './backdrop';
 import type { CharacterId } from './cast';
 import { utterance } from './voice';
+import { isIos } from '../pwa';
 
 export const SHAPE_KEYS = ['jawOpen', 'blink', 'mouthRound', 'browUp', 'headYaw', 'headPitch', 'headRoll', 'lookX'] as const;
 
@@ -335,11 +336,17 @@ export class CharacterEngine {
       const [open, r] = vis(text[at + Math.floor((performance.now() - since) * u.rate / 70)]);
       this.mouth = 0.42 * open; this.round = r;
     }, 40);
+    let started = false;
+    let guard = 0;
     await new Promise<void>((res) => {
+      u.onstart = () => { started = true; };
       u.onend = () => res(); u.onerror = () => res();
       (this as { _skip?: () => void })._skip = () => { synth.cancel(); res(); };
       synth.speak(u);
+      // iPhone Safari drops a line it may not say (no tap yet) without an end or error event: the lesson goes on in silence
+      if (isIos()) guard = window.setTimeout(() => { if (!started && !synth.speaking && !synth.pending) res(); }, 4000);
     });
+    clearTimeout(guard);
     clearInterval(lip);
     this.mouth = this.round = 0;
     this.setState('idle');
