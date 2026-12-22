@@ -2,6 +2,7 @@
 subscription mode takes the first payment (the journey counts as paid from it); a subscription schedule ends the
 subscription after the 4th; the others arrive as invoice webhooks. A failed payment tells staff and the client once and
 stops nothing."""
+import asyncio
 import datetime
 import hashlib
 import hmac
@@ -9,6 +10,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 import uuid
 
@@ -104,11 +106,15 @@ def may_pay(office=False):
     return h, jid, email
 
 
-def post_event(type_, obj):
+def signed(type_, obj):
     raw = json.dumps({"id": f"evt_{uuid.uuid4().hex}", "type": type_, "data": {"object": obj}}).encode()
     t = int(time.time())
     sig = hmac.new(SECRET.encode(), f"{t}.".encode() + raw, hashlib.sha256).hexdigest()
-    r = c.post("/payments/webhook", content=raw, headers={"Stripe-Signature": f"t={t},v1={sig}", "Content-Type": "application/json"})
+    return {"content": raw, "headers": {"Stripe-Signature": f"t={t},v1={sig}", "Content-Type": "application/json"}}
+
+
+def post_event(type_, obj):
+    r = c.post("/payments/webhook", **signed(type_, obj))
     assert r.status_code == 200
     return r
 
@@ -159,6 +165,34 @@ def test_the_quote_shows_the_plan_after_the_discounts(stripe):
 
 
 # --- checkout and the first payment ---
+
+def test_a_payment_during_a_sign_in_never_freezes_the_server(stripe, alerts):
+    """A sign-in holds the request lock while it waits on the event loop, and a payment needs that lock to move the
+    matter's stage. Waiting for it on the event loop stopped the whole server for good (CI, 2026-12-22)."""
+    h, jid, _ = may_pay()
+    assert c.post("/payments/checkout", json={}, headers=h).status_code == 200
+    s = stripe.sessions[-1]
+    event = signed("checkout.session.completed", {"id": s["id"], "mode": "payment", "payment_status": "paid",
+                                                  "amount_total": s["amount_cents"], "metadata": {"journey_id": jid}})
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=backend.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client_:
+            backend._request_lock.acquire()                           # the sign-in is running
+            sign_in_ends = threading.Timer(2, backend._request_lock.release)   # a thread: it fires even on a frozen loop
+            sign_in_ends.start()
+            t0 = time.monotonic()
+            webhook = asyncio.create_task(client_.post("/payments/webhook", **event))
+            await asyncio.sleep(0.2)
+            assert (await client_.get("/health")).status_code == 200
+            waited = time.monotonic() - t0
+            assert (await webhook).status_code == 200
+            sign_in_ends.join()
+            return waited
+
+    assert asyncio.run(scenario()) < 1.5
+    assert "paid" in c.get("/journey", headers=h).json()["facts"]
+
 
 def test_the_plan_checks_out_the_first_payment_and_counts_as_paid_from_it(stripe, alerts):
     h, jid, _ = may_pay()

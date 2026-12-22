@@ -367,9 +367,14 @@ def confirm(body: ConfirmBody, user: dict = Depends(auth.client_user)):
     return {"paid": True}
 
 
+async def _raw_body(request: Request):
+    return await request.body()
+
+
 @router.post("/payments/webhook")
-async def webhook(request: Request):
-    raw = await request.body()
+def webhook(request: Request, raw: bytes = Depends(_raw_body)):
+    """Not async: recording a payment waits for the request lock (legacy.set_stage) and calls Stripe. On the event loop
+    that wait froze the server when a sign-in held the lock."""
     sig_header = request.headers.get("Stripe-Signature")
     secret = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
     if not _verify_signature(raw, sig_header, secret):
