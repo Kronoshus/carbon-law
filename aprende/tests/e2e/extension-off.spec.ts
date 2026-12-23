@@ -24,7 +24,7 @@ test('the side panel and the popup say "No disponible" when the firm turned the 
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${extId}/sidepanel.html`);
   await expect(panel.getByRole('heading', { name: 'No disponible' })).toBeVisible();
-  await expect(panel.getByText('carbon.bailment.tech/aprende/')).toBeVisible();
+  await expect(panel.getByText('mementomori.carbonlg.com/aprende/')).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);      // nothing else is offered
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extId}/popup.html`);

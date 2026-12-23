@@ -142,19 +142,19 @@ def test_without_keys_the_client_is_told_before_paying_and_staff_are_alerted(str
 
 def test_stripe_returns_the_client_to_the_page_she_paid_from(stripe):
     h, _ = may_pay()
-    r = c.post("/payments/checkout", json={"return_to": "https://carbon.bailment.tech/aprende/"}, headers=h)
+    r = c.post("/payments/checkout", json={"return_to": "https://mementomori.carbonlg.com/aprende/"}, headers=h)
     assert r.status_code == 200 and r.json()["provider"] == "stripe"
     assert r.json()["session_id"] == list(stripe.sessions)[-1]       # the side panel asks about it while Stripe's tab is open
     s = list(stripe.sessions.values())[-1]
-    assert s["success_url"] == "https://carbon.bailment.tech/aprende/#/pago/listo?session_id={CHECKOUT_SESSION_ID}"
-    assert s["cancel_url"] == "https://carbon.bailment.tech/aprende/#/pago"
+    assert s["success_url"] == "https://mementomori.carbonlg.com/aprende/#/pago/listo?session_id={CHECKOUT_SESSION_ID}"
+    assert s["cancel_url"] == "https://mementomori.carbonlg.com/aprende/#/pago"
 
 
 def test_a_return_address_on_another_site_is_ignored(stripe, monkeypatch):
-    monkeypatch.setenv("APP_ORIGIN", "https://carbon.bailment.tech/aprende")
+    monkeypatch.setenv("APP_ORIGIN", "https://mementomori.carbonlg.com/aprende")
     h, _ = may_pay()
     c.post("/payments/checkout", json={"return_to": "https://evil.example.com/aprende/"}, headers=h)
-    assert list(stripe.sessions.values())[-1]["success_url"].startswith("https://carbon.bailment.tech/aprende/#/pago/listo")
+    assert list(stripe.sessions.values())[-1]["success_url"].startswith("https://mementomori.carbonlg.com/aprende/#/pago/listo")
 
 
 def test_a_stripe_failure_is_a_friendly_error_and_an_alert(stripe, alerts):

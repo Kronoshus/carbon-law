@@ -7,11 +7,11 @@
 
 ## Live links
 
-- Website: <https://carbon.bailment.tech/>
-- Sign in: <https://carbon.bailment.tech/login.html>
-- Guided intake: <https://carbon.bailment.tech/intake.html>
-- Client portal: <https://carbon.bailment.tech/portal.html>
-- Staff admin: <https://carbon.bailment.tech/admin.html>
+- Website: <https://mementomori.carbonlg.com/>
+- Sign in: <https://mementomori.carbonlg.com/login.html>
+- Guided intake: <https://mementomori.carbonlg.com/intake.html>
+- Client portal: <https://mementomori.carbonlg.com/portal.html>
+- Staff admin: <https://mementomori.carbonlg.com/admin.html>
 - Backend health: <https://carbon-law.onrender.com/health>
 
 ## Current data state (2026-10-23)

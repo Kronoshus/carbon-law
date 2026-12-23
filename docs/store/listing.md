@@ -7,8 +7,8 @@ attorney's approval (#52). Written by the Opus test writer (p8-tests), 2026-11-2
 - Name: Aprende y Planea
 - Category: Education
 - Language: Spanish (primary), English
-- Privacy policy URL: https://carbon.bailment.tech/aprende/#/privacidad
-- Homepage URL: https://carbon.bailment.tech/aprende/
+- Privacy policy URL: https://mementomori.carbonlg.com/aprende/#/privacidad
+- Homepage URL: https://mementomori.carbonlg.com/aprende/
 - Support email: kevin@carbonlg.com
 
 ## Spanish (es)

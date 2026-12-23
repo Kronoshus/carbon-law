@@ -217,7 +217,7 @@ def test_no_conflict_match_names_on_the_clients_pages():
 
 def test_the_staff_guard_keeps_cors_for_the_admin_page():
     """The admin page is on another origin: preflights pass, and a refusal still carries the CORS header (lead, review)."""
-    origin = "https://carbon.bailment.tech"
+    origin = "https://mementomori.carbonlg.com"
     pre = c.options("/staff/journeys", headers={"Origin": origin, "Access-Control-Request-Method": "GET",
                                                 "Access-Control-Request-Headers": "authorization"})
     assert pre.status_code == 200 and pre.headers.get("access-control-allow-origin") == origin

@@ -13,7 +13,7 @@ decision here is recorded in `aprende-decisions.md`.
 | Workflow order | The existing client workflow generates drafts with status *Client Review* **before** attorney approval (`POST /workflows/{id}/drafts`, then `client-review`, then `attorney-review`). | Opposite of the brief ("the client never sees a draft until the attorney approves it"). Aprende uses its own journey with attorney-first ordering; the old portal flow is a question for the firm (Q-X1). |
 | `avatar-intake/server.py` | The proven conversation engine, conflict check, drafters (`DOCS`, `VERIFIED`, `drafter`, `draft`, `draft_all`, `docx`), all covered by `--check`. Standard library only. | Port by **moving** this code into a shared package both the prototype and the backend import; do not rewrite or fork it. |
 | `avatar-intake/index.html` | The animation engine: 8 shape keys, letter-timed lip-sync, blink, glances, nodding. | Port into a TypeScript `CharacterEngine` with the same parameters. |
-| `web/` on GitHub Pages (`carbon.bailment.tech`), API on Render (`carbon-law.onrender.com`), `render.yaml` free plan | Static site + one web service. | The app is built into the same Pages artifact; voice needs more than the free plan (Q-S1). |
+| `web/` on GitHub Pages (`mementomori.carbonlg.com`), API on Render (`carbon-law.onrender.com`), `render.yaml` free plan | Static site + one web service. | The app is built into the same Pages artifact; voice needs more than the free plan (Q-S1). |
 
 ## 2. Decisions
 
@@ -93,7 +93,7 @@ not used** — Chrome sends that audio to Google, which breaks "audio stays on t
 ### D10. Accounts and sessions
 Reuse the existing users and sessions. Clients sign up through the existing `/auth/signup` plus an adult flag. Client
 sessions become 30-day sliding (staff stay 24 h). Web app: an HttpOnly `__Secure-` session cookie if the API is moved
-to a same-site name such as `api.carbon.bailment.tech` (**Q-S2**); until then a bearer token in `localStorage` behind a
+to a same-site name such as `api.mementomori.carbonlg.com` (**Q-S2**); until then a bearer token in `localStorage` behind a
 strict Content-Security-Policy and Trusted Types. Extension: the bearer token in `chrome.storage.session` only (memory,
 cleared when Chrome closes); nothing else stored. CORS gains the extension origin and PUT/DELETE.
 
@@ -127,7 +127,7 @@ edit it in the admin pages, with draft → review → published states and attor
 command writes YAML for review diffs and backups. The YAML in the repo is a seed, not a second source of truth.
 
 ### D16. Hosting and delivery
-- Web app: built in CI and published in the same GitHub Pages artifact at `carbon.bailment.tech/aprende/`.
+- Web app: built in CI and published in the same GitHub Pages artifact at `mementomori.carbonlg.com/aprende/`.
 - Extension: CI builds a zip artifact; publishing to the Chrome Web Store waits for the firm's yes (brief section 7).
 - Backend + worker + voice: Render (`render.yaml` gains the worker and voice services). The database stays on the existing `DATABASE_URL`; audio is stored encrypted (`audio_blobs`, key from a server secret) with a retention sweep.
 

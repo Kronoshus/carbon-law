@@ -33,7 +33,7 @@ per IP address in 15 minutes (`sign_in_code_failures`). Staff accounts never sig
 
 | Variable | Needed | Meaning |
 |---|---|---|
-| `APP_ORIGIN` | yes on Render | The app's address without a trailing slash, e.g. `https://carbon.bailment.tech/aprende` (also used for Stripe's return page). Without it on Render, a link request answers 503 `email_unavailable`. Locally it defaults to `http://127.0.0.1:5173`. |
+| `APP_ORIGIN` | yes on Render | The app's address without a trailing slash, e.g. `https://mementomori.carbonlg.com/aprende` (also used for Stripe's return page). Without it on Render, a link request answers 503 `email_unavailable`. Locally it defaults to `http://127.0.0.1:5173`. |
 | `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_SECRET` | one email route | The firm's email webhook (the existing `send_email`). On Render this is the only route that sends. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | or SMTP, off Render | The existing SMTP route (not used on Render). |
 
@@ -55,7 +55,7 @@ and staff get an ntfy alert (`APRENDE_STAFF_NTFY_TOPIC`). Nothing is charged unt
 | Variable | Needed for | What it is |
 |---|---|---|
 | `PAYMENT_PROVIDER` | both | `stripe` (default) or `lawpay` |
-| `APP_ORIGIN` | Stripe | The app's full public address, used when the page's own address is not one of the backend's allowed origins, e.g. `https://carbon.bailment.tech/aprende/`. Default `http://127.0.0.1:5173` is for local work only. |
+| `APP_ORIGIN` | Stripe | The app's full public address, used when the page's own address is not one of the backend's allowed origins, e.g. `https://mementomori.carbonlg.com/aprende/`. Default `http://127.0.0.1:5173` is for local work only. |
 | `STRIPE_SECRET_KEY` | Stripe | `sk_test_...` (test) or `sk_live_...` |
 | `STRIPE_WEBHOOK_SECRET` | Stripe | `whsec_...` from the Stripe webhook for `POST https://carbon-law.onrender.com/payments/webhook`, event `checkout.session.completed`. Optional: the client's return to `#/pago/listo` also asks Stripe, but the webhook covers a client who closes the tab. |
 | `STRIPE_MODE` | Stripe | `test` (default) or `live`; live also needs the admin approval in the app |

@@ -209,7 +209,7 @@ def _verify_signature(raw, sig_header, secret):
 
 def _app_url(return_to):
     """Where Stripe sends the client back: the app page that asked, when its origin is one of the app's own (the CORS
-    list or APP_ORIGIN); otherwise APP_ORIGIN, the app's full address (e.g. https://carbon.bailment.tech/aprende/)."""
+    list or APP_ORIGIN); otherwise APP_ORIGIN, the app's full address (e.g. https://mementomori.carbonlg.com/aprende/)."""
     fallback = os.environ.get("APP_ORIGIN", "http://127.0.0.1:5173").rstrip("/") + "/"
     f = urlsplit(fallback)
     allowed = set(backend_app._cors_origins) | {f"{f.scheme}://{f.netloc}"}

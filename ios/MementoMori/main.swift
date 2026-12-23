@@ -6,7 +6,7 @@ import WebKit
 //   -url <address>    the page to open (default: the live app)
 //   -token <token>    signs in by putting the session token where the web app keeps it (localStorage aprende_token)
 //   -theme <id>       the look (localStorage aprende_theme)
-let live = "https://carbon.bailment.tech/aprende/"
+let live = "https://mementomori.carbonlg.com/aprende/"
 
 final class ViewController: UIViewController, WKUIDelegate {
     private var web: WKWebView!

@@ -41,7 +41,7 @@ if os.environ.get("APRENDE_INPROCESS_WORKER") == "1":
 
 from aprende import firm
 
-_cors_origins = ["https://carbon.bailment.tech", "http://127.0.0.1:8080", "http://localhost:8080"]
+_cors_origins = ["https://mementomori.carbonlg.com", "https://carbon.bailment.tech", "http://127.0.0.1:8080", "http://localhost:8080"]
 _aprende_ext_origin = os.environ.get("APRENDE_EXTENSION_ORIGIN")
 if _aprende_ext_origin:
     _cors_origins.append(_aprende_ext_origin)
@@ -406,7 +406,7 @@ class CommEntry(BaseModel):
 
 # ---------- helpers ----------
 def send_signup_email(to_email, client_name):
-    link = f"https://carbon.bailment.tech/signup.html?email={to_email}"
+    link = f"https://mementomori.carbonlg.com/signup.html?email={to_email}"
     subject = "Create your Carbon Law client portal account"
     body = f"""Hello {client_name},
 

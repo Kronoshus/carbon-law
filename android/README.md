@@ -2,7 +2,7 @@
 
 The Android app is a **Trusted Web Activity (TWA)** built with Google's
 [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap). It opens the live PWA
-at `https://carbon.bailment.tech/aprende/#/aprender` full screen inside Chrome. Web push,
+at `https://mementomori.carbonlg.com/aprende/#/aprender` full screen inside Chrome. Web push,
 magic-link sign-in, themes and updates all come from the website. Web changes reach the
 app without a reinstall. Rebuild the app only for a new icon, name, colors or package settings.
 
@@ -10,8 +10,8 @@ app without a reinstall. Rebuild the app only for a new icon, name, colors or pa
 |---|---|
 | Package id | `com.carbonlawgroup.mementomori` |
 | App name | Memento Mori |
-| Start URL | `https://carbon.bailment.tech/aprende/#/aprender` |
-| Scope (links that open the app) | `https://carbon.bailment.tech/aprende/` |
+| Start URL | `https://mementomori.carbonlg.com/aprende/#/aprender` |
+| Scope (links that open the app) | `https://mementomori.carbonlg.com/aprende/` |
 | Colors | theme / background / nav bar `#2A1145` |
 | Icons | `aprende/public/icons/app-512.png`, maskable `app-maskable-512.png` (fetched from the live site at generation time) |
 | Min / target SDK | 24 / 36 |
@@ -21,7 +21,7 @@ app without a reinstall. Rebuild the app only for a new icon, name, colors or pa
 ## Digital Asset Links
 
 `web/.well-known/assetlinks.json` is published by the Pages workflow at
-`https://carbon.bailment.tech/.well-known/assetlinks.json`. It proves the app and the site
+`https://mementomori.carbonlg.com/.well-known/assetlinks.json`. It proves the app and the site
 belong together. Until it is live (merged to `main` and deployed), the app still works but
 Chrome shows a small URL bar at the top. After deploy, the bar goes away. You may need to
 clear Chrome's data or reinstall once on a phone that cached the old result.
