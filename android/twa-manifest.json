@@ -1,6 +1,6 @@
 {
   "packageId": "com.carbonlawgroup.mementomori",
-  "host": "carbon.bailment.tech",
+  "host": "mementomori.carbonlg.com",
   "name": "Memento Mori",
   "launcherName": "Memento Mori",
   "display": "standalone",
@@ -13,18 +13,18 @@
   "backgroundColor": "#2A1145",
   "enableNotifications": true,
   "startUrl": "/aprende/#/aprender",
-  "iconUrl": "https://carbon.bailment.tech/aprende/icons/app-512.png",
-  "maskableIconUrl": "https://carbon.bailment.tech/aprende/icons/app-maskable-512.png",
+  "iconUrl": "https://mementomori.carbonlg.com/aprende/icons/app-512.png",
+  "maskableIconUrl": "https://mementomori.carbonlg.com/aprende/icons/app-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "/home/dkkm10/.android-keys/memento-mori.jks",
     "alias": "memento-mori"
   },
-  "appVersionCode": 1,
-  "appVersion": "1.0.0",
+  "appVersionCode": 2,
+  "appVersion": "1.0.1",
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://carbon.bailment.tech/aprende/manifest.webmanifest",
+  "webManifestUrl": "https://mementomori.carbonlg.com/aprende/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,7 +33,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://carbon.bailment.tech/aprende/",
+  "fullScopeUrl": "https://mementomori.carbonlg.com/aprende/",
   "minSdkVersion": 24,
   "orientation": "portrait",
   "fingerprints": [

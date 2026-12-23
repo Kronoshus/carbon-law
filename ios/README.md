@@ -6,7 +6,7 @@ the iOS Simulator to take screenshots. Publishing to the App Store or TestFlight
 
 ## Test it on your own iPhone or iPad today
 
-1. Open **Safari** (it must be Safari) and go to <https://carbon.bailment.tech/aprende/>.
+1. Open **Safari** (it must be Safari) and go to <https://mementomori.carbonlg.com/aprende/>.
 2. Sign in with your email. On the "Check your email" screen, type the **6-digit code** from the email.
 3. Tap the **Share** button (the square with an arrow pointing up), then **Add to Home Screen**, then **Add**.
 4. Open **Memento Mori** from the home screen. It opens full screen, without Safari's bar.
@@ -29,4 +29,4 @@ The everyday checks run in the main CI too: Playwright's WebKit (Safari's engine
 (`aprende/playwright.config.ts`, projects `iphone` and `ipad`; `aprende/e2e/ios.spec.ts`).
 
 Run the shell on a Mac yourself: `bash ios/build-sim.sh`, then
-`xcrun simctl install booted ios/build/MementoMori.app && xcrun simctl launch booted tech.bailment.carbon.mementomori -url https://carbon.bailment.tech/aprende/`.
+`xcrun simctl install booted ios/build/MementoMori.app && xcrun simctl launch booted tech.bailment.carbon.mementomori -url https://mementomori.carbonlg.com/aprende/`.

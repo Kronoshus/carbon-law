@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 // T8-03 acceptance (Opus, p8-tests): what the service worker may keep. Only the app shell and published lesson content;
 // never journey, datos, documents or any other client data. `cacheKind` is the one rule the worker uses (sw.ts calls it
 // for every fetch and does not call respondWith when it returns null).
-const SCOPE = 'https://carbon.bailment.tech/aprende/';
+const SCOPE = 'https://mementomori.carbonlg.com/aprende/';
 const API = 'https://carbon-law.onrender.com';
 
 type Req = { url: string; method?: string; mode?: string; destination?: string };
@@ -28,7 +28,7 @@ describe('T8-03 service worker cache rules', () => {
 
   it('keeps published lessons, from the API origin or the same origin', async () => {
     expect(await kind({ url: `${API}/learn/lessons/will?lang=es` })).toBe('lesson');
-    expect(await kind({ url: 'https://carbon.bailment.tech/learn/lessons/trust?lang=en' }, '')).toBe('lesson');
+    expect(await kind({ url: 'https://mementomori.carbonlg.com/learn/lessons/trust?lang=en' }, '')).toBe('lesson');
   });
 
   it('never keeps client data', async () => {
@@ -46,7 +46,7 @@ describe('T8-03 service worker cache rules', () => {
     expect(await kind({ url: 'https://cdn.example.com/x.js', destination: 'script' })).toBeNull();
     expect(await kind({ url: 'https://cdn.example.com/a.png', destination: 'image' })).toBeNull();
     expect(await kind({ url: SCOPE + 'signed-documents/Qx7k2pL9', mode: 'navigate', destination: 'document' })).toBeNull();
-    expect(await kind({ url: 'https://carbon.bailment.tech/dashboard.html', mode: 'navigate', destination: 'document' })).toBeNull();
+    expect(await kind({ url: 'https://mementomori.carbonlg.com/dashboard.html', mode: 'navigate', destination: 'document' })).toBeNull();
     expect(await kind({ url: `${API}/learn/lessons/will?lang=es`, method: 'GET' }, 'https://other.example.com')).toBeNull();
   });
 });

@@ -179,7 +179,7 @@ def test_extension_off_refuses_the_extension_origin_only(restore):
     assert c.get("/settings/public", headers={"Origin": EXT}).status_code == 503
     assert c.get("/health", headers={"Origin": EXT}).status_code == 200
     assert c.get("/journey", headers=h).status_code == 200                            # the web app is untouched
-    assert c.get("/journey", headers={**h, "Origin": "https://carbon.bailment.tech"}).status_code == 200
+    assert c.get("/journey", headers={**h, "Origin": "https://mementomori.carbonlg.com"}).status_code == 200
     assert put({"switches": {"extension": True}}).status_code == 200
     assert c.get("/journey", headers=ext).status_code == 200
 

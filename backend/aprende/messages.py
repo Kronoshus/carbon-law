@@ -14,7 +14,7 @@ from aprende import auth, clock, journey, notify, push
 router = APIRouter()
 
 MAX_CHARS = 2000
-STAFF_LINK = "https://carbon.bailment.tech/admin.html?journey={jid}#clients"
+STAFF_LINK = "https://mementomori.carbonlg.com/admin.html?journey={jid}#clients"
 REPLY_PUSH = {
     "es": {"title": "Carbon Law Group le respondió", "body": "Abra Memento Mori para leer el mensaje."},
     "en": {"title": "Carbon Law Group replied", "body": "Open Memento Mori to read the message."},

@@ -40,7 +40,7 @@ def now(monkeypatch):
 def mail(monkeypatch):
     sent = []
     monkeypatch.setenv("EMAIL_WEBHOOK_URL", "https://webhook.invalid/hook")
-    monkeypatch.setenv("APP_ORIGIN", "https://carbon.bailment.tech/aprende")
+    monkeypatch.setenv("APP_ORIGIN", "https://mementomori.carbonlg.com/aprende")
     monkeypatch.delenv("RENDER", raising=False)
     monkeypatch.setattr(backend, "send_email", lambda to, subject, body: sent.append((to, subject, body)) or True)
     return sent
@@ -57,7 +57,7 @@ def ask(addr, **kw):
 def token_from(mail):
     body = mail[-1][2]
     link = next(w for w in body.split() if w.startswith("https://"))
-    assert link.startswith("https://carbon.bailment.tech/aprende/#/enlace?t=")
+    assert link.startswith("https://mementomori.carbonlg.com/aprende/#/enlace?t=")
     return link.split("?t=", 1)[1]
 
 
